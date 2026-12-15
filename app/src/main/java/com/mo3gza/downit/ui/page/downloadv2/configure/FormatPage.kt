@@ -86,7 +86,7 @@ import com.mo3gza.downit.ui.component.TextButtonWithIcon
 import com.mo3gza.downit.ui.component.VideoFilterChip
 import com.mo3gza.downit.ui.page.download.VideoClipDialog
 import com.mo3gza.downit.ui.page.download.VideoSelectionSlider
-import com.mo3gza.downit.ui.page.settings.general.DialogCheckBoxItem
+import com.mo3gza.downit.ui.component.DialogCheckBoxItem
 import com.mo3gza.downit.ui.theme.DownitTheme
 import com.mo3gza.downit.ui.theme.generateLabelColor
 import com.mo3gza.downit.util.EXTRACT_AUDIO

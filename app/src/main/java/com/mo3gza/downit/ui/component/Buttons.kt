@@ -39,7 +39,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mo3gza.downit.R
-import com.mo3gza.downit.ui.page.settings.general.ytdlpReference
 import com.mo3gza.downit.ui.theme.DownitColors
 import com.mo3gza.downit.ui.theme.DownitShapes
 import com.mo3gza.downit.ui.theme.glassFill
@@ -176,7 +175,7 @@ fun LinkButton(
     modifier: Modifier = Modifier,
     text: String = stringResource(R.string.yt_dlp_docs),
     icon: ImageVector = DownitIcons.OpenInNew,
-    link: String = ytdlpReference,
+    link: String = "https://github.com/yt-dlp/yt-dlp#usage-and-options",
 ) {
     val uriHandler = LocalUriHandler.current
     TextButtonWithIcon(

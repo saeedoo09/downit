@@ -460,4 +460,6 @@
     <string name="fail_unavailable">This video is unavailable (private, removed or region-locked)</string>
     <string name="fail_storage">Not enough storage space or no permission to save</string>
     <string name="fail_offline">No internet connection, will retry when it returns</string>
+    <string name="share_failure_reports">Share failure reports</string>
+    <string name="share_failure_reports_desc">Only the site\'s domain (like youtube.com) is sent when a download really fails. Never the link, title or files.</string>
 </resources>

@@ -61,7 +61,7 @@ import com.mo3gza.downit.ui.component.BackButton
 import com.mo3gza.downit.ui.component.PreferencesHintCard
 import com.mo3gza.downit.ui.component.PreferenceSwitch
 import com.mo3gza.downit.ui.component.SettingItem
-import com.mo3gza.downit.util.CELLULAR_DOWNLOAD
+import com.mo3gza.downit.util.PRIVATE_MODE
 import com.mo3gza.downit.util.EXTRACT_AUDIO
 import com.mo3gza.downit.util.NOTIFICATION
 import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
@@ -73,7 +73,7 @@ import com.mo3gza.downit.util.PreferenceUtil.updateInt
 @Composable
 fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
     val context = LocalContext.current
-    var wifiOnly by remember { mutableStateOf(!CELLULAR_DOWNLOAD.getBoolean()) }
+    var incognito by remember { mutableStateOf(PRIVATE_MODE.getBoolean()) }
     var notifyDone by remember { mutableStateOf(NOTIFICATION.getBoolean()) }
     val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
     var showBatteryHint by remember {
@@ -163,29 +163,14 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                 }
                 DownitRowDivider()
                 DownitSwitchRow(
-                    title = stringResource(R.string.wifi_only),
-                    description = stringResource(R.string.wifi_only_desc),
-                    icon = DownitIcons.Wifi,
-                    checked = wifiOnly,
+                    title = stringResource(R.string.private_mode),
+                    description = stringResource(R.string.private_mode_desc),
+                    icon = DownitIcons.VisibilityOff,
+                    checked = incognito,
                 ) {
-                    wifiOnly = it
-                    CELLULAR_DOWNLOAD.updateBoolean(!it)
+                    incognito = it
+                    PRIVATE_MODE.updateBoolean(it)
                 }
-            }
-        }
-        item {
-            DownitSection(title = stringResource(R.string.general_settings)) {
-                DownitNavRow(
-                    title = stringResource(id = R.string.general_settings),
-                    description = stringResource(id = R.string.general_settings_desc),
-                    icon = DownitIcons.SettingsApplications,
-                ) { onNavigateTo(Route.GENERAL_DOWNLOAD_PREFERENCES) }
-                DownitRowDivider()
-                DownitNavRow(
-                    title = stringResource(id = R.string.format),
-                    description = stringResource(id = R.string.format_settings_desc),
-                    icon = if (EXTRACT_AUDIO.getBoolean()) DownitIcons.AudioFile else DownitIcons.VideoFile,
-                ) { onNavigateTo(Route.DOWNLOAD_FORMAT) }
                 DownitRowDivider()
                 DownitNavRow(
                     title = stringResource(id = R.string.download_directory),
@@ -194,18 +179,10 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                 ) { onNavigateTo(Route.DOWNLOAD_DIRECTORY) }
                 DownitRowDivider()
                 DownitNavRow(
-                    title = stringResource(id = R.string.network),
-                    description = stringResource(id = R.string.network_settings_desc),
-                    icon =
-                        if (App.connectivityManager.isActiveNetworkMetered) DownitIcons.SignalCellular4Bar
-                        else DownitIcons.SignalWifi4Bar,
-                ) { onNavigateTo(Route.NETWORK_PREFERENCES) }
-                DownitRowDivider()
-                DownitNavRow(
-                    title = stringResource(R.string.trouble_shooting),
-                    description = stringResource(R.string.trouble_shooting_desc),
-                    icon = DownitIcons.BugReport,
-                ) { onNavigateTo(Route.TROUBLESHOOTING) }
+                    title = stringResource(id = R.string.cookies),
+                    description = stringResource(id = R.string.cookies_desc),
+                    icon = DownitIcons.Cookie,
+                ) { onNavigateTo(Route.COOKIE_PROFILE) }
             }
         }
         item {
@@ -225,12 +202,6 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                     description = stringResource(id = R.string.display_settings),
                     icon = DownitIcons.Palette,
                 ) { onNavigateTo(Route.APPEARANCE) }
-                DownitRowDivider()
-                DownitNavRow(
-                    title = stringResource(id = R.string.interface_and_interaction),
-                    description = stringResource(id = R.string.settings_before_download),
-                    icon = DownitIcons.ViewComfy,
-                ) { onNavigateTo(Route.INTERACTION) }
             }
         }
         item {

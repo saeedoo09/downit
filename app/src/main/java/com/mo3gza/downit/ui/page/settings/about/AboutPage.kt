@@ -72,6 +72,7 @@ import com.mo3gza.downit.util.PreferenceUtil
 import com.mo3gza.downit.util.PreferenceUtil.getInt
 import com.mo3gza.downit.util.PreferenceUtil.getLong
 import com.mo3gza.downit.util.PreferenceUtil.getString
+import com.mo3gza.downit.util.PreferenceUtil.getBoolean
 import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
 import com.mo3gza.downit.util.PreferenceUtil.updateInt
 import com.mo3gza.downit.util.PreferenceUtil.updateLong
@@ -113,6 +114,7 @@ fun AboutPage(
     val tick = rememberDownitTick()
     val isFDroid = App.isFDroidBuild()
 
+    var shareReports by remember { mutableStateOf(com.mo3gza.downit.util.REPORT_FAILURES.getBoolean()) }
     var autoUpdate by remember { mutableStateOf(PreferenceUtil.isAutoUpdateEnabled()) }
     var preRelease by remember { mutableStateOf(UPDATE_CHANNEL.getInt() == PRE_RELEASE) }
     var lastChecked by remember { mutableStateOf(UPDATE_LAST_CHECKED.getLong()) }
@@ -249,6 +251,15 @@ fun AboutPage(
                 ) {
                     preRelease = it
                     UPDATE_CHANNEL.updateInt(if (it) PRE_RELEASE else STABLE)
+                }
+                DownitRowDivider()
+                DownitSwitchRow(
+                    title = stringResource(R.string.share_failure_reports),
+                    description = stringResource(R.string.share_failure_reports_desc),
+                    checked = shareReports,
+                ) {
+                    shareReports = it
+                    com.mo3gza.downit.util.REPORT_FAILURES.updateBoolean(it)
                 }
             }
         }

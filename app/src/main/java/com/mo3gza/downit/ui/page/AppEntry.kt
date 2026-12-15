@@ -62,8 +62,6 @@ import com.mo3gza.downit.ui.common.animatedComposableVariant
 import com.mo3gza.downit.ui.common.arg
 import com.mo3gza.downit.ui.common.id
 import com.mo3gza.downit.ui.common.slideInVerticallyComposable
-import com.mo3gza.downit.ui.page.command.TaskListPage
-import com.mo3gza.downit.ui.page.command.TaskLogPage
 import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.mo3gza.downit.ui.component.DownitFloatingNav
 import com.mo3gza.downit.ui.component.DownitTopRoutes
@@ -75,18 +73,10 @@ import com.mo3gza.downit.ui.page.settings.about.CreditsPage
 import com.mo3gza.downit.ui.page.settings.appearance.AppearancePreferences
 import com.mo3gza.downit.ui.page.settings.appearance.DarkThemePreferences
 import com.mo3gza.downit.ui.page.settings.appearance.LanguagePage
-import com.mo3gza.downit.ui.page.settings.command.TemplateEditPage
-import com.mo3gza.downit.ui.page.settings.command.TemplateListPage
 import com.mo3gza.downit.ui.page.settings.directory.DownloadDirectoryPreferences
-import com.mo3gza.downit.ui.page.settings.format.DownloadFormatPreferences
-import com.mo3gza.downit.ui.page.settings.format.SubtitlePreference
-import com.mo3gza.downit.ui.page.settings.general.GeneralDownloadPreferences
-import com.mo3gza.downit.ui.page.settings.interaction.InteractionPreferencePage
 import com.mo3gza.downit.ui.page.settings.network.CookieProfilePage
 import com.mo3gza.downit.ui.page.settings.network.CookiesViewModel
-import com.mo3gza.downit.ui.page.settings.network.NetworkPreferences
 import com.mo3gza.downit.ui.page.settings.network.WebViewPage
-import com.mo3gza.downit.ui.page.settings.troubleshooting.TroubleShootingPage
 import com.mo3gza.downit.ui.page.videolist.VideoListPage
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -94,7 +84,7 @@ import org.koin.androidx.compose.koinViewModel
 private const val TAG = "HomeEntry"
 
 private val TopDestinations =
-    listOf(Route.HOME, Route.TASK_LIST, Route.SETTINGS_PAGE, Route.DOWNLOADS)
+    listOf(Route.HOME, Route.SETTINGS_PAGE, Route.DOWNLOADS)
 
 @Composable
 fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
@@ -158,21 +148,6 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
                 DownloadPageV2(dialogViewModel = dialogViewModel)
             }
             animatedComposable(Route.DOWNLOADS) { VideoListPage { onNavigateBack() } }
-            animatedComposableVariant(Route.TASK_LIST) {
-                TaskListPage(
-                    onNavigateBack = onNavigateBack,
-                    onNavigateToDetail = { navController.navigate(Route.TASK_LOG id it) },
-                )
-            }
-            slideInVerticallyComposable(
-                Route.TASK_LOG arg Route.TASK_HASHCODE,
-                arguments = listOf(navArgument(Route.TASK_HASHCODE) { type = NavType.IntType }),
-            ) {
-                TaskLogPage(
-                    onNavigateBack = onNavigateBack,
-                    taskHashCode = it.arguments?.getInt(Route.TASK_HASHCODE) ?: -1,
-                )
-            }
             settingsGraph(
                 onNavigateBack = onNavigateBack,
                 onNavigateTo = { route ->
@@ -216,55 +191,21 @@ fun NavGraphBuilder.settingsGraph(
         animatedComposable(Route.SETTINGS_PAGE) {
             SettingsPage(onNavigateBack = onNavigateBack, onNavigateTo = onNavigateTo)
         }
-        animatedComposable(Route.GENERAL_DOWNLOAD_PREFERENCES) {
-            GeneralDownloadPreferences(onNavigateBack = { onNavigateBack() }) {
-                onNavigateTo(Route.TEMPLATE)
-            }
-        }
-        animatedComposable(Route.DOWNLOAD_FORMAT) {
-            DownloadFormatPreferences(onNavigateBack = onNavigateBack) {
-                onNavigateTo(Route.SUBTITLE_PREFERENCES)
-            }
-        }
-        animatedComposable(Route.SUBTITLE_PREFERENCES) { SubtitlePreference { onNavigateBack() } }
         animatedComposable(Route.ABOUT) {
             AboutPage(
                 onNavigateBack = onNavigateBack,
                 onNavigateToCreditsPage = { onNavigateTo(Route.CREDITS) },
-                onNavigateToUpdatePage = { onNavigateTo(Route.AUTO_UPDATE) },
             )
         }
         animatedComposable(Route.CREDITS) { CreditsPage(onNavigateBack) }
-        animatedComposable(Route.AUTO_UPDATE) {
-            AboutPage(onNavigateBack = onNavigateBack, onNavigateToCreditsPage = { onNavigateTo(Route.CREDITS) })
-        }
         animatedComposable(Route.APPEARANCE) {
             AppearancePreferences(onNavigateBack = onNavigateBack, onNavigateTo = onNavigateTo)
         }
-        animatedComposable(Route.INTERACTION) { InteractionPreferencePage(onBack = onNavigateBack) }
         animatedComposable(Route.LANGUAGES) { LanguagePage { onNavigateBack() } }
         animatedComposable(Route.DOWNLOAD_DIRECTORY) {
             DownloadDirectoryPreferences { onNavigateBack() }
         }
-        animatedComposable(Route.TEMPLATE) {
-            TemplateListPage(onNavigateBack = onNavigateBack) {
-                onNavigateTo(Route.TEMPLATE_EDIT id it)
-            }
-        }
-        animatedComposable(
-            Route.TEMPLATE_EDIT arg Route.TEMPLATE_ID,
-            arguments = listOf(navArgument(Route.TEMPLATE_ID) { type = NavType.IntType }),
-        ) {
-            TemplateEditPage(onNavigateBack, it.arguments?.getInt(Route.TEMPLATE_ID) ?: -1)
-        }
         animatedComposable(Route.DARK_THEME) { DarkThemePreferences { onNavigateBack() } }
-        animatedComposable(Route.NETWORK_PREFERENCES) {
-            NetworkPreferences(
-                navigateToCookieProfilePage = { onNavigateTo(Route.COOKIE_PROFILE) }
-            ) {
-                onNavigateBack()
-            }
-        }
         animatedComposable(Route.COOKIE_PROFILE) {
             CookieProfilePage(
                 cookiesViewModel = cookiesViewModel,
@@ -278,9 +219,6 @@ fun NavGraphBuilder.settingsGraph(
                 onNavigateBack()
                 CookieManager.getInstance().flush()
             }
-        }
-        animatedComposable(Route.TROUBLESHOOTING) {
-            TroubleShootingPage(onNavigateTo = onNavigateTo, onBack = onNavigateBack)
         }
     }
 }

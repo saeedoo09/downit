@@ -462,4 +462,6 @@
     <string name="fail_unavailable">الفيديو مش متاح (خاص أو محذوف أو محجوب في بلدك)</string>
     <string name="fail_storage">مفيش مساحة كفاية أو مفيش صلاحية للحفظ</string>
     <string name="fail_offline">مفيش إنترنت، هيكمّل لما يرجع</string>
+    <string name="share_failure_reports">مشاركة تقارير الفشل</string>
+    <string name="share_failure_reports_desc">بيتبعت اسم الموقع بس (زي youtube.com) لما التنزيل يفشل فعلاً. مفيش رابط ولا عنوان ولا ملفات.</string>
 </resources>

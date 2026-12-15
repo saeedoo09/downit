@@ -22,7 +22,7 @@ import com.mo3gza.downit.R
 import com.mo3gza.downit.ui.component.ConfirmButton
 import com.mo3gza.downit.ui.component.DismissButton
 import com.mo3gza.downit.ui.component.DownitDialog
-import com.mo3gza.downit.ui.page.settings.general.DialogCheckBoxItem
+import com.mo3gza.downit.ui.component.DialogCheckBoxItem
 
 @Composable
 fun DirectoryPreferenceDialog(

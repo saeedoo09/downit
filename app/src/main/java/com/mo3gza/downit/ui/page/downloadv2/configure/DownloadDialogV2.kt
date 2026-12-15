@@ -90,7 +90,6 @@ import com.mo3gza.downit.ui.component.DownitModalBottomSheetM2Variant
 import com.mo3gza.downit.ui.component.SingleChoiceChip
 import com.mo3gza.downit.ui.component.SingleChoiceSegmentedButton
 import com.mo3gza.downit.ui.component.VideoFilterChip
-import com.mo3gza.downit.ui.page.command.TemplatePickerDialog
 import com.mo3gza.downit.ui.page.downloadv2.configure.ActionButton.Download
 import com.mo3gza.downit.ui.page.downloadv2.configure.ActionButton.FetchInfo
 import com.mo3gza.downit.ui.page.downloadv2.configure.ActionButton.StartTask
@@ -100,7 +99,6 @@ import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.Sh
 import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.SheetState.Error
 import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.SheetState.InputUrl
 import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.SheetState.Loading
-import com.mo3gza.downit.ui.page.settings.command.CommandTemplateDialog
 import com.mo3gza.downit.ui.page.settings.format.AudioQuickSettingsDialog
 import com.mo3gza.downit.ui.page.settings.format.VideoQuickSettingsDialog
 import com.mo3gza.downit.ui.page.settings.network.CookiesQuickSettingsDialog
@@ -110,7 +108,6 @@ import com.mo3gza.downit.util.AUDIO_CONVERT
 import com.mo3gza.downit.util.AUDIO_FORMAT
 import com.mo3gza.downit.util.AUDIO_QUALITY
 import com.mo3gza.downit.util.COOKIES
-import com.mo3gza.downit.util.CUSTOM_COMMAND
 import com.mo3gza.downit.util.DatabaseUtil
 import com.mo3gza.downit.util.DownloadType
 import com.mo3gza.downit.util.DownloadType.Audio
@@ -126,7 +123,6 @@ import com.mo3gza.downit.util.PreferenceUtil.getBoolean
 import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
 import com.mo3gza.downit.util.PreferenceUtil.updateInt
 import com.mo3gza.downit.util.SUBTITLE
-import com.mo3gza.downit.util.TEMPLATE_ID
 import com.mo3gza.downit.util.THUMBNAIL
 import com.mo3gza.downit.util.ToastUtil
 import com.mo3gza.downit.util.USE_CUSTOM_AUDIO_PRESET
@@ -149,11 +145,7 @@ val PreferencesMock = DownloadUtil.DownloadPreferences.EMPTY
 
 data class Config(
     val downloadType: DownloadType? = PreferenceUtil.getDownloadType(),
-    val typeEntries: List<DownloadType> =
-        when (CUSTOM_COMMAND.getBoolean()) {
-            true -> DownloadType.entries
-            false -> DownloadType.entries - Command
-        },
+    val typeEntries: List<DownloadType> = DownloadType.entries - Command,
     val useFormatSelection: Boolean = FORMAT_SELECTION.getBoolean(),
     val savedLinks: Set<String> = PreferenceUtil.getSavedLinks(),
 ) {
@@ -517,14 +509,6 @@ private fun ConfigurePage(
     var useFormatSelection by remember(config) { mutableStateOf(config.useFormatSelection) }
     val canProceed = selectedType in config.typeEntries
 
-    var showTemplateSelectionDialog by remember { mutableStateOf(false) }
-    var showTemplateCreatorDialog by remember { mutableStateOf(false) }
-    var showTemplateEditorDialog by remember { mutableStateOf(false) }
-    val template by
-        remember(showTemplateCreatorDialog, showTemplateSelectionDialog, showTemplateEditorDialog) {
-            mutableStateOf(PreferenceUtil.getTemplate())
-        }
-
     LaunchedEffect(selectedType) {
         if (selectedType == Playlist) {
             useFormatSelection = false
@@ -545,7 +529,6 @@ private fun ConfigurePage(
                 onSelect = { selectedType = it },
             )
             Column(modifier = Modifier.animateContentSize()) {
-                if (selectedType != Command) {
                     DrawerSheetSubtitle(
                         text = stringResource(id = R.string.format_selection),
                         modifier = Modifier,
@@ -564,50 +547,6 @@ private fun ConfigurePage(
                         enabled = selectedType != Playlist,
                         onClick = { useFormatSelection = true },
                     )
-                } else {
-                    if (showTemplateSelectionDialog) {
-                        TemplatePickerDialog { showTemplateSelectionDialog = false }
-                    }
-                    if (showTemplateCreatorDialog) {
-                        CommandTemplateDialog(
-                            onDismissRequest = { showTemplateCreatorDialog = false },
-                            confirmationCallback = { scope.launch { TEMPLATE_ID.updateInt(it) } },
-                        )
-                    }
-                    if (showTemplateEditorDialog) {
-                        CommandTemplateDialog(
-                            commandTemplate = template,
-                            onDismissRequest = { showTemplateEditorDialog = false },
-                        )
-                    }
-                    DrawerSheetSubtitle(
-                        text = stringResource(id = R.string.template_selection),
-                        modifier = Modifier,
-                    )
-                    LazyRow(modifier = Modifier) {
-                        item {
-                            ButtonChip(
-                                icon = DownitIcons.Code,
-                                label = template.name,
-                                onClick = { showTemplateSelectionDialog = true },
-                            )
-                        }
-                        item {
-                            ButtonChip(
-                                icon = DownitIcons.NewLabel,
-                                label = stringResource(id = R.string.new_template),
-                                onClick = { showTemplateCreatorDialog = true },
-                            )
-                        }
-                        item {
-                            ButtonChip(
-                                icon = DownitIcons.Edit,
-                                label = stringResource(id = R.string.edit_template, template.name),
-                                onClick = { showTemplateEditorDialog = true },
-                            )
-                        }
-                    }
-                }
             }
         }
         var expanded by remember { mutableStateOf(false) }
@@ -651,17 +590,6 @@ private fun ConfigurePage(
                         )
                     )
                 }
-            },
-            onTaskStart = {
-                onConfigSave(
-                    config.copy(
-                        useFormatSelection = useFormatSelection,
-                        downloadType = selectedType,
-                    )
-                )
-                onActionPost(
-                    Action.RunCommand(url = url, template = template, preferences = preferences)
-                )
             },
         )
     }
@@ -731,7 +659,6 @@ fun ConfigurePagePlaylistVariant(
                 onDismissRequest()
             },
             onFetchInfo = { throw IllegalStateException() },
-            onTaskStart = { throw IllegalStateException() },
         )
     }
 }
@@ -767,8 +694,7 @@ private fun AdditionalSettings(
 
             VideoFilterChip(
                 selected = downloadSubtitle,
-                enabled = selectedType != Command,
-                onClick = {
+                                onClick = {
                     SUBTITLE.updateBoolean(!downloadSubtitle)
                     onPreferenceUpdate()
                 },
@@ -776,8 +702,7 @@ private fun AdditionalSettings(
             )
             VideoFilterChip(
                 selected = createThumbnail,
-                enabled = selectedType != Command,
-                onClick = {
+                                onClick = {
                     THUMBNAIL.updateBoolean(!createThumbnail)
                     onPreferenceUpdate()
                 },
@@ -1092,12 +1017,9 @@ private fun ActionButtons(
     onCancel: () -> Unit,
     onFetchInfo: () -> Unit,
     onDownload: () -> Unit,
-    onTaskStart: () -> Unit,
 ) {
     val action =
-        if (selectedType == Command) {
-            StartTask
-        } else if (selectedType == Playlist || useFormatSelection) {
+        if (selectedType == Playlist || useFormatSelection) {
             FetchInfo
         } else {
             Download
@@ -1119,7 +1041,6 @@ private fun ActionButtons(
                 when (action) {
                     FetchInfo -> onFetchInfo()
                     Download -> onDownload()
-                    StartTask -> onTaskStart()
                 }
             },
         ) {
