@@ -76,12 +76,6 @@ jobs:
           PY
           done
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Downit-apk
-          path: app/build/outputs/apk/generic/release/*.apk
-          if-no-files-found: error
-
       - name: Publish the APK as a pre-release (direct download)
         if: github.event_name == 'push'
         env:
