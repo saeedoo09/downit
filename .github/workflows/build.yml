@@ -11,6 +11,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # The project's gradle.properties caps the heap at 1.4 GB for small
+      # machines; R8 + lint need more on CI runners (16 GB RAM).
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
     steps:
       - uses: actions/checkout@v4
 
@@ -22,10 +26,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build release APK (unsigned unless a keystore is configured)
-        run: ./gradlew :app:assembleGenericRelease --stacktrace
+        run: ./gradlew :app:assembleGenericRelease --stacktrace -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
       - name: Build test APK (debug-signed, installs next to the official app)
-        run: ./gradlew :app:assembleGenericDebug --stacktrace
+        run: ./gradlew :app:assembleGenericDebug --stacktrace -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
       - name: Check APK and record SHA-256
         run: |
