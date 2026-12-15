@@ -111,6 +111,7 @@ data class HomeActions(
     val onSubtitlesChange: (Boolean) -> Unit,
     val onDownload: () -> Unit,
     val onMoreFormats: () -> Unit,
+    val onSchedule: (com.mo3gza.downit.download.ScheduleChoice) -> Unit = {},
 )
 
 /**
@@ -138,6 +139,16 @@ fun DownitHomeContent(
     val idle = state is HomeUiState.Idle
     val density = LocalDensity.current
     var introHeight by remember { mutableStateOf(0.dp) }
+    var showSchedule by remember { mutableStateOf(false) }
+    if (showSchedule) {
+        ScheduleSheet(
+            onDismiss = { showSchedule = false },
+            onChoice = {
+                showSchedule = false
+                actions.onSchedule(it)
+            },
+        )
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val reserved = FloatingNavReservedHeight
@@ -227,8 +238,14 @@ fun DownitHomeContent(
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
         ) {
-            Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = reserved + 6.dp)) {
+            Row(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = reserved + 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ScheduleButton(onClick = { showSchedule = true })
                 DownitDownloadButton(
+                    modifier = Modifier.weight(1f),
                     text = stringResource(R.string.download),
                     onClick = actions.onDownload,
                 )

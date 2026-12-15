@@ -104,6 +104,28 @@ class App : Application() {
         }
         if (Build.VERSION.SDK_INT >= 26) NotificationUtil.createNotificationChannel()
 
+        // Scheduled downloads: start what is due, re-arm alarms, and wake on unmetered Wi-Fi.
+        runCatching {
+            com.mo3gza.downit.download.ScheduledDownloads.run {
+                load()
+                rescheduleAll(this@App)
+                runDue(this@App)
+            }
+            connectivityManager.registerNetworkCallback(
+                android.net.NetworkRequest.Builder()
+                    .addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                    .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                    .build(),
+                object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: android.net.Network) {
+                        android.os.Handler(mainLooper).post {
+                            com.mo3gza.downit.download.ScheduledDownloads.runWifi(this@App)
+                        }
+                    }
+                },
+            )
+        }
+
         Thread.setDefaultUncaughtExceptionHandler { _, e -> startCrashReportActivity(e) }
     }
 

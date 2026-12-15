@@ -118,6 +118,28 @@ fun DownloadPageV2(
                     homeViewModel.clear()
                 }
             },
+            onSchedule = { choice ->
+                view.slightHapticFeedback()
+                val ready = state as? HomeUiState.Ready
+                if (ready != null) {
+                    val audio = selectedHeight == 0
+                    val prefs =
+                        DownloadUtil.DownloadPreferences.createFromPreferences()
+                            .copy(
+                                extractAudio = audio,
+                                formatIdString = if (audio) "" else formatForHeight(selectedHeight),
+                                downloadSubtitle = subtitles,
+                            )
+                    com.mo3gza.downit.download.ScheduledDownloads.schedule(
+                        context = view.context.applicationContext,
+                        url = ready.url,
+                        title = ready.info.title,
+                        preferences = prefs,
+                        choice = choice,
+                    )
+                    homeViewModel.clear()
+                }
+            },
             onMoreFormats = {
                 view.slightHapticFeedback()
                 val ready = state as? HomeUiState.Ready

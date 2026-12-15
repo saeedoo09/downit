@@ -364,4 +364,15 @@
     <string name="fail_offline">مفيش إنترنت، هيكمّل لما يرجع</string>
     <string name="share_failure_reports">مشاركة تقارير الفشل</string>
     <string name="share_failure_reports_desc">اسم الموقع بس (زي youtube.com) بيتبعت لما التنزيل يفشل. مفيش روابط ولا ملفات.</string>
+    <string name="schedule">جدولة</string>
+    <string name="scheduled">مجدولة</string>
+    <string name="schedule_no_time">ضيف للقايمة وابدأ بعدين</string>
+    <string name="schedule_in_hour">بعد ساعة</string>
+    <string name="schedule_tonight">الليلة الساعة 2:00 ص</string>
+    <string name="schedule_on_wifi">لما أتوصل بـ Wi-Fi</string>
+    <string name="schedule_pick_time">اختار وقت…</string>
+    <string name="scheduled_at">مجدولة · %1$s</string>
+    <string name="scheduled_wifi">مجدولة · لما يتوصل Wi-Fi</string>
+    <string name="start_now">ابدأ دلوقتي</string>
+    <string name="cancel_schedule">إلغاء الجدولة</string>
 </resources>

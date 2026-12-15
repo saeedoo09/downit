@@ -6,6 +6,7 @@ package com.mo3gza.downit.ui.icon
 // redrawn as Compose vectors so every screen shares one voice.
 
 import androidx.compose.ui.graphics.vector.PathData
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -108,15 +109,9 @@ object DownitIcons {
     }
 
     val ArrowForward: ImageVector by lazy {
-        ImageVector.Builder(name = "Downit.ArrowForward", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = true)
+        ImageVector.Builder(name = "Downit.ArrowForward", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(5f, 12f)
-                    horizontalLineToRelative(14f)
-                    moveToRelative(12f, 5f)
-                    lineToRelative(7f, 7f)
-                    lineToRelative(-7f, 7f)
-                },
+                pathData = addPathNodes("M5 12h14M12 5l 7 7-7 7"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -144,15 +139,9 @@ object DownitIcons {
     }
 
     val ArrowRight: ImageVector by lazy {
-        ImageVector.Builder(name = "Downit.ArrowRight", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = true)
+        ImageVector.Builder(name = "Downit.ArrowRight", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(5f, 12f)
-                    horizontalLineToRelative(14f)
-                    moveToRelative(12f, 5f)
-                    lineToRelative(7f, 7f)
-                    lineToRelative(-7f, 7f)
-                },
+                pathData = addPathNodes("M5 12h14M12 5l 7 7-7 7"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -165,29 +154,7 @@ object DownitIcons {
     val ArtTrack: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.ArtTrack", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(15f, 15.003f)
-                    arcToRelative(1f, 1f, 0f, false, true, 1.517f, -0.859f)
-                    lineToRelative(4.997f, 2.997f)
-                    arcToRelative(1f, 1f, 0f, false, true, 0f, 1.718f)
-                    lineToRelative(-4.997f, 2.997f)
-                    arcToRelative(1f, 1f, 0f, false, true, -1.517f, -0.86f)
-                    close()
-                    moveTo(21f, 12.17f)
-                    verticalLineTo(5f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
-                    horizontalLineTo(5f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
-                    verticalLineToRelative(14f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
-                    horizontalLineToRelative(6f)
-                    moveToRelative(6f, 21f)
-                    lineToRelative(5f, -5f)
-                    moveTo(7f, 9f)
-                    arcTo(2f, 2f, 0f, true, true, 11f, 9f)
-                    arcTo(2f, 2f, 0f, true, true, 7f, 9f)
-                    close()
-                },
+                pathData = addPathNodes("M15 15.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86zM21 12.17V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6M6 21l 5-5M7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -404,37 +371,7 @@ object DownitIcons {
     val BugReport: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.BugReport", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(12f, 20f)
-                    verticalLineToRelative(-9f)
-                    moveTo(14f, 7f)
-                    arcToRelative(4f, 4f, 0f, false, true, 4f, 4f)
-                    verticalLineToRelative(3f)
-                    arcToRelative(6f, 6f, 0f, false, true, -12f, 0f)
-                    verticalLineToRelative(-3f)
-                    arcToRelative(4f, 4f, 0f, false, true, 4f, -4f)
-                    close()
-                    moveTo(14.12f, 3.88f)
-                    lineTo(16f, 2f)
-                    moveTo(21f, 21f)
-                    arcToRelative(4f, 4f, 0f, false, false, -3.81f, -4f)
-                    moveTo(21f, 5f)
-                    arcToRelative(4f, 4f, 0f, false, true, -3.55f, 3.97f)
-                    moveTo(22f, 13f)
-                    horizontalLineToRelative(-4f)
-                    moveTo(3f, 21f)
-                    arcToRelative(4f, 4f, 0f, false, true, 3.81f, -4f)
-                    moveTo(3f, 5f)
-                    arcToRelative(4f, 4f, 0f, false, false, 3.55f, 3.97f)
-                    moveTo(6f, 13f)
-                    horizontalLineTo(2f)
-                    moveToRelative(8f, 2f)
-                    lineToRelative(1.88f, 1.88f)
-                    moveTo(9f, 7.13f)
-                    verticalLineTo(6f)
-                    arcToRelative(3f, 3f, 0f, true, true, 6f, 0f)
-                    verticalLineToRelative(1.13f)
-                },
+                pathData = addPathNodes("M12 20v-9M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4zM14.12 3.88 16 2M21 21a4 4 0 0 0-3.81-4M21 5a4 4 0 0 1-3.55 3.97M22 13h-4M3 21a4 4 0 0 1 3.81-4M3 5a4 4 0 0 0 3.55 3.97M6 13H2M8 2l 1.88 1.88M9 7.13V6a3 3 0 1 1 6 0v1.13"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -447,16 +384,7 @@ object DownitIcons {
     val Cancel: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Cancel", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(2f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 22f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 2f, 12f)
-                    close()
-                    moveToRelative(15f, 9f)
-                    lineToRelative(-6f, 6f)
-                    moveToRelative(9f, 9f)
-                    lineToRelative(6f, 6f)
-                },
+                pathData = addPathNodes("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM15 9l-6 6M9 9l 6 6"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -469,26 +397,7 @@ object DownitIcons {
     val Captions: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Captions", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(5f, 5f)
-                    lineTo(19f, 5f)
-                    arcTo(2f, 2f, 0f, false, true, 21f, 7f)
-                    lineTo(21f, 17f)
-                    arcTo(2f, 2f, 0f, false, true, 19f, 19f)
-                    lineTo(5f, 19f)
-                    arcTo(2f, 2f, 0f, false, true, 3f, 17f)
-                    lineTo(3f, 7f)
-                    arcTo(2f, 2f, 0f, false, true, 5f, 5f)
-                    close()
-                    moveTo(7f, 15f)
-                    horizontalLineToRelative(4f)
-                    moveToRelative(4f, 0f)
-                    horizontalLineToRelative(2f)
-                    moveTo(7f, 11f)
-                    horizontalLineToRelative(2f)
-                    moveToRelative(4f, 0f)
-                    horizontalLineToRelative(4f)
-                },
+                pathData = addPathNodes("M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2ZM7 15h4m4 0h2M7 11h2m4 0h4"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -518,15 +427,7 @@ object DownitIcons {
     val CheckCircle: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.CheckCircle", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(2f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 22f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 2f, 12f)
-                    close()
-                    moveToRelative(16f, 9f)
-                    lineToRelative(-5.5f, 5.5f)
-                    lineTo(8f, 12f)
-                },
+                pathData = addPathNodes("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM16 9l-5.5 5.5L8 12"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -573,15 +474,7 @@ object DownitIcons {
     val CircleCheck: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.CircleCheck", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(2f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 22f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 2f, 12f)
-                    close()
-                    moveToRelative(16f, 9f)
-                    lineToRelative(-5.5f, 5.5f)
-                    lineTo(8f, 12f)
-                },
+                pathData = addPathNodes("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM16 9l-5.5 5.5L8 12"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -594,12 +487,7 @@ object DownitIcons {
     val Clear: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Clear", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(18f, 6f)
-                    lineTo(6f, 18f)
-                    moveToRelative(6f, 6f)
-                    lineToRelative(12f, 12f)
-                },
+                pathData = addPathNodes("M18 6 6 18M6 6l 12 12"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -633,12 +521,7 @@ object DownitIcons {
     val Close: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Close", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(18f, 6f)
-                    lineTo(6f, 18f)
-                    moveToRelative(6f, 6f)
-                    lineToRelative(12f, 12f)
-                },
+                pathData = addPathNodes("M18 6 6 18M6 6l 12 12"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -651,26 +534,7 @@ object DownitIcons {
     val ClosedCaption: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.ClosedCaption", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(5f, 5f)
-                    lineTo(19f, 5f)
-                    arcTo(2f, 2f, 0f, false, true, 21f, 7f)
-                    lineTo(21f, 17f)
-                    arcTo(2f, 2f, 0f, false, true, 19f, 19f)
-                    lineTo(5f, 19f)
-                    arcTo(2f, 2f, 0f, false, true, 3f, 17f)
-                    lineTo(3f, 7f)
-                    arcTo(2f, 2f, 0f, false, true, 5f, 5f)
-                    close()
-                    moveTo(7f, 15f)
-                    horizontalLineToRelative(4f)
-                    moveToRelative(4f, 0f)
-                    horizontalLineToRelative(2f)
-                    moveTo(7f, 11f)
-                    horizontalLineToRelative(2f)
-                    moveToRelative(4f, 0f)
-                    horizontalLineToRelative(4f)
-                },
+                pathData = addPathNodes("M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2ZM7 15h4m4 0h2M7 11h2m4 0h4"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -683,16 +547,7 @@ object DownitIcons {
     val Code: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Code", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(18f, 16f)
-                    lineToRelative(4f, -4f)
-                    lineToRelative(-4f, -4f)
-                    moveToRelative(6f, 8f)
-                    lineToRelative(-4f, 4f)
-                    lineToRelative(4f, 4f)
-                    moveToRelative(14.5f, 4f)
-                    lineToRelative(-5f, 16f)
-                },
+                pathData = addPathNodes("M16 18l 6-6-6-6M8 6l-6 6 6 6"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -705,28 +560,7 @@ object DownitIcons {
     val Colorize: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Colorize", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(12f, 9f)
-                    lineToRelative(-8.414f, 8.414f)
-                    arcTo(2f, 2f, 0f, false, false, 3f, 18.828f)
-                    verticalLineToRelative(1.344f)
-                    arcToRelative(2f, 2f, 0f, false, true, -0.586f, 1.414f)
-                    arcTo(2f, 2f, 0f, false, true, 3.828f, 21f)
-                    horizontalLineToRelative(1.344f)
-                    arcToRelative(2f, 2f, 0f, false, false, 1.414f, -0.586f)
-                    lineTo(15f, 12f)
-                    moveToRelative(18f, 9f)
-                    lineToRelative(0.4f, 0.4f)
-                    arcToRelative(1f, 1f, 0f, true, true, -3f, 3f)
-                    lineToRelative(-3.8f, -3.8f)
-                    arcToRelative(1f, 1f, 0f, true, true, 3f, -3f)
-                    lineToRelative(0.4f, 0.4f)
-                    lineToRelative(3.4f, -3.4f)
-                    arcToRelative(1f, 1f, 0f, true, true, 3f, 3f)
-                    close()
-                    moveToRelative(2f, 22f)
-                    lineToRelative(0.414f, -0.414f)
-                },
+                pathData = addPathNodes("M12 9l-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12M18 9l .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3zM2 22l .414-.414"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -739,24 +573,7 @@ object DownitIcons {
     val ContactSupport: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.ContactSupport", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(2f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 22f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 2f, 12f)
-                    close()
-                    moveToRelative(4.93f, 4.93f)
-                    lineToRelative(4.24f, 4.24f)
-                    moveToRelative(14.83f, 9.17f)
-                    lineToRelative(4.24f, -4.24f)
-                    moveToRelative(14.83f, 14.83f)
-                    lineToRelative(4.24f, 4.24f)
-                    moveToRelative(9.17f, 14.83f)
-                    lineToRelative(-4.24f, 4.24f)
-                    moveTo(8f, 12f)
-                    arcTo(4f, 4f, 0f, true, true, 16f, 12f)
-                    arcTo(4f, 4f, 0f, true, true, 8f, 12f)
-                    close()
-                },
+                pathData = addPathNodes("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5M12 17h.01"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -827,35 +644,7 @@ object DownitIcons {
     val ContentPaste: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.ContentPaste", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(12f, 14f)
-                    horizontalLineToRelative(8f)
-                    moveTo(16f, 4f)
-                    horizontalLineToRelative(2f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
-                    verticalLineToRelative(2.37f)
-                    moveToRelative(17f, 17f)
-                    lineToRelative(3f, -3f)
-                    lineToRelative(-3f, -3f)
-                    moveTo(8f, 4f)
-                    horizontalLineTo(6f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
-                    verticalLineToRelative(14f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
-                    horizontalLineToRelative(12f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
-                    verticalLineToRelative(-0.37f)
-                    moveTo(9f, 2f)
-                    lineTo(15f, 2f)
-                    arcTo(1f, 1f, 0f, false, true, 16f, 3f)
-                    lineTo(16f, 5f)
-                    arcTo(1f, 1f, 0f, false, true, 15f, 6f)
-                    lineTo(9f, 6f)
-                    arcTo(1f, 1f, 0f, false, true, 8f, 5f)
-                    lineTo(8f, 3f)
-                    arcTo(1f, 1f, 0f, false, true, 9f, 2f)
-                    close()
-                },
+                pathData = addPathNodes("M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1ZM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -868,31 +657,7 @@ object DownitIcons {
     val ContentPasteGo: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.ContentPasteGo", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(9f, 2f)
-                    lineTo(15f, 2f)
-                    arcTo(1f, 1f, 0f, false, true, 16f, 3f)
-                    lineTo(16f, 5f)
-                    arcTo(1f, 1f, 0f, false, true, 15f, 6f)
-                    lineTo(9f, 6f)
-                    arcTo(1f, 1f, 0f, false, true, 8f, 5f)
-                    lineTo(8f, 3f)
-                    arcTo(1f, 1f, 0f, false, true, 9f, 2f)
-                    close()
-                    moveTo(16f, 4f)
-                    horizontalLineToRelative(2f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
-                    verticalLineToRelative(14f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
-                    horizontalLineTo(6f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
-                    verticalLineTo(6f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
-                    horizontalLineToRelative(2f)
-                    moveToRelative(9f, 14f)
-                    lineToRelative(2f, 2f)
-                    lineToRelative(4f, -4f)
-                },
+                pathData = addPathNodes("M12 14h8M16 4h2a2 2 0 0 1 2 2v2.37M17 17l 3-3-3-3M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1Z"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1070,20 +835,7 @@ object DownitIcons {
     val DeleteSweep: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.DeleteSweep", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(21f, 21f)
-                    horizontalLineTo(8f)
-                    arcToRelative(2f, 2f, 0f, false, true, -1.42f, -0.587f)
-                    lineToRelative(-3.994f, -3.999f)
-                    arcToRelative(2f, 2f, 0f, false, true, 0f, -2.828f)
-                    lineToRelative(10f, -10f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2.829f, 0f)
-                    lineToRelative(5.999f, 6f)
-                    arcToRelative(2f, 2f, 0f, false, true, 0f, 2.828f)
-                    lineTo(12.834f, 21f)
-                    moveToRelative(5.082f, 11.09f)
-                    lineToRelative(8.828f, 8.828f)
-                },
+                pathData = addPathNodes("M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1131,14 +883,7 @@ object DownitIcons {
     val DoneAll: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.DoneAll", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(18f, 6f)
-                    lineTo(7f, 17f)
-                    lineToRelative(-5f, -5f)
-                    moveToRelative(22f, 10f)
-                    lineToRelative(-7.5f, 7.5f)
-                    lineTo(13f, 16f)
-                },
+                pathData = addPathNodes("M18 6 7 17l-5-5M22 10l-7.5 7.5L13 16"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1151,19 +896,7 @@ object DownitIcons {
     val Download: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Download", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(12f, 15f)
-                    verticalLineTo(3f)
-                    moveTo(21f, 15f)
-                    verticalLineToRelative(4f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
-                    horizontalLineTo(5f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
-                    verticalLineToRelative(-4f)
-                    moveToRelative(7f, 10f)
-                    lineToRelative(5f, 5f)
-                    lineToRelative(5f, -5f)
-                },
+                pathData = addPathNodes("M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l 5 5 5-5"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1176,17 +909,7 @@ object DownitIcons {
     val DownloadDone: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.DownloadDone", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(12f, 21f)
-                    verticalLineToRelative(-8f)
-                    moveTo(5f, 16.748f)
-                    arcTo(7f, 7f, 0f, true, true, 15.71f, 9f)
-                    horizontalLineToRelative(1.79f)
-                    arcToRelative(4.5f, 4.5f, 0f, false, true, 1.5f, 8.742f)
-                    moveToRelative(9f, 18f)
-                    lineToRelative(3f, 3f)
-                    lineToRelative(3f, -3f)
-                },
+                pathData = addPathNodes("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM16 9l-5.5 5.5L8 12"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1199,19 +922,7 @@ object DownitIcons {
     val DownloadTray: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.DownloadTray", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(12f, 15f)
-                    verticalLineTo(3f)
-                    moveTo(21f, 15f)
-                    verticalLineToRelative(4f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
-                    horizontalLineTo(5f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
-                    verticalLineToRelative(-4f)
-                    moveToRelative(7f, 10f)
-                    lineToRelative(5f, 5f)
-                    lineToRelative(5f, -5f)
-                },
+                pathData = addPathNodes("M10 18h.01M12 2v8M15 7l-3 3-3-3M6 18h.01M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2Z"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1224,17 +935,7 @@ object DownitIcons {
     val Downloading: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Downloading", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(12f, 21f)
-                    verticalLineToRelative(-8f)
-                    moveTo(5f, 16.748f)
-                    arcTo(7f, 7f, 0f, true, true, 15.71f, 9f)
-                    horizontalLineToRelative(1.79f)
-                    arcToRelative(4.5f, 4.5f, 0f, false, true, 1.5f, 8.742f)
-                    moveToRelative(9f, 18f)
-                    lineToRelative(3f, 3f)
-                    lineToRelative(3f, -3f)
-                },
+                pathData = addPathNodes("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM12 8v8M8 12l 4 4 4-4"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1245,28 +946,9 @@ object DownitIcons {
     }
 
     val DriveFileMove: ImageVector by lazy {
-        ImageVector.Builder(name = "Downit.DriveFileMove", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = true)
+        ImageVector.Builder(name = "Downit.DriveFileMove", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(2f, 13f)
-                    horizontalLineToRelative(8f)
-                    moveTo(2f, 7.37f)
-                    verticalLineTo(5f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
-                    horizontalLineToRelative(3.9f)
-                    arcToRelative(2f, 2f, 0f, false, true, 1.69f, 0.9f)
-                    lineToRelative(0.81f, 1.2f)
-                    arcToRelative(2f, 2f, 0f, false, false, 1.67f, 0.9f)
-                    horizontalLineTo(20f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
-                    verticalLineToRelative(10f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
-                    horizontalLineTo(4f)
-                    arcToRelative(2f, 2f, 0f, false, true, -1.796f, -1f)
-                    moveToRelative(5f, 10f)
-                    lineToRelative(-3f, 3f)
-                    lineToRelative(3f, 3f)
-                },
+                pathData = addPathNodes("M2 13h8M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1M7 16l 3-3-3-3"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1279,19 +961,7 @@ object DownitIcons {
     val Edit: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Edit", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(21.174f, 6.812f)
-                    arcToRelative(1f, 1f, 0f, false, false, -3.986f, -3.987f)
-                    lineTo(3.842f, 16.174f)
-                    arcToRelative(2f, 2f, 0f, false, false, -0.5f, 0.83f)
-                    lineToRelative(-1.321f, 4.352f)
-                    arcToRelative(0.5f, 0.5f, 0f, false, false, 0.623f, 0.622f)
-                    lineToRelative(4.353f, -1.32f)
-                    arcToRelative(2f, 2f, 0f, false, false, 0.83f, -0.497f)
-                    close()
-                    moveToRelative(15f, 5f)
-                    lineToRelative(4f, 4f)
-                },
+                pathData = addPathNodes("M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l 4 4"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1500,19 +1170,7 @@ object DownitIcons {
     val FileDownload: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.FileDownload", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(12f, 15f)
-                    verticalLineTo(3f)
-                    moveTo(21f, 15f)
-                    verticalLineToRelative(4f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
-                    horizontalLineTo(5f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
-                    verticalLineToRelative(-4f)
-                    moveToRelative(7f, 10f)
-                    lineToRelative(5f, 5f)
-                    lineToRelative(5f, -5f)
-                },
+                pathData = addPathNodes("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2zM14 2v5a1 1 0 0 0 1 1h5M12 18v-6M9 15l 3 3 3-3"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1626,25 +1284,7 @@ object DownitIcons {
     val FolderDelete: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.FolderDelete", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(20f, 20f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
-                    verticalLineTo(8f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
-                    horizontalLineToRelative(-7.9f)
-                    arcToRelative(2f, 2f, 0f, false, true, -1.69f, -0.9f)
-                    lineTo(9.6f, 3.9f)
-                    arcTo(2f, 2f, 0f, false, false, 7.93f, 3f)
-                    horizontalLineTo(4f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
-                    verticalLineToRelative(13f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
-                    close()
-                    moveToRelative(9.5f, 10.5f)
-                    lineToRelative(5f, 5f)
-                    moveToRelative(14.5f, 10.5f)
-                    lineToRelative(-5f, 5f)
-                },
+                pathData = addPathNodes("M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2ZM9.5 10.5l 5 5M14.5 10.5l-5 5"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -1657,26 +1297,7 @@ object DownitIcons {
     val FolderDown: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.FolderDown", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(20f, 20f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
-                    verticalLineTo(8f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
-                    horizontalLineToRelative(-7.9f)
-                    arcToRelative(2f, 2f, 0f, false, true, -1.69f, -0.9f)
-                    lineTo(9.6f, 3.9f)
-                    arcTo(2f, 2f, 0f, false, false, 7.93f, 3f)
-                    horizontalLineTo(4f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
-                    verticalLineToRelative(13f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
-                    close()
-                    moveTo(12f, 10f)
-                    verticalLineToRelative(6f)
-                    moveToRelative(15f, 13f)
-                    lineToRelative(-3f, 3f)
-                    lineToRelative(-3f, -3f)
-                },
+                pathData = addPathNodes("M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2ZM12 10v6M15 13l-3 3-3-3"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2092,26 +1713,7 @@ object DownitIcons {
     val Image: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Image", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(5f, 3f)
-                    lineTo(19f, 3f)
-                    arcTo(2f, 2f, 0f, false, true, 21f, 5f)
-                    lineTo(21f, 19f)
-                    arcTo(2f, 2f, 0f, false, true, 19f, 21f)
-                    lineTo(5f, 21f)
-                    arcTo(2f, 2f, 0f, false, true, 3f, 19f)
-                    lineTo(3f, 5f)
-                    arcTo(2f, 2f, 0f, false, true, 5f, 3f)
-                    close()
-                    moveTo(7f, 9f)
-                    arcTo(2f, 2f, 0f, true, true, 11f, 9f)
-                    arcTo(2f, 2f, 0f, true, true, 7f, 9f)
-                    close()
-                    moveToRelative(21f, 15f)
-                    lineToRelative(-3.086f, -3.086f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2.828f, 0f)
-                    lineTo(6f, 21f)
-                },
+                pathData = addPathNodes("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2ZM7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2146,22 +1748,7 @@ object DownitIcons {
     val Language: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Language", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(5f, 8f)
-                    lineToRelative(6f, 6f)
-                    moveToRelative(4f, 14f)
-                    lineToRelative(6f, -6f)
-                    lineToRelative(2f, -3f)
-                    moveTo(2f, 5f)
-                    horizontalLineToRelative(12f)
-                    moveTo(7f, 2f)
-                    horizontalLineToRelative(1f)
-                    moveToRelative(22f, 22f)
-                    lineToRelative(-5f, -10f)
-                    lineToRelative(-5f, 10f)
-                    moveTo(14f, 18f)
-                    horizontalLineToRelative(6f)
-                },
+                pathData = addPathNodes("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2209,28 +1796,7 @@ object DownitIcons {
     val LightMode: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.LightMode", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(8f, 12f)
-                    arcTo(4f, 4f, 0f, true, true, 16f, 12f)
-                    arcTo(4f, 4f, 0f, true, true, 8f, 12f)
-                    close()
-                    moveTo(12f, 2f)
-                    verticalLineToRelative(2f)
-                    moveTo(12f, 20f)
-                    verticalLineToRelative(2f)
-                    moveToRelative(4.93f, 4.93f)
-                    lineToRelative(1.41f, 1.41f)
-                    moveToRelative(17.66f, 17.66f)
-                    lineToRelative(1.41f, 1.41f)
-                    moveTo(2f, 12f)
-                    horizontalLineToRelative(2f)
-                    moveTo(20f, 12f)
-                    horizontalLineToRelative(2f)
-                    moveToRelative(6.34f, 17.66f)
-                    lineToRelative(-1.41f, 1.41f)
-                    moveToRelative(19.07f, 4.93f)
-                    lineToRelative(-1.41f, 1.41f)
-                },
+                pathData = addPathNodes("M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0ZM12 2v2M12 20v2M4.93 4.93l 1.41 1.41M17.66 17.66l 1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2243,20 +1809,7 @@ object DownitIcons {
     val Link: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Link", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(11f, 6f)
-                    lineToRelative(1.5f, -1.5f)
-                    arcToRelative(5f, 5f, 0f, false, true, 8.415f, 3.51f)
-                    arcTo(5f, 5f, 0f, false, true, 19.5f, 11.5f)
-                    lineTo(18f, 13f)
-                    moveToRelative(13f, 18f)
-                    lineToRelative(-1.5f, 1.5f)
-                    arcToRelative(5f, 5f, 0f, false, true, -8.415f, -3.51f)
-                    arcTo(5f, 5f, 0f, false, true, 4.5f, 12.5f)
-                    lineTo(6f, 11f)
-                    moveToRelative(9f, 15f)
-                    lineToRelative(6f, -6f)
-                },
+                pathData = addPathNodes("M11 6l 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13M13 18l-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11M9 15l 6-6"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2361,18 +1914,7 @@ object DownitIcons {
     val Maximize: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Maximize", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(15f, 3f)
-                    horizontalLineToRelative(6f)
-                    verticalLineToRelative(6f)
-                    moveToRelative(21f, 3f)
-                    lineToRelative(-7f, 7f)
-                    moveToRelative(3f, 21f)
-                    lineToRelative(7f, -7f)
-                    moveTo(9f, 21f)
-                    horizontalLineTo(3f)
-                    verticalLineToRelative(-6f)
-                },
+                pathData = addPathNodes("M15 3h6v6M21 3l-7 7M3 21l 7-7M9 21H3v-6"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2405,28 +1947,7 @@ object DownitIcons {
     val MoneyOff: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.MoneyOff", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(13f, 18f)
-                    horizontalLineTo(4f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
-                    verticalLineTo(8f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
-                    horizontalLineToRelative(16f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
-                    verticalLineToRelative(5f)
-                    moveToRelative(17f, 17f)
-                    lineToRelative(5f, 5f)
-                    moveTo(18f, 12f)
-                    horizontalLineToRelative(0.01f)
-                    moveToRelative(22f, 17f)
-                    lineToRelative(-5f, 5f)
-                    moveTo(6f, 12f)
-                    horizontalLineToRelative(0.01f)
-                    moveTo(10f, 12f)
-                    arcTo(2f, 2f, 0f, true, true, 14f, 12f)
-                    arcTo(2f, 2f, 0f, true, true, 10f, 12f)
-                    close()
-                },
+                pathData = addPathNodes("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM9 15L15 9"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2491,26 +2012,7 @@ object DownitIcons {
     val Movie: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Movie", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(12.296f, 3.464f)
-                    lineToRelative(3.02f, 3.956f)
-                    moveTo(20.2f, 6f)
-                    lineTo(3f, 11f)
-                    lineToRelative(-0.9f, -2.4f)
-                    curveToRelative(-0.3f, -1.1f, 0.3f, -2.2f, 1.3f, -2.5f)
-                    lineToRelative(13.5f, -4f)
-                    curveToRelative(1.1f, -0.3f, 2.2f, 0.3f, 2.5f, 1.3f)
-                    close()
-                    moveTo(3f, 11f)
-                    horizontalLineToRelative(18f)
-                    verticalLineToRelative(8f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
-                    horizontalLineTo(5f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
-                    close()
-                    moveToRelative(6.18f, 5.276f)
-                    lineToRelative(3.1f, 3.899f)
-                },
+                pathData = addPathNodes("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2ZM7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2689,20 +2191,7 @@ object DownitIcons {
     val NotificationsOff: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.NotificationsOff", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(10.268f, 21f)
-                    arcToRelative(2f, 2f, 0f, false, false, 3.464f, 0f)
-                    moveTo(17f, 17f)
-                    horizontalLineTo(4f)
-                    arcToRelative(1f, 1f, 0f, false, true, -0.74f, -1.673f)
-                    curveTo(4.59f, 13.956f, 6f, 12.499f, 6f, 8f)
-                    arcToRelative(6f, 6f, 0f, false, true, 0.258f, -1.742f)
-                    moveToRelative(2f, 2f)
-                    lineToRelative(20f, 20f)
-                    moveTo(8.668f, 3.01f)
-                    arcTo(6f, 6f, 0f, false, true, 18f, 8f)
-                    curveToRelative(0f, 2.687f, 0.77f, 4.653f, 1.707f, 6.05f)
-                },
+                pathData = addPathNodes("M10.268 21a2 2 0 0 0 3.464 0M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742M2 2l 20 20M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2715,26 +2204,7 @@ object DownitIcons {
     val OfflineBolt: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.OfflineBolt", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(10.768f, 5.111f)
-                    lineTo(13.44f, 2.44f)
-                    arcToRelative(1.5f, 1.5f, 0f, false, true, 2.474f, 1.561f)
-                    lineToRelative(-1.633f, 4.625f)
-                    moveToRelative(18.889f, 13.232f)
-                    lineToRelative(0.672f, -0.672f)
-                    arcTo(1.5f, 1.5f, 0f, false, false, 18.5f, 10f)
-                    horizontalLineToRelative(-2.844f)
-                    moveToRelative(2f, 2f)
-                    lineToRelative(20f, 20f)
-                    moveToRelative(7.94f, 7.94f)
-                    lineToRelative(-3.5f, 3.499f)
-                    arcTo(1.5f, 1.5f, 0f, false, false, 5.5f, 14f)
-                    horizontalLineToRelative(4.002f)
-                    arcToRelative(0.5f, 0.5f, 0f, false, true, 0.471f, 0.666f)
-                    lineTo(8.086f, 20f)
-                    arcToRelative(1.5f, 1.5f, 0f, false, false, 2.475f, 1.56f)
-                    lineToRelative(5.5f, -5.5f)
-                },
+                pathData = addPathNodes("M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2747,21 +2217,7 @@ object DownitIcons {
     val OpenInNew: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.OpenInNew", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(21f, 13f)
-                    verticalLineToRelative(6f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
-                    horizontalLineTo(5f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
-                    verticalLineTo(5f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
-                    horizontalLineToRelative(6f)
-                    moveToRelative(21f, 3f)
-                    lineToRelative(-9f, 9f)
-                    moveTo(15f, 3f)
-                    horizontalLineToRelative(6f)
-                    verticalLineToRelative(6f)
-                },
+                pathData = addPathNodes("M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2813,35 +2269,7 @@ object DownitIcons {
     val Paste: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Paste", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(12f, 14f)
-                    horizontalLineToRelative(8f)
-                    moveTo(16f, 4f)
-                    horizontalLineToRelative(2f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
-                    verticalLineToRelative(2.37f)
-                    moveToRelative(17f, 17f)
-                    lineToRelative(3f, -3f)
-                    lineToRelative(-3f, -3f)
-                    moveTo(8f, 4f)
-                    horizontalLineTo(6f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
-                    verticalLineToRelative(14f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
-                    horizontalLineToRelative(12f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
-                    verticalLineToRelative(-0.37f)
-                    moveTo(9f, 2f)
-                    lineTo(15f, 2f)
-                    arcTo(1f, 1f, 0f, false, true, 16f, 3f)
-                    lineTo(16f, 5f)
-                    arcTo(1f, 1f, 0f, false, true, 15f, 6f)
-                    lineTo(9f, 6f)
-                    arcTo(1f, 1f, 0f, false, true, 8f, 5f)
-                    lineTo(8f, 3f)
-                    arcTo(1f, 1f, 0f, false, true, 9f, 2f)
-                    close()
-                },
+                pathData = addPathNodes("M12 14h8M16 4h2a2 2 0 0 1 2 2v2.37M17 17l 3-3-3-3M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1Z"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -2922,26 +2350,7 @@ object DownitIcons {
     val Photo: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Photo", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(5f, 3f)
-                    lineTo(19f, 3f)
-                    arcTo(2f, 2f, 0f, false, true, 21f, 5f)
-                    lineTo(21f, 19f)
-                    arcTo(2f, 2f, 0f, false, true, 19f, 21f)
-                    lineTo(5f, 21f)
-                    arcTo(2f, 2f, 0f, false, true, 3f, 19f)
-                    lineTo(3f, 5f)
-                    arcTo(2f, 2f, 0f, false, true, 5f, 3f)
-                    close()
-                    moveTo(7f, 9f)
-                    arcTo(2f, 2f, 0f, true, true, 11f, 9f)
-                    arcTo(2f, 2f, 0f, true, true, 7f, 9f)
-                    close()
-                    moveToRelative(21f, 15f)
-                    lineToRelative(-3.086f, -3.086f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2.828f, 0f)
-                    lineTo(6f, 21f)
-                },
+                pathData = addPathNodes("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2ZM7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -3020,20 +2429,7 @@ object DownitIcons {
     val PlaylistAddCheck: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.PlaylistAddCheck", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(13f, 5f)
-                    horizontalLineToRelative(8f)
-                    moveTo(13f, 12f)
-                    horizontalLineToRelative(8f)
-                    moveTo(13f, 19f)
-                    horizontalLineToRelative(8f)
-                    moveToRelative(3f, 17f)
-                    lineToRelative(2f, 2f)
-                    lineToRelative(4f, -4f)
-                    moveToRelative(3f, 7f)
-                    lineToRelative(2f, 2f)
-                    lineToRelative(4f, -4f)
-                },
+                pathData = addPathNodes("M13 5h8M13 12h8M13 19h8M3 17l 2 2 4-4M3 7l 2 2 4-4"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -3086,32 +2482,7 @@ object DownitIcons {
     val PrintDisabled: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.PrintDisabled", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(12.531f, 22f)
-                    horizontalLineTo(7f)
-                    arcToRelative(1f, 1f, 0f, false, true, -1f, -1f)
-                    verticalLineToRelative(-6f)
-                    arcToRelative(1f, 1f, 0f, false, true, 1f, -1f)
-                    horizontalLineToRelative(6.377f)
-                    moveToRelative(16.5f, 16.5f)
-                    lineToRelative(5f, 5f)
-                    moveToRelative(16.5f, 21.5f)
-                    lineToRelative(5f, -5f)
-                    moveTo(6f, 18f)
-                    horizontalLineTo(4f)
-                    arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
-                    verticalLineToRelative(-5f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
-                    horizontalLineToRelative(16f)
-                    arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
-                    verticalLineToRelative(1.5f)
-                    moveTo(6f, 9f)
-                    verticalLineTo(3f)
-                    arcToRelative(1f, 1f, 0f, false, true, 1f, -1f)
-                    horizontalLineToRelative(10f)
-                    arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
-                    verticalLineToRelative(6f)
-                },
+                pathData = addPathNodes("M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6M7 14h10a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1Z"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -3147,16 +2518,7 @@ object DownitIcons {
     val RemoveDone: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.RemoveDone", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(2f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 22f, 12f)
-                    arcTo(10f, 10f, 0f, true, true, 2f, 12f)
-                    close()
-                    moveToRelative(15f, 9f)
-                    lineToRelative(-6f, 6f)
-                    moveToRelative(9f, 9f)
-                    lineToRelative(6f, 6f)
-                },
+                pathData = addPathNodes("M18 6 7 17l-5-5M22 10l-7.5 7.5L13 16"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -3667,27 +3029,7 @@ object DownitIcons {
     val SnippetFolder: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.SnippetFolder", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(10f, 10.5f)
-                    lineTo(8f, 13f)
-                    lineToRelative(2f, 2.5f)
-                    moveToRelative(14f, 10.5f)
-                    lineToRelative(2f, 2.5f)
-                    lineToRelative(-2f, 2.5f)
-                    moveTo(20f, 20f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
-                    verticalLineTo(8f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
-                    horizontalLineToRelative(-7.9f)
-                    arcToRelative(2f, 2f, 0f, false, true, -1.69f, -0.9f)
-                    lineTo(9.6f, 3.9f)
-                    arcTo(2f, 2f, 0f, false, false, 7.93f, 3f)
-                    horizontalLineTo(4f)
-                    arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
-                    verticalLineToRelative(13f)
-                    arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
-                    close()
-                },
+                pathData = addPathNodes("M10 10.5 8 13l2 2.5M14 10.5l 2 2.5-2 2.5M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -3764,25 +3106,7 @@ object DownitIcons {
     val SpatialAudioOff: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.SpatialAudioOff", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(11f, 4.702f)
-                    arcToRelative(0.7f, 0.7f, 0f, false, false, -1.203f, -0.498f)
-                    lineTo(6.413f, 7.587f)
-                    arcTo(1.4f, 1.4f, 0f, false, true, 5.416f, 8f)
-                    horizontalLineTo(3f)
-                    arcToRelative(1f, 1f, 0f, false, false, -1f, 1f)
-                    verticalLineToRelative(6f)
-                    arcToRelative(1f, 1f, 0f, false, false, 1f, 1f)
-                    horizontalLineToRelative(2.416f)
-                    arcToRelative(1.4f, 1.4f, 0f, false, true, 0.997f, 0.413f)
-                    lineToRelative(3.383f, 3.384f)
-                    arcTo(0.7f, 0.7f, 0f, false, false, 11f, 19.298f)
-                    close()
-                    moveToRelative(16.5f, 14.5f)
-                    lineToRelative(5f, -5f)
-                    moveToRelative(16.5f, 9.5f)
-                    lineToRelative(5f, 5f)
-                },
+                pathData = addPathNodes("M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298zM16.5 14.5l 5-5M16.5 9.5l 5 5"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -3813,16 +3137,7 @@ object DownitIcons {
     val Spellcheck: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Spellcheck", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(20f, 15f)
-                    lineToRelative(-5.5f, 5.5f)
-                    lineTo(12f, 18f)
-                    moveToRelative(4f, 16f)
-                    lineToRelative(6f, -12f)
-                    lineToRelative(5.115f, 10.23f)
-                    moveTo(6f, 12f)
-                    horizontalLineToRelative(8f)
-                },
+                pathData = addPathNodes("M20 15l-5.5 5.5L12 18M4 16l 6-12 5.115 10.23M6 12h8"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -3866,26 +3181,7 @@ object DownitIcons {
     val Subtitles: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Subtitles", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(5f, 5f)
-                    lineTo(19f, 5f)
-                    arcTo(2f, 2f, 0f, false, true, 21f, 7f)
-                    lineTo(21f, 17f)
-                    arcTo(2f, 2f, 0f, false, true, 19f, 19f)
-                    lineTo(5f, 19f)
-                    arcTo(2f, 2f, 0f, false, true, 3f, 17f)
-                    lineTo(3f, 7f)
-                    arcTo(2f, 2f, 0f, false, true, 5f, 5f)
-                    close()
-                    moveTo(7f, 15f)
-                    horizontalLineToRelative(4f)
-                    moveToRelative(4f, 0f)
-                    horizontalLineToRelative(2f)
-                    moveTo(7f, 11f)
-                    horizontalLineToRelative(2f)
-                    moveToRelative(4f, 0f)
-                    horizontalLineToRelative(4f)
-                },
+                pathData = addPathNodes("M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2ZM7 15h4m4 0h2M7 11h2m4 0h4"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -3926,18 +3222,7 @@ object DownitIcons {
     val SyncAlt: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.SyncAlt", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(16f, 3f)
-                    lineToRelative(4f, 4f)
-                    lineToRelative(-4f, 4f)
-                    moveTo(20f, 7f)
-                    horizontalLineTo(4f)
-                    moveToRelative(8f, 21f)
-                    lineToRelative(-4f, -4f)
-                    lineToRelative(4f, -4f)
-                    moveTo(4f, 17f)
-                    horizontalLineToRelative(16f)
-                },
+                pathData = addPathNodes("M16 3l 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -4132,22 +3417,7 @@ object DownitIcons {
     val Translate: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Translate", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(5f, 8f)
-                    lineToRelative(6f, 6f)
-                    moveToRelative(4f, 14f)
-                    lineToRelative(6f, -6f)
-                    lineToRelative(2f, -3f)
-                    moveTo(2f, 5f)
-                    horizontalLineToRelative(12f)
-                    moveTo(7f, 2f)
-                    horizontalLineToRelative(1f)
-                    moveToRelative(22f, 22f)
-                    lineToRelative(-5f, -10f)
-                    lineToRelative(-5f, 10f)
-                    moveTo(14f, 18f)
-                    horizontalLineToRelative(6f)
-                },
+                pathData = addPathNodes("M5 8l 6 6M4 14l 6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -4192,14 +3462,7 @@ object DownitIcons {
     val UnfoldMore: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.UnfoldMore", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(7f, 15f)
-                    lineToRelative(5f, 5f)
-                    lineToRelative(5f, -5f)
-                    moveToRelative(7f, 9f)
-                    lineToRelative(5f, -5f)
-                    lineToRelative(5f, 5f)
-                },
+                pathData = addPathNodes("M7 15l 5 5 5-5M7 9l 5-5 5 5"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -4240,28 +3503,7 @@ object DownitIcons {
     val UpdateDisabled: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.UpdateDisabled", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(21f, 8f)
-                    lineToRelative(-2.26f, -2.26f)
-                    arcTo(9.75f, 9.75f, 0f, false, false, 12f, 3f)
-                    curveToRelative(-1f, 0f, -1.97f, 0.16f, -2.87f, 0.47f)
-                    moveTo(8f, 16f)
-                    horizontalLineTo(3f)
-                    verticalLineToRelative(5f)
-                    moveTo(3f, 12f)
-                    curveToRelative(0f, -2.49f, 1f, -4.74f, 2.64f, -6.36f)
-                    moveToRelative(3f, 16f)
-                    lineToRelative(2.26f, 2.26f)
-                    arcTo(9.75f, 9.75f, 0f, false, false, 12f, 21f)
-                    curveToRelative(2.49f, 0f, 4.74f, -1f, 6.36f, -2.64f)
-                    moveTo(21f, 12f)
-                    curveToRelative(0f, 1f, -0.16f, 1.97f, -0.47f, 2.87f)
-                    moveTo(21f, 3f)
-                    verticalLineToRelative(5f)
-                    horizontalLineToRelative(-5f)
-                    moveTo(22f, 22f)
-                    lineTo(2f, 2f)
-                },
+                pathData = addPathNodes("M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78M2 2l 20 20"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -4300,28 +3542,7 @@ object DownitIcons {
     val Vibrate: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Vibrate", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveToRelative(2f, 8f)
-                    lineToRelative(2f, 2f)
-                    lineToRelative(-2f, 2f)
-                    lineToRelative(2f, 2f)
-                    lineToRelative(-2f, 2f)
-                    moveToRelative(22f, 8f)
-                    lineToRelative(-2f, 2f)
-                    lineToRelative(2f, 2f)
-                    lineToRelative(-2f, 2f)
-                    lineToRelative(2f, 2f)
-                    moveTo(10f, 5f)
-                    lineTo(14f, 5f)
-                    arcTo(2f, 2f, 0f, false, true, 16f, 7f)
-                    lineTo(16f, 17f)
-                    arcTo(2f, 2f, 0f, false, true, 14f, 19f)
-                    lineTo(10f, 19f)
-                    arcTo(2f, 2f, 0f, false, true, 8f, 17f)
-                    lineTo(8f, 7f)
-                    arcTo(2f, 2f, 0f, false, true, 10f, 5f)
-                    close()
-                },
+                pathData = addPathNodes("M2 8l 2 2-2 2 2 2-2 2M22 8l-2 2 2 2-2 2 2 2M10 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2Z"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -4544,20 +3765,7 @@ object DownitIcons {
     val VisibilityOff: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.VisibilityOff", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(10.733f, 5.076f)
-                    arcToRelative(10.744f, 10.744f, 0f, false, true, 11.205f, 6.575f)
-                    arcToRelative(1f, 1f, 0f, false, true, 0f, 0.696f)
-                    arcToRelative(10.8f, 10.8f, 0f, false, true, -1.444f, 2.49f)
-                    moveTo(14.084f, 14.158f)
-                    arcToRelative(3f, 3f, 0f, false, true, -4.242f, -4.242f)
-                    moveTo(17.479f, 17.499f)
-                    arcToRelative(10.75f, 10.75f, 0f, false, true, -15.417f, -5.151f)
-                    arcToRelative(1f, 1f, 0f, false, true, 0f, -0.696f)
-                    arcToRelative(10.75f, 10.75f, 0f, false, true, 4.446f, -5.143f)
-                    moveToRelative(2f, 2f)
-                    lineToRelative(20f, 20f)
-                },
+                pathData = addPathNodes("M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143M2 2l 20 20"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -4659,12 +3867,7 @@ object DownitIcons {
     val X: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.X", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
-                pathData = PathData {
-                    moveTo(18f, 6f)
-                    lineTo(6f, 18f)
-                    moveToRelative(6f, 6f)
-                    lineToRelative(12f, 12f)
-                },
+                pathData = addPathNodes("M18 6 6 18M6 6l 12 12"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,
@@ -4724,6 +3927,19 @@ object DownitIcons {
                     moveTo(19.5f, 9f)
                     verticalLineToRelative(6f)
                 },
+                fill = SolidColor(Color.Transparent),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+            .build()
+    }
+
+    val Schedule: ImageVector by lazy {
+        ImageVector.Builder(name = "Downit.Schedule", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .addPath(
+                pathData = addPathNodes("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM12 6v6l4 2"),
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.9f,

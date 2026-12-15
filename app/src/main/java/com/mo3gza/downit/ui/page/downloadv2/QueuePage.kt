@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import com.mo3gza.downit.ui.theme.downitCard
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -99,7 +101,11 @@ fun NowSection(downloader: DownloaderV2 = koinInject()) {
         }
     }
 
-    if (sorted.isNotEmpty()) {
+    val scheduled = com.mo3gza.downit.download.ScheduledDownloads.items.also {
+        com.mo3gza.downit.download.ScheduledDownloads.load()
+    }
+
+    if (sorted.isNotEmpty() || scheduled.isNotEmpty()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -111,6 +117,21 @@ fun NowSection(downloader: DownloaderV2 = koinInject()) {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 6.dp, bottom = 2.dp),
             )
+            scheduled.toList().forEach { item ->
+                key(item.id) {
+                    ScheduledRow(
+                        item = item,
+                        onStart = {
+                            view.slightHapticFeedback()
+                            com.mo3gza.downit.download.ScheduledDownloads.startNow(context, item.id)
+                        },
+                        onCancel = {
+                            view.slightHapticFeedback()
+                            com.mo3gza.downit.download.ScheduledDownloads.cancel(context, item.id)
+                        },
+                    )
+                }
+            }
             sorted.forEach { (task, state) ->
                 key(task.id) {
                     TaskRow(
@@ -177,6 +198,70 @@ fun NowSection(downloader: DownloaderV2 = koinInject()) {
                     },
                     onActionPost = ::onActionPost,
                 )
+            }
+        }
+    }
+}
+
+
+/** A scheduled download: sits at the top of the list with a clock mark until it starts. */
+@Composable
+private fun ScheduledRow(
+    item: com.mo3gza.downit.download.ScheduledDownload,
+    onStart: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val whenText =
+        when {
+            item.whenWifi -> stringResource(R.string.scheduled_wifi)
+            item.triggerAt != null ->
+                stringResource(
+                    R.string.scheduled_at,
+                    android.text.format.DateUtils.formatDateTime(
+                        androidx.compose.ui.platform.LocalContext.current,
+                        item.triggerAt,
+                        android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                            android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY,
+                    ),
+                )
+            else -> stringResource(R.string.scheduled)
+        }
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth()
+            .downitCard()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = com.mo3gza.downit.ui.icon.DownitIcons.Schedule,
+                contentDescription = stringResource(R.string.scheduled),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = whenText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            androidx.compose.material3.TextButton(onClick = onStart) {
+                Text(stringResource(R.string.start_now))
+            }
+            androidx.compose.material3.TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.cancel_schedule))
             }
         }
     }

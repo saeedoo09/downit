@@ -362,4 +362,15 @@
     <string name="fail_offline">No internet connection, will retry when it returns</string>
     <string name="share_failure_reports">Share failure reports</string>
     <string name="share_failure_reports_desc">Only the site name (like youtube.com) is sent when a download fails. Never links or files.</string>
+    <string name="schedule">Schedule</string>
+    <string name="scheduled">Scheduled</string>
+    <string name="schedule_no_time">Add to list, start later</string>
+    <string name="schedule_in_hour">In 1 hour</string>
+    <string name="schedule_tonight">Tonight at 2:00 AM</string>
+    <string name="schedule_on_wifi">When I\'m on Wi-Fi</string>
+    <string name="schedule_pick_time">Pick a time…</string>
+    <string name="scheduled_at">Scheduled · %1$s</string>
+    <string name="scheduled_wifi">Scheduled · when on Wi-Fi</string>
+    <string name="start_now">Start now</string>
+    <string name="cancel_schedule">Cancel schedule</string>
 </resources>
