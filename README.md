@@ -77,7 +77,7 @@ Internet (downloads, update checks) · Notifications (progress) · Storage (savi
 
 ## Build
 
-You need JDK 17+ and the Android SDK (compileSdk 35, minSdk 24).
+You need JDK 21+ and the Android SDK (compileSdk 35, minSdk 24).
 
 ```bash
 git clone https://github.com/saeedoo09/downit.git
