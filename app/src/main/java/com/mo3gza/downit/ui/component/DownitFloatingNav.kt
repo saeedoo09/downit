@@ -149,11 +149,11 @@ private fun LiquidBackdrop(layer: GraphicsLayer, origin: Offset) {
             .graphicsLayer {
                 val depthPx = 12.dp.toPx()
                 shader.setFloatUniform("size", size.width, size.height)
-                shader.setFloatUniform("radius", minOf(32.dp.toPx(), size.height / 2f))
+                shader.setFloatUniform("radius", minOf(18.dp.toPx(), size.height / 2f))
                 shader.setFloatUniform("depth", depthPx)
                 shader.setFloatUniform("maxShift", 0.55f * depthPx)
                 val refraction = RenderEffect.createRuntimeShaderEffect(shader, "content")
-                val blur = RenderEffect.createBlurEffect(com.mo3gza.downit.ui.theme.NavGlass.ShaderBlur.toPx(), com.mo3gza.downit.ui.theme.NavGlass.ShaderBlur.toPx(), Shader.TileMode.CLAMP)
+                val blur = RenderEffect.createBlurEffect(com.mo3gza.downit.ui.theme.NavSpec.FullBlur.toPx(), com.mo3gza.downit.ui.theme.NavSpec.FullBlur.toPx(), Shader.TileMode.CLAMP)
                 renderEffect = RenderEffect.createChainEffect(blur, refraction).asComposeRenderEffect()
                 clip = true
             }
@@ -175,49 +175,51 @@ fun DownitFloatingNav(
     hazeState: HazeState? = null,
     backdrop: GraphicsLayer? = null,
 ) {
-    val shape = RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
-    val fill = com.mo3gza.downit.ui.theme.navGlassFill
+    val shape = com.mo3gza.downit.ui.theme.DownitShapes.navBar
+    val mode = NavStyle.mode
+    val glass = com.mo3gza.downit.ui.theme.glassFill
+    val highlight = com.mo3gza.downit.ui.theme.navHighlight
+    val solid = com.mo3gza.downit.ui.theme.navFill
+    val blurDp =
+        if (mode == NavStyle.BLUR) com.mo3gza.downit.ui.theme.NavSpec.BlurBlur
+        else com.mo3gza.downit.ui.theme.NavSpec.FullBlur
     val style =
         HazeStyle(
             backgroundColor = MaterialTheme.colorScheme.background,
-            tints = listOf(HazeTint(fill)),
-            blurRadius = com.mo3gza.downit.ui.theme.NavGlass.HazeBlur,
-            noiseFactor = com.mo3gza.downit.ui.theme.NavGlass.Noise,
-            fallbackTint = HazeTint(fill),
+            tints = listOf(HazeTint(glass)),
+            blurRadius = blurDp,
+            noiseFactor = 0f,
+            fallbackTint = HazeTint(solid),
         )
     val selectedIndex = downitTabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
     val pill = accentWash
-    val rimColor = if (isDownitDark) Color.White else DownitColors.Brand
-    val rim =
-        Brush.verticalGradient(
-            listOf(rimColor.copy(alpha = 0f), rimColor.copy(alpha = 0.25f), rimColor.copy(alpha = 0.55f))
-        )
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val shaderPath = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdrop != null
+    val shaderPath =
+        mode == NavStyle.FULL && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdrop != null
+    val blurPath = !shaderPath && mode != NavStyle.SIMPLE && hazeState != null
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(com.mo3gza.downit.ui.theme.NavSpec.Height)
                 .onGloballyPositioned { origin = it.positionInRoot() }
                 .shadow(
-                    18.dp,
+                    com.mo3gza.downit.ui.theme.NavSpec.Shadow,
                     shape,
                     clip = false,
                     ambientColor = Color.Black.copy(alpha = 0.06f),
                     spotColor = Color.Black.copy(alpha = 0.20f),
                 )
                 .clip(shape)
-                .then(
-                    if (!shaderPath && hazeState != null) Modifier.hazeEffect(state = hazeState, style = style)
-                    else Modifier
-                )
-                .border(1.dp, rim, shape)
+                .then(if (blurPath) Modifier.hazeEffect(state = hazeState!!, style = style) else Modifier)
+                .border(1.dp, com.mo3gza.downit.ui.theme.navBorder, shape)
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdrop != null) {
-            LiquidBackdrop(layer = backdrop, origin = origin)
-        }
-        Box(Modifier.fillMaxSize().background(fill))
+        if (shaderPath) LiquidBackdrop(layer = backdrop!!, origin = origin)
+        // Kept: Full/Blur = glass + highlight over the blurred backdrop; Simple = glass only.
+        // With no blur available, fall back to the near-opaque 96% bar fill.
+        val base = if (shaderPath || blurPath || mode == NavStyle.SIMPLE) glass else solid
+        Box(Modifier.fillMaxSize().background(base))
+        if (mode != NavStyle.SIMPLE) Box(Modifier.fillMaxSize().background(highlight))
     BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(6.dp)) {
         val tabWidth = maxWidth / downitTabs.size
         val pillOffset by
@@ -231,7 +233,7 @@ fun DownitFloatingNav(
                 .width(tabWidth)
                 .height(52.dp)
                 .padding(horizontal = 2.dp)
-                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
+                .clip(com.mo3gza.downit.ui.theme.DownitShapes.navItem)
                 .background(pill)
         )
         Row(
@@ -248,7 +250,7 @@ fun DownitFloatingNav(
                     modifier =
                         Modifier.weight(1f)
                             .height(52.dp)
-                            .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
+                            .clip(com.mo3gza.downit.ui.theme.DownitShapes.navItem)
                             .semantics { this.selected = selected }
                             .testTag("downit_tab_${tab.route}")
                             .clickable(
@@ -271,7 +273,7 @@ fun DownitFloatingNav(
                         color = tint,
                         // Four tabs share one row: keep every label on a single
                         // line even at large font scales / narrow widths.
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         softWrap = false,
@@ -281,5 +283,23 @@ fun DownitFloatingNav(
             }
         }
     }
+    }
+}
+
+
+/** Bar style, chosen in Appearance: Kept's Full / Blur / Simple. */
+object NavStyle {
+    const val FULL = 0
+    const val BLUR = 1
+    const val SIMPLE = 2
+
+    var mode by androidx.compose.runtime.mutableIntStateOf(
+        with(com.mo3gza.downit.util.PreferenceUtil) { com.mo3gza.downit.util.NAV_STYLE.getInt() }
+    )
+        private set
+
+    fun set(value: Int) {
+        mode = value
+        with(com.mo3gza.downit.util.PreferenceUtil) { com.mo3gza.downit.util.NAV_STYLE.updateInt(value) }
     }
 }

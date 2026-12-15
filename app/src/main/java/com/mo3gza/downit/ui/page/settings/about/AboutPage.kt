@@ -177,7 +177,7 @@ fun AboutPage(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = "Downit $versionName",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, fontSize = 19.sp),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 19.sp),
                         modifier =
                             Modifier.clickable {
                                 clipboard.setText(AnnotatedString(App.getVersionReport()))
@@ -198,7 +198,7 @@ fun AboutPage(
                                 Text(
                                     text = stringResource(R.string.check_for_updates),
                                     color = DownitColors.OnAccent,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(start = 8.dp),
                                 )
                             }
@@ -354,7 +354,7 @@ private fun StatusPill(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         leading()
-        Text(text = text, color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        Text(text = text, color = color, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

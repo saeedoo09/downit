@@ -375,4 +375,8 @@
     <string name="scheduled_wifi">مجدولة · لما يتوصل Wi-Fi</string>
     <string name="start_now">ابدأ دلوقتي</string>
     <string name="cancel_schedule">إلغاء الجدولة</string>
+    <string name="nav_style">شكل الشريط السفلي</string>
+    <string name="nav_style_full">كامل · تمويه خفيف + انكسار</string>
+    <string name="nav_style_blur">تمويه · تمويه أقوى</string>
+    <string name="nav_style_simple">بسيط · مسطّح</string>
 </resources>

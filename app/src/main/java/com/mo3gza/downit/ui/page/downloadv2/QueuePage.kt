@@ -113,7 +113,7 @@ fun NowSection(downloader: DownloaderV2 = koinInject()) {
             Text(
                 text = stringResource(R.string.section_now),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 6.dp, bottom = 2.dp),
             )

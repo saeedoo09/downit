@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Downit brand tile: solid brand blue #1A6BFF. -->
+<!-- Downit brand tile: solid brand blue #4566C2. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#1A6BFF" />
+    <solid android:color="#4566C2" />
 </shape>

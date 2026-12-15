@@ -55,8 +55,8 @@ fun BasePreferencePage(
                         text = title,
                         style =
                             MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                                fontSize = 28.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                fontSize = 26.sp,
                                 letterSpacing = (-0.4).sp,
                             ),
                         maxLines = 1,

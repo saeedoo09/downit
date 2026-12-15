@@ -140,7 +140,7 @@ fun UpdateDialogImpl(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = stringResource(R.string.version_ready, title.removePrefix("v")),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, fontSize = 19.sp),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 19.sp),
                     )
                     if (details.isNotEmpty())
                         Text(
@@ -208,7 +208,7 @@ fun UpdateDialogImpl(
                         Text(
                             text = stringResource(R.string.download_and_install),
                             color = DownitColors.OnAccent,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 16.sp,
                             modifier = Modifier.padding(start = 8.dp),
                         )

@@ -840,7 +840,7 @@ internal fun Header(modifier: Modifier = Modifier, icon: ImageVector, title: Str
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

@@ -373,4 +373,8 @@
     <string name="scheduled_wifi">Scheduled · when on Wi-Fi</string>
     <string name="start_now">Start now</string>
     <string name="cancel_schedule">Cancel schedule</string>
+    <string name="nav_style">Navigation bar style</string>
+    <string name="nav_style_full">Full · light blur + refraction</string>
+    <string name="nav_style_blur">Blur · stronger blur</string>
+    <string name="nav_style_simple">Simple · flat</string>
 </resources>

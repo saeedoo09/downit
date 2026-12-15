@@ -279,7 +279,7 @@ fun DownitDownloadButton(
                 text = text,
                 color = DownitColors.OnAccent,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }

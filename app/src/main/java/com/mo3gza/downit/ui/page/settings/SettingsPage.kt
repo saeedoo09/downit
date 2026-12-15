@@ -127,8 +127,8 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
             Text(
                 text = stringResource(id = R.string.settings),
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 30.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 26.sp,
                     letterSpacing = (-0.4).sp,
                 ),
             )

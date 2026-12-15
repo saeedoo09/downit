@@ -195,8 +195,8 @@ fun DownitPage(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 28.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 26.sp,
                         letterSpacing = (-0.4).sp,
                     ),
                     maxLines = 1,
@@ -317,7 +317,7 @@ fun DownitNavRow(
 fun DownitPill(text: String, accent: Boolean = false) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
         color = if (accent) DownitColors.Primary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
             Modifier.clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
@@ -343,6 +343,6 @@ fun DownitOutlinedButton(text: String, icon: ImageVector? = null, onClick: () ->
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (icon != null) Icon(icon, null, tint = DownitColors.Primary, modifier = Modifier.size(15.dp))
-        Text(text, color = DownitColors.Primary, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+        Text(text, color = DownitColors.Primary, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
     }
 }

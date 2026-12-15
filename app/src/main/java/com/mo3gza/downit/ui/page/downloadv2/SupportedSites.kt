@@ -178,7 +178,7 @@ fun DataSwitchPill(
         enter = fadeIn() + androidx.compose.animation.expandVertically(),
         exit = fadeOut() + androidx.compose.animation.shrinkVertically(),
     ) {
-        val shape = RoundedCornerShape(DownitShapes.Radius)
+        val shape = DownitShapes.capsule
         val ink = if (isDownitDark) DownitColors.BrandSoft else DownitColors.Brand
         Row(
             modifier =

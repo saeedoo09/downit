@@ -87,7 +87,7 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
                 DownitBrandMark(size = 72.dp)
                 Text(
                     text = "Downit",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, fontSize = 21.sp),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 21.sp),
                 )
                 Text(
                     text = stringResource(R.string.version_name, versionName),
@@ -105,7 +105,7 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
                     Text(
                         text = stringResource(R.string.source_code),
                         color = DownitColors.OnAccent,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 }

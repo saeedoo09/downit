@@ -43,5 +43,28 @@ fun AppearancePreferences(onNavigateBack: () -> Unit, onNavigateTo: (String) -> 
                 )
             }
         }
+        item {
+            val mode = com.mo3gza.downit.ui.component.NavStyle.mode
+            DownitSection(title = stringResource(R.string.nav_style)) {
+                listOf(
+                    com.mo3gza.downit.ui.component.NavStyle.FULL to R.string.nav_style_full,
+                    com.mo3gza.downit.ui.component.NavStyle.BLUR to R.string.nav_style_blur,
+                    com.mo3gza.downit.ui.component.NavStyle.SIMPLE to R.string.nav_style_simple,
+                ).forEachIndexed { i, (value, label) ->
+                    if (i > 0) com.mo3gza.downit.ui.component.DownitRowDivider()
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = stringResource(label),
+                        onClick = { com.mo3gza.downit.ui.component.NavStyle.set(value) },
+                    ) {
+                        if (mode == value)
+                            androidx.compose.material3.Icon(
+                                imageVector = DownitIcons.Check,
+                                contentDescription = null,
+                                tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                            )
+                    }
+                }
+            }
+        }
     }
 }
