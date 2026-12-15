@@ -3,6 +3,9 @@ package com.mo3gza.downit.ui.page
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 
 import com.mo3gza.downit.ui.icon.DownitIcons
 
@@ -66,7 +69,6 @@ import com.mo3gza.downit.ui.component.DownitFloatingNav
 import com.mo3gza.downit.ui.component.DownitTopRoutes
 import com.mo3gza.downit.ui.component.navigateDownitTab
 import com.mo3gza.downit.ui.page.downloadv2.DownloadPageV2
-import com.mo3gza.downit.ui.page.downloadv2.QueuePage
 import com.mo3gza.downit.ui.page.settings.SettingsPage
 import com.mo3gza.downit.ui.page.settings.about.AboutPage
 import com.mo3gza.downit.ui.page.settings.about.CreditsPage
@@ -92,13 +94,14 @@ import org.koin.androidx.compose.koinViewModel
 private const val TAG = "HomeEntry"
 
 private val TopDestinations =
-    listOf(Route.HOME, Route.TASK_LIST, Route.SETTINGS_PAGE, Route.DOWNLOADS, Route.DOWNLOAD_QUEUE)
+    listOf(Route.HOME, Route.TASK_LIST, Route.SETTINGS_PAGE, Route.DOWNLOADS)
 
 @Composable
 fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
 
     val navController = rememberNavController()
     val hazeState = remember { HazeState() }
+    val backdropLayer = rememberGraphicsLayer()
     val context = LocalContext.current
     val view = LocalView.current
     val windowWidth = LocalWindowWidthState.current
@@ -140,7 +143,14 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
-            modifier = Modifier.align(Alignment.Center).hazeSource(hazeState),
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .hazeSource(hazeState)
+                    .drawWithContent {
+                        // Record the page once so the glass tab bar can refract it.
+                        backdropLayer.record { this@drawWithContent.drawContent() }
+                        drawLayer(backdropLayer)
+                    },
             navController = navController,
             startDestination = Route.HOME,
         ) {
@@ -148,7 +158,6 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
                 DownloadPageV2(dialogViewModel = dialogViewModel)
             }
             animatedComposable(Route.DOWNLOADS) { VideoListPage { onNavigateBack() } }
-            animatedComposable(Route.DOWNLOAD_QUEUE) { QueuePage() }
             animatedComposableVariant(Route.TASK_LIST) {
                 TaskListPage(
                     onNavigateBack = onNavigateBack,
@@ -180,6 +189,7 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
             DownitFloatingNav(
                 currentRoute = currentRoute,
                 hazeState = hazeState,
+                backdrop = backdropLayer,
                 onNavigate = { route ->
                     view.slightHapticFeedback()
                     navController.navigateDownitTab(route)

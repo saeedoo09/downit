@@ -43,7 +43,7 @@ fun DownitModalBottomSheet(
 ) {
     ModalBottomSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = com.mo3gza.downit.ui.theme.DownitShapes.sheet,
         modifier = modifier,
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,

@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,14 +54,18 @@ import org.koin.compose.koinInject
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun QueuePage(downloader: DownloaderV2 = koinInject()) {
+fun NowSection(downloader: DownloaderV2 = koinInject()) {
     val view = LocalView.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
     val uriHandler = LocalUriHandler.current
     val taskMap = downloader.getTaskStateMap()
-    val sorted = taskMap.toList().sortedBy { (_, state) -> state.downloadState }
+    val sorted =
+        taskMap
+            .toList()
+            .filter { (_, state) -> state.downloadState !is Completed }
+            .sortedBy { (_, state) -> state.downloadState }
 
     var selectedTask by remember { mutableStateOf<Task?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -94,28 +99,20 @@ fun QueuePage(downloader: DownloaderV2 = koinInject()) {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        Text(
-            text = stringResource(R.string.queue_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp),
-        )
-        if (sorted.isEmpty()) {
+    if (sorted.isNotEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                text = stringResource(R.string.you_ll_find_your_downloads_here),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+                text = stringResource(R.string.section_now),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 6.dp, bottom = 2.dp),
             )
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = com.mo3gza.downit.ui.theme.FloatingNavReservedHeight),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(sorted, key = { it.first.id }) { (task, state) ->
+            sorted.forEach { (task, state) ->
+                key(task.id) {
                     TaskRow(
                         task =
                             HomeTaskRow(

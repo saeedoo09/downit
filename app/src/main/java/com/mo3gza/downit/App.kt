@@ -16,7 +16,6 @@ import android.os.IBinder
 import androidx.core.content.getSystemService
 import com.mo3gza.downit.download.DownloaderV2
 import com.mo3gza.downit.download.DownloaderV2Impl
-import com.mo3gza.downit.ui.page.download.HomePageViewModel
 import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.mo3gza.downit.ui.page.settings.directory.Directory
 import com.mo3gza.downit.ui.page.settings.network.CookiesViewModel
@@ -65,7 +64,7 @@ class App : Application() {
                 module {
                     single<DownloaderV2> { DownloaderV2Impl(androidContext()) }
                     viewModel { DownloadDialogViewModel(downloader = get()) }
-                    viewModel { HomePageViewModel() }
+                    viewModel { com.mo3gza.downit.ui.page.downloadv2.HomeViewModel() }
                     viewModel { CookiesViewModel() }
                     viewModel { VideoListViewModel() }
                 }

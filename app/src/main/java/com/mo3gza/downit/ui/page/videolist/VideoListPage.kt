@@ -45,6 +45,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.material3.VerticalDivider
@@ -430,7 +431,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                                 .width(72.dp)
                                 .height(72.dp)
                                 .clip(
-                                    RoundedCornerShape(20.dp)
+                                    RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
                                 )
                                 .background(
                                     DownitColors.gradientDiagonal
@@ -469,9 +470,17 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                         (if (isSelectEnabled) 0.dp else com.mo3gza.downit.ui.theme.FloatingNavReservedHeight),
             )
         LazyColumn(modifier = Modifier, state = lazyListState, contentPadding = listPadding) {
+            item(key = "now") { com.mo3gza.downit.ui.page.downloadv2.NowSection() }
             if (fullVideoList.isNotEmpty()) {
                 item {
                     Column {
+                        Text(
+                            text = stringResource(R.string.section_history),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 22.dp, top = 4.dp),
+                        )
                         AnimatedVisibility(visible = viewState.isSearching) {
                             DownitSearchBar(
                                 modifier =

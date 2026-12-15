@@ -26,8 +26,9 @@ import com.mo3gza.downit.ui.component.SettingItem
 import com.mo3gza.downit.ui.component.VideoFilterChip
 import com.mo3gza.downit.ui.icon.DownitIcons
 import com.mo3gza.downit.ui.page.downloadv2.DownitHomeContent
-import com.mo3gza.downit.ui.page.downloadv2.DownitPreset
-import com.mo3gza.downit.ui.page.downloadv2.HomePreview
+import com.mo3gza.downit.ui.page.downloadv2.HomeActions
+import com.mo3gza.downit.ui.page.downloadv2.HomeUiState
+import com.mo3gza.downit.ui.page.downloadv2.QualityOption
 import com.mo3gza.downit.ui.page.downloadv2.HomeTaskRow
 import com.mo3gza.downit.ui.page.downloadv2.TaskBadge
 import com.mo3gza.downit.ui.theme.DownitColors
@@ -168,22 +169,18 @@ class DownitScreenshotTest {
     private fun Home() {
         DownitHomeContent(
             url = "https://youtube.com/watch?v=abc123",
-            onUrlChange = {},
-            onPaste = {},
-            preview =
-                HomePreview(
-                    title = "Design lecture — part one",
-                    uploader = "YouTube",
-                    durationSec = 767,
-                    fileSizeApprox = 148.0 * 1024 * 1024,
+            state =
+                HomeUiState.Ready(
+                    url = "https://youtube.com/watch?v=abc123",
+                    info = com.mo3gza.downit.util.VideoInfo(title = "Design lecture — part one", uploader = "YouTube", duration = 767.0),
+                    qualities =
+                        listOf(1080, 720, 480, 360, 240).map { QualityOption(it, it * 90_000.0) },
+                    audioSize = 12_000_000.0,
                 ),
-            fetchingPreview = false,
-            preset = DownitPreset.P1080,
-            onPresetChange = {},
+            selectedHeight = 720,
+            favoriteHeight = 720,
             subtitles = false,
-            onSubtitlesChange = {},
-            onDownload = {},
-            onAdvanced = {},
+            actions = HomeActions(onUrlChange = {}, onPaste = {}, onClear = {}, onRetry = {}, onSelect = {}, onToggleFavorite = {}, onSubtitlesChange = {}, onDownload = {}, onMoreFormats = {}),
             runningProgress = 0.62f,
             runningText = "8.4 MiB/s ETA 00:18",
         )
@@ -307,7 +304,7 @@ class DownitScreenshotTest {
     private fun Queue() {
         Column(modifier = Modifier.padding(top = 18.dp)) {
             Text(
-                text = stringResource(R.string.queue_title),
+                text = stringResource(R.string.section_now),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -397,10 +394,6 @@ class DownitScreenshotTest {
     @Test fun settingsArLight() = shot("settings-ar-light", true, false, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Settings() }
     @Test fun settingsEnDark() = shot("settings-en-dark", false, true, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Settings() }
     @Test fun settingsEnLight() = shot("settings-en-light", false, false, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Settings() }
-    @Test fun queueArDark() = shot("queue-ar-dark", true, true, route = com.mo3gza.downit.ui.common.Route.DOWNLOAD_QUEUE) { Queue() }
-    @Test fun queueArLight() = shot("queue-ar-light", true, false, route = com.mo3gza.downit.ui.common.Route.DOWNLOAD_QUEUE) { Queue() }
-    @Test fun queueEnDark() = shot("queue-en-dark", false, true, route = com.mo3gza.downit.ui.common.Route.DOWNLOAD_QUEUE) { Queue() }
-    @Test fun queueEnLight() = shot("queue-en-light", false, false, route = com.mo3gza.downit.ui.common.Route.DOWNLOAD_QUEUE) { Queue() }
     @Test fun cookiesArDark() = shot("cookies-ar-dark", true, true, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Cookies() }
     @Test fun cookiesArLight() = shot("cookies-ar-light", true, false, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Cookies() }
     @Test fun cookiesEnDark() = shot("cookies-en-dark", false, true, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Cookies() }

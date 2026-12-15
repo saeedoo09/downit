@@ -108,7 +108,7 @@ fun UpdateUtil.Release.describe(): String {
 }
 
 /** Release notes as short lines: markdown bullets and headings flattened. */
-private fun String.toNoteLines(): List<String> =
+internal fun String.toNoteLines(): List<String> =
     lines()
         .map { it.trim().trimStart('-', '*', '•', '#', ' ').trim() }
         .filter { it.isNotEmpty() && it != "null" }
@@ -155,7 +155,7 @@ fun UpdateDialogImpl(
                     modifier =
                         Modifier.fillMaxWidth()
                             .heightIn(max = 260.dp)
-                            .downitCard(RoundedCornerShape(18.dp))
+                            .downitCard(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -179,11 +179,11 @@ fun UpdateDialogImpl(
                 }
             if (downloading) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(rowTint)) {
+                    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)).background(rowTint)) {
                         Box(
                             Modifier.fillMaxWidth(progress.coerceIn(0f, 1f))
                                 .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                                 .background(DownitColors.gradient)
                         )
                     }
@@ -219,7 +219,7 @@ fun UpdateDialogImpl(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier =
                             Modifier.align(Alignment.CenterHorizontally)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                                 .clickable { onDismissRequest() }
                                 .padding(horizontal = 24.dp, vertical = 12.dp),
                     )
@@ -235,8 +235,8 @@ private fun SecondaryButton(text: String, onClick: () -> Unit) {
         modifier =
             Modifier.fillMaxWidth()
                 .height(44.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .border(1.dp, hairline, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
+                .border(1.dp, hairline, RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                 .clickable { onClick() },
         contentAlignment = Alignment.Center,
     ) {
@@ -272,4 +272,50 @@ private fun Preview() {
         releaseNote = "- One\n- Two",
         downloadStatus = status,
     )
+}
+
+/** The latest release's notes as a permanent card (About → What's new). */
+@Composable
+fun WhatsNewCard(release: UpdateUtil.Release, modifier: Modifier = Modifier) {
+    val notes = remember(release.body) { release.body.orEmpty().toNoteLines() }
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .downitCard(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.whats_new),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = (release.tagName ?: release.name).orEmpty(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (notes.isEmpty()) {
+            Text(
+                text = release.name.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            notes.forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier.padding(top = 8.dp)
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(DownitColors.gradient)
+                    )
+                    Text(line, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp))
+                }
+            }
+        }
+    }
 }

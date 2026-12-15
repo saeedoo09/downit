@@ -1,5 +1,23 @@
 package com.mo3gza.downit.ui.component
 
+import android.graphics.RenderEffect
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import com.mo3gza.downit.ui.theme.DownitColors
+import com.mo3gza.downit.ui.theme.isDownitDark
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
@@ -58,7 +76,7 @@ import com.mo3gza.downit.ui.common.Route
 import com.mo3gza.downit.ui.icon.DownitIcons
 
 /** Top-level destinations shown in the floating glass tab bar. */
-val DownitTopRoutes = listOf(Route.HOME, Route.DOWNLOADS, Route.DOWNLOAD_QUEUE, Route.SETTINGS_PAGE)
+val DownitTopRoutes = listOf(Route.HOME, Route.DOWNLOADS, Route.SETTINGS_PAGE)
 
 /**
  * Switch top-level tabs the standard way: single-top, pop back to the
@@ -81,15 +99,73 @@ private val downitTabs =
     listOf(
         DownitTab(Route.HOME, R.string.nav_home, DownitIcons.HomeIcon),
         DownitTab(Route.DOWNLOADS, R.string.nav_downloads, DownitIcons.FolderDown),
-        DownitTab(Route.DOWNLOAD_QUEUE, R.string.nav_queue, DownitIcons.List),
         DownitTab(Route.SETTINGS_PAGE, R.string.settings, DownitIcons.SettingsGear),
     )
 
+private const val REFRACTION_AGSL =
+    """
+    uniform shader content;
+    uniform float2 size;
+    uniform float radius;
+    uniform float depth;
+    uniform float maxShift;
+
+    half4 main(float2 c) {
+        float2 hs = size * 0.5;
+        float2 q = abs(c - hs) - (hs - float2(radius));
+        float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - radius;
+        float inset = -dist;
+        if (inset >= depth || inset < 0.0) {
+            return content.eval(c);
+        }
+        float t = 1.0 - inset / depth;
+        float shift = maxShift * t * t;
+        float2 sgn = float2(c.x < hs.x ? -1.0 : 1.0, c.y < hs.y ? -1.0 : 1.0);
+        float2 g = max(q, float2(0.0));
+        float2 n;
+        if (length(g) > 0.0001) {
+            n = normalize(g) * sgn;
+        } else if (q.x > q.y) {
+            n = float2(sgn.x, 0.0);
+        } else {
+            n = float2(0.0, sgn.y);
+        }
+        return content.eval(c - n * shift);
+    }
+    """
+
 /**
- * Floating glass navigation: real 24dp blur of the content behind it
- * (Android 12+; a near-opaque tint below that), a bright rim along the top,
- * soft light at the bottom edge, and a highlight that slides between tabs
- * on a spring. Icon over label, full-height touch target per tab.
+ * Liquid-glass backdrop (Android 13+): the app content behind the bar is
+ * redrawn here, refracted along a 12dp band at the edge (max shift 0.55 x
+ * depth = 6.6dp, falling off quadratically inwards, 32dp corner radius),
+ * then blurred by 3dp.
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun LiquidBackdrop(layer: GraphicsLayer, origin: Offset) {
+    val shader = remember { RuntimeShader(REFRACTION_AGSL) }
+    Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer {
+                val depthPx = 12.dp.toPx()
+                shader.setFloatUniform("size", size.width, size.height)
+                shader.setFloatUniform("radius", minOf(32.dp.toPx(), size.height / 2f))
+                shader.setFloatUniform("depth", depthPx)
+                shader.setFloatUniform("maxShift", 0.55f * depthPx)
+                val refraction = RenderEffect.createRuntimeShaderEffect(shader, "content")
+                val blur = RenderEffect.createBlurEffect(3.dp.toPx(), 3.dp.toPx(), Shader.TileMode.CLAMP)
+                renderEffect = RenderEffect.createChainEffect(blur, refraction).asComposeRenderEffect()
+                clip = true
+            }
+            .drawBehind { translate(-origin.x, -origin.y) { drawLayer(layer) } }
+    )
+}
+
+/**
+ * Floating liquid-glass tab bar, 64dp high. Android 13+: refraction + 3dp
+ * blur of the content behind ([backdrop]); older: a 10dp blur only. The body
+ * is a 96% (light) / 95% (dark) fill, with a 1dp gradient rim and an 18dp
+ * shadow. A highlight slides between tabs on a spring.
  */
 @Composable
 fun DownitFloatingNav(
@@ -97,54 +173,52 @@ fun DownitFloatingNav(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
+    backdrop: GraphicsLayer? = null,
 ) {
-    val shape = RoundedCornerShape(24.dp)
-    val tint = glassFill
+    val shape = RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
+    val fill = glassFill
     val style =
         HazeStyle(
             backgroundColor = MaterialTheme.colorScheme.background,
-            tints = listOf(HazeTint(tint)),
-            blurRadius = 24.dp,
+            tints = listOf(HazeTint(fill)),
+            blurRadius = 10.dp,
             noiseFactor = 0f,
-            fallbackTint = HazeTint(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)),
+            fallbackTint = HazeTint(fill),
         )
     val selectedIndex = downitTabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
-    val rim = glassRim
-    val edge = glassLine
     val pill = accentWash
-    BoxWithConstraints(
+    val rimColor = if (isDownitDark) Color.White else DownitColors.Brand
+    val rim =
+        Brush.verticalGradient(
+            listOf(rimColor.copy(alpha = 0f), rimColor.copy(alpha = 0.25f), rimColor.copy(alpha = 0.55f))
+        )
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val shaderPath = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdrop != null
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
-                .shadow(18.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.25f))
+                .height(64.dp)
+                .onGloballyPositioned { origin = it.positionInRoot() }
+                .shadow(
+                    18.dp,
+                    shape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = 0.06f),
+                    spotColor = Color.Black.copy(alpha = 0.20f),
+                )
                 .clip(shape)
                 .then(
-                    if (hazeState != null) Modifier.hazeEffect(state = hazeState, style = style)
-                    else Modifier.background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f))
+                    if (!shaderPath && hazeState != null) Modifier.hazeEffect(state = hazeState, style = style)
+                    else Modifier
                 )
-                .border(1.dp, edge, shape)
-                .drawWithContent {
-                    drawContent()
-                    // bright rim along the top edge
-                    drawLine(
-                        brush = Brush.horizontalGradient(listOf(Color.Transparent, rim, Color.Transparent)),
-                        start = Offset(size.height / 2f, 0.75f),
-                        end = Offset(size.width - size.height / 2f, 0.75f),
-                        strokeWidth = 1.5f,
-                    )
-                    // soft light at the bottom edge
-                    drawRect(
-                        brush =
-                            Brush.verticalGradient(
-                                listOf(Color.Transparent, Color.White.copy(alpha = 0.10f)),
-                                startY = size.height - 10.dp.toPx(),
-                                endY = size.height,
-                            ),
-                        topLeft = Offset(0f, size.height - 10.dp.toPx()),
-                    )
-                }
-                .padding(6.dp)
+                .border(1.dp, rim, shape)
     ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdrop != null) {
+            LiquidBackdrop(layer = backdrop, origin = origin)
+        }
+        Box(Modifier.fillMaxSize().background(fill))
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(6.dp)) {
         val tabWidth = maxWidth / downitTabs.size
         val pillOffset by
             animateDpAsState(
@@ -155,9 +229,9 @@ fun DownitFloatingNav(
         Box(
             Modifier.offset(x = pillOffset)
                 .width(tabWidth)
-                .height(54.dp)
+                .height(52.dp)
                 .padding(horizontal = 2.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                 .background(pill)
         )
         Row(
@@ -173,8 +247,8 @@ fun DownitFloatingNav(
                 Column(
                     modifier =
                         Modifier.weight(1f)
-                            .height(54.dp)
-                            .clip(RoundedCornerShape(18.dp))
+                            .height(52.dp)
+                            .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                             .semantics { this.selected = selected }
                             .testTag("downit_tab_${tab.route}")
                             .clickable(
@@ -182,7 +256,7 @@ fun DownitFloatingNav(
                                 indication = null,
                                 role = Role.Tab,
                             ) { onNavigate(tab.route) }
-                            .padding(horizontal = 2.dp, vertical = 7.dp),
+                            .padding(horizontal = 2.dp, vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 ) {
@@ -206,5 +280,6 @@ fun DownitFloatingNav(
                 }
             }
         }
+    }
     }
 }

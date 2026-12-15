@@ -103,8 +103,8 @@ fun DownitModalBottomSheetM2(
         modifier = modifier,
         sheetShape =
             RoundedCornerShape(
-                topStart = 28.0.dp,
-                topEnd = 28.0.dp,
+                topStart = com.mo3gza.downit.ui.theme.DownitShapes.Radius,
+                topEnd = com.mo3gza.downit.ui.theme.DownitShapes.Radius,
                 bottomEnd = 0.0.dp,
                 bottomStart = 0.0.dp,
             ),

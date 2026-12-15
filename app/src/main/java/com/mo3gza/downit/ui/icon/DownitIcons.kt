@@ -3985,6 +3985,34 @@ object DownitIcons {
             .build()
     }
 
+    val Star: ImageVector by lazy { starIcon("Downit.Star", filled = false) }
+
+    val StarFilled: ImageVector by lazy { starIcon("Downit.StarFilled", filled = true) }
+
+    private fun starIcon(name: String, filled: Boolean): ImageVector =
+        ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .addPath(
+                pathData = PathData {
+                    moveTo(12f, 2.8f)
+                    lineTo(14.9f, 8.7f)
+                    lineTo(21.4f, 9.6f)
+                    lineTo(16.7f, 14.2f)
+                    lineTo(17.8f, 20.7f)
+                    lineTo(12f, 17.6f)
+                    lineTo(6.2f, 20.7f)
+                    lineTo(7.3f, 14.2f)
+                    lineTo(2.6f, 9.6f)
+                    lineTo(9.1f, 8.7f)
+                    close()
+                },
+                fill = if (filled) SolidColor(Color.Black) else SolidColor(Color.Transparent),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+            .build()
+
     val Terminal: ImageVector by lazy {
         ImageVector.Builder(name = "Downit.Terminal", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(

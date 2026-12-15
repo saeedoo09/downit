@@ -1,20 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Downit brand tile: 135° teal -> blue with a soft sheen on the top half. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <gradient
-                android:angle="315"
-                android:endColor="#2457D6"
-                android:startColor="#00727F" />
-        </shape>
-    </item>
-    <item android:bottom="54dp">
-        <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:endColor="#00FFFFFF"
-                android:startColor="#2EFFFFFF" />
-        </shape>
-    </item>
-</layer-list>
+<!-- Downit brand tile: solid brand blue #4566C2. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#4566C2" />
+</shape>

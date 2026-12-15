@@ -92,7 +92,7 @@ fun DownitSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boole
         modifier =
             modifier
                 .size(width = 51.dp, height = 31.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                 .background(trackBrush, alpha = if (enabled) 1f else 0.45f)
                 .padding(2.dp),
         contentAlignment = Alignment.CenterStart,
@@ -127,7 +127,7 @@ fun DownitIconTile(icon: ImageVector, size: Dp = 36.dp, enabled: Boolean = true)
     }
 }
 
-/** The Downit brand mark: the teal -> blue tile with the play-drop glyph. */
+/** The Downit brand mark: the brand-blue (#4566C2) tile with the play-drop glyph. */
 @Composable
 fun DownitBrandMark(size: Dp, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(size * 0.26f)
@@ -137,18 +137,9 @@ fun DownitBrandMark(size: Dp, modifier: Modifier = Modifier) {
                 .size(size)
                 .shadow(if (isDownitDark) 0.dp else size / 6, shape, spotColor = DownitColors.BrandStart)
                 .clip(shape)
-                .background(DownitColors.brandGradient),
+                .background(DownitColors.Brand),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.20f),
-                        0.48f to Color.Transparent,
-                    )
-                )
-        )
         Icon(
             imageVector = DownitIcons.BrandGlyph,
             contentDescription = null,
@@ -252,6 +243,7 @@ fun DownitRow(
         modifier =
             Modifier.fillMaxWidth()
                 .heightIn(min = 60.dp)
+                .clip(DownitShapes.row)
                 .then(if (onClick != null) Modifier.clickable(enabled = enabled) { onClick() } else Modifier)
                 .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -328,7 +320,7 @@ fun DownitPill(text: String, accent: Boolean = false) {
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
         color = if (accent) DownitColors.Primary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
-            Modifier.clip(RoundedCornerShape(9.dp))
+            Modifier.clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                 .background(
                     if (accent) DownitColors.Primary.copy(alpha = if (isDownitDark) 0.14f else 0.10f)
                     else rowTint
@@ -343,8 +335,8 @@ fun DownitOutlinedButton(text: String, icon: ImageVector? = null, onClick: () ->
     Row(
         modifier =
             Modifier.heightIn(min = 36.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .border(1.dp, DownitColors.Primary, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
+                .border(1.dp, DownitColors.Primary, RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                 .clickable { onClick() }
                 .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

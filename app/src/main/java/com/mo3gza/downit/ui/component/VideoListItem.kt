@@ -158,7 +158,7 @@ fun MediaListItem(
                     style = MaterialTheme.typography.labelMedium,
                     modifier =
                         Modifier.padding(top = 6.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                             .background(
                                 (if (isFileAvailable) DownitColors.Success
                                  else MaterialTheme.colorScheme.error)
@@ -199,9 +199,9 @@ fun MediaImage(
                 modifier
                     .height(64.dp)
                     .aspectRatio(if (!isAudio) 16f / 9f else 1f, matchHeightConstraintsFirst = true)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                     .background(DownitColors.gradientAlpha(0.85f))
-                    .border(1.dp, com.mo3gza.downit.ui.theme.hairline, RoundedCornerShape(14.dp)),
+                    .border(1.dp, com.mo3gza.downit.ui.theme.hairline, RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -220,8 +220,8 @@ fun MediaImage(
                         if (!isAudio) 16f / 9f else 1f,
                         matchHeightConstraintsFirst = true,
                     )
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, com.mo3gza.downit.ui.theme.hairline, RoundedCornerShape(14.dp)),
+                    .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
+                    .border(1.dp, com.mo3gza.downit.ui.theme.hairline, RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)),
             model = imageModel,
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,

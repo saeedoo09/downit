@@ -13,6 +13,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.mo3gza.downit.ui.component.BackButton
@@ -33,23 +39,33 @@ fun BasePreferencePage(
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     content: @Composable (paddingValues: PaddingValues) -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val topBar =
         topBar
             ?: {
-                LargeTopAppBar(
-                    colors =
-                        TopAppBarDefaults.largeTopAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            scrolledContainerColor = MaterialTheme.colorScheme.background,
-                        ),
-                    title = { Text(text = title) },
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = { BackButton(onClick = onBack) },
-                )
+                androidx.compose.foundation.layout.Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    com.mo3gza.downit.ui.component.DownitBackButton(onBack)
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+                    Text(
+                        text = title,
+                        style =
+                            MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                                fontSize = 28.sp,
+                                letterSpacing = (-0.4).sp,
+                            ),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
             }
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier,
         topBar = topBar,
         bottomBar = bottomBar,
         snackbarHost = snackbarHost,

@@ -44,7 +44,7 @@ import com.mo3gza.downit.ui.theme.downitCard
 import com.mo3gza.downit.ui.theme.hairline
 import com.mo3gza.downit.ui.theme.rowTint
 
-/** Upstream project. This page is the only place in the app that names it. */
+/** GPL-3.0 attribution link: the only mention of the upstream project in the app. */
 private const val SEAL_URL = "https://github.com/JunkFood02/Seal"
 private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
@@ -79,7 +79,7 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
             Column(
                 modifier =
                     Modifier.fillMaxWidth()
-                        .downitCard(RoundedCornerShape(24.dp))
+                        .downitCard(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                         .padding(horizontal = 18.dp, vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -112,41 +112,17 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
             }
         }
         item {
-            DownitSection(title = stringResource(R.string.based_on)) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().clickable { uriHandler.openUri(SEAL_URL) }.padding(vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(
-                            modifier =
-                                Modifier.size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(rowTint)
-                                    .border(1.dp, hairline, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("S", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text("Seal", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(
-                                text = "JunkFood02 · github.com/JunkFood02/Seal",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        DownitPill("GPL-3.0", accent = true)
-                    }
-                    Text(
-                        text = stringResource(R.string.seal_note),
-                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            Text(
+                text = stringResource(R.string.license_notice),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
+                        .clickable { uriHandler.openUri(SEAL_URL) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+            )
         }
         item {
             DownitSection(title = stringResource(R.string.engines)) {
@@ -182,9 +158,9 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
                         Row(
                             modifier =
                                 Modifier.heightIn(min = 32.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                                     .background(rowTint)
-                                    .border(1.dp, hairline, RoundedCornerShape(16.dp))
+                                    .border(1.dp, hairline, RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                                     .clickable { uriHandler.openUri(lib.url) }
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,

@@ -37,7 +37,8 @@ import com.mo3gza.downit.ui.component.PreferenceSwitch
 import com.mo3gza.downit.ui.component.navigateDownitTab
 import com.mo3gza.downit.ui.icon.DownitIcons
 import com.mo3gza.downit.ui.page.downloadv2.DownitHomeContent
-import com.mo3gza.downit.ui.page.downloadv2.DownitPreset
+import com.mo3gza.downit.ui.page.downloadv2.HomeActions
+import com.mo3gza.downit.ui.page.downloadv2.HomeUiState
 import com.mo3gza.downit.ui.theme.DownitTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -81,7 +82,6 @@ class DownitNavigationTest {
                     ) {
                         composable(Route.HOME) { Text("screen-home") }
                         composable(Route.DOWNLOADS) { Text("screen-downloads") }
-                        composable(Route.DOWNLOAD_QUEUE) { Text("screen-queue") }
                         navigation(
                             startDestination = Route.SETTINGS_PAGE,
                             route = Route.SETTINGS,
@@ -115,7 +115,6 @@ class DownitNavigationTest {
         setUpNav()
         composeRule.onNodeWithText("screen-home").assertIsDisplayed()
         tapTabAndAssert(Route.DOWNLOADS, "screen-downloads")
-        tapTabAndAssert(Route.DOWNLOAD_QUEUE, "screen-queue")
         tapTabAndAssert(Route.SETTINGS_PAGE, "screen-settings")
         tapTabAndAssert(Route.HOME, "screen-home")
     }
@@ -127,37 +126,33 @@ class DownitNavigationTest {
             tapTabAndAssert(Route.SETTINGS_PAGE, "screen-settings")
             tapTabAndAssert(Route.DOWNLOADS, "screen-downloads")
             tapTabAndAssert(Route.HOME, "screen-home")
-            tapTabAndAssert(Route.DOWNLOAD_QUEUE, "screen-queue")
         }
         // Tapping the current tab is a no-op, not a crash or a duplicate.
-        tapTabAndAssert(Route.DOWNLOAD_QUEUE, "screen-queue")
     }
 
     @Test
-    fun homeControlsRespond() {
-        var url by mutableStateOf("")
-        var preset by mutableStateOf(DownitPreset.P1080)
-        var subtitles by mutableStateOf(false)
+    fun homePasteButtonResponds() {
         var pasteClicks = 0
-        var downloadClicks = 0
-        var advancedClicks = 0
         composeRule.setContent {
             DownitTheme(darkTheme = true) {
                 DownitHomeContent(
-                    url = url,
-                    onUrlChange = { url = it },
-                    onPaste = {
-                        pasteClicks++
-                        url = "https://youtube.com/watch?v=abc123"
-                    },
-                    preview = null,
-                    fetchingPreview = false,
-                    preset = preset,
-                    onPresetChange = { preset = it },
-                    subtitles = subtitles,
-                    onSubtitlesChange = { subtitles = it },
-                    onDownload = { downloadClicks++ },
-                    onAdvanced = { advancedClicks++ },
+                    url = "",
+                    state = HomeUiState.Idle,
+                    selectedHeight = 0,
+                    favoriteHeight = 0,
+                    subtitles = false,
+                    actions =
+                        HomeActions(
+                            onUrlChange = {},
+                            onPaste = { pasteClicks++ },
+                            onClear = {},
+                            onRetry = {},
+                            onSelect = {},
+                            onToggleFavorite = {},
+                            onSubtitlesChange = {},
+                            onDownload = {},
+                            onMoreFormats = {},
+                        ),
                     runningProgress = null,
                     runningText = "",
                 )
@@ -166,23 +161,6 @@ class DownitNavigationTest {
         composeRule.onNodeWithText("Paste").performClick()
         composeRule.waitForIdle()
         assertEquals(1, pasteClicks)
-        assertTrue(url.contains("youtube.com"))
-
-        composeRule.onNodeWithText("720p").performClick()
-        composeRule.waitForIdle()
-        assertEquals(DownitPreset.P720, preset)
-
-        composeRule.onNodeWithText("Subtitles").performClick()
-        composeRule.waitForIdle()
-        assertTrue(subtitles)
-
-        composeRule.onNodeWithText("Download").performClick()
-        composeRule.waitForIdle()
-        assertEquals(1, downloadClicks)
-
-        composeRule.onNodeWithText("Advanced options").performClick()
-        composeRule.waitForIdle()
-        assertEquals(1, advancedClicks)
     }
 
     @Test
@@ -192,16 +170,11 @@ class DownitNavigationTest {
             DownitTheme(darkTheme = false) {
                 DownitHomeContent(
                     url = url,
-                    onUrlChange = { url = it },
-                    onPaste = {},
-                    preview = null,
-                    fetchingPreview = false,
-                    preset = DownitPreset.P1080,
-                    onPresetChange = {},
+                    state = HomeUiState.Idle,
+                    selectedHeight = 0,
+                    favoriteHeight = 0,
                     subtitles = false,
-                    onSubtitlesChange = {},
-                    onDownload = {},
-                    onAdvanced = {},
+                    actions = HomeActions(onUrlChange = { url = it }, onPaste = {}, onClear = {}, onRetry = {}, onSelect = {}, onToggleFavorite = {}, onSubtitlesChange = {}, onDownload = {}, onMoreFormats = {}),
                     runningProgress = null,
                     runningText = "",
                 )

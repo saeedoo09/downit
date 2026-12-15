@@ -202,18 +202,6 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                 ) { onNavigateTo(Route.NETWORK_PREFERENCES) }
                 DownitRowDivider()
                 DownitNavRow(
-                    title = stringResource(id = R.string.custom_command),
-                    description = stringResource(id = R.string.custom_command_desc),
-                    icon = DownitIcons.Terminal,
-                ) { onNavigateTo(Route.TEMPLATE) }
-                DownitRowDivider()
-                DownitNavRow(
-                    title = stringResource(id = R.string.command_tasks),
-                    description = stringResource(id = R.string.command_tasks_desc),
-                    icon = DownitIcons.Code,
-                ) { onNavigateTo(Route.TASK_LIST) }
-                DownitRowDivider()
-                DownitNavRow(
                     title = stringResource(R.string.trouble_shooting),
                     description = stringResource(R.string.trouble_shooting_desc),
                     icon = DownitIcons.BugReport,

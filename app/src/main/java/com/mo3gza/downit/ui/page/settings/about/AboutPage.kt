@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -118,6 +119,10 @@ fun AboutPage(
     var state by remember { mutableStateOf(CheckState.Idle) }
     var release by remember { mutableStateOf(UpdateUtil.Release()) }
     var showSheet by remember { mutableStateOf(false) }
+    var latestRelease by remember { mutableStateOf<UpdateUtil.Release?>(null) }
+    LaunchedEffect(Unit) {
+        if (!isFDroid) latestRelease = withContext(Dispatchers.IO) { UpdateUtil.latestReleaseOrNull() }
+    }
     var engineVersion by remember { mutableStateOf(YT_DLP_VERSION.getString()) }
     var updatingEngine by remember { mutableStateOf(false) }
     var showUnavailableDialog by remember { mutableStateOf(false) }
@@ -162,7 +167,7 @@ fun AboutPage(
     DownitPage(title = stringResource(R.string.updates_title), onNavigateBack = onNavigateBack) {
         item {
             Column(
-                modifier = Modifier.fillMaxWidth().downitCard(RoundedCornerShape(24.dp)).padding(horizontal = 18.dp, vertical = 20.dp),
+                modifier = Modifier.fillMaxWidth().downitCard(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)).padding(horizontal = 18.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -223,6 +228,7 @@ fun AboutPage(
                 }
             }
         }
+        latestRelease?.let { latest -> item { com.mo3gza.downit.ui.page.WhatsNewCard(latest) } }
         item {
             DownitSection(title = null) {
                 DownitSwitchRow(
@@ -322,7 +328,7 @@ private fun StatusPill(
     Row(
         modifier =
             Modifier.heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
                 .background(color.copy(alpha = 0.12f))
                 .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
                 .padding(horizontal = 20.dp),

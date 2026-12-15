@@ -17,89 +17,100 @@ import androidx.compose.ui.unit.dp
 /**
  * Downit design tokens — one identity and one colour direction everywhere.
  *
- * Matte-black dark (#0D0D0D) and a faintly teal near-white light (#F4F7F9).
- * Colour lives only in accents, always as the same 135° teal -> blue
- * gradient: #00727F -> #2457D6 on light, #4FE0CF -> #6AA8FF on dark.
- * Body text contrast is at least 4.5:1 in both themes.
+ * Palette: white #FFFFFF, brand blue #4566C2, soft blue #ABBAE3, and the
+ * dark banner tones #0B0E14 / #182242. Nothing outside it is allowed.
+ * Brand blue fills buttons/icon (white content on top); soft blue is the
+ * accent used for text, icons and washes on the dark theme.
  */
 object DownitColors {
-    // Brand (theme-independent): the app icon tile and brand marks.
-    val BrandStart = Color(0xFF00727F)
-    val BrandEnd = Color(0xFF2457D6)
+    // Brand (theme-independent)
+    val Brand = Color(0xFF4566C2)
+    val BrandSoft = Color(0xFFABBAE3)
+    val BrandStart = Brand
+    val BrandEnd = Color(0xFF5876CB)
+    val NavyDeep = Color(0xFF0B0E14)
+    val Navy = Color(0xFF182242)
 
     // Light theme
-    val LightBackground = Color(0xFFF4F7F9)
-    val LightCard = Color(0xFFFFFFFF)
-    val LightLine = Color(0xFFE3E9ED)
-    val LightText = Color(0xFF0F1B22)
-    val LightMuted = Color(0xFF52636E)
-    val LightPrimary = Color(0xFF00727F)
-    val LightSecondary = Color(0xFF2457D6)
+    val LightBackground = Color(0xFFFFFFFF)
+    val LightCard = Color(0xFFF4F6FC)
+    val LightLine = Color(0xFFDDE3F3)
+    val LightText = Color(0xFF0B0E14)
+    val LightMuted = Color(0xFF55608A)
+    val LightPrimary = Brand
+    val LightSecondary = BrandSoft
     val LightError = Color(0xFFC22F3D)
     val LightSuccess = Color(0xFF1E8E5A)
 
     // Dark theme
-    val DarkBackground = Color(0xFF0D0D0D)
-    val DarkCard = Color(0xFF161616)
-    val DarkLine = Color(0xFF262626)
-    val DarkText = Color(0xFFEDEDED)
-    val DarkMuted = Color(0xFFA3A3A3)
-    val DarkPrimary = Color(0xFF4FE0CF)
-    val DarkSecondary = Color(0xFF6AA8FF)
+    val DarkBackground = NavyDeep
+    val DarkCard = Color(0xFF111729)
+    val DarkLine = Color(0xFF232E54)
+    val DarkText = Color(0xFFEEF1FA)
+    val DarkMuted = Color(0xFF9AA5C8)
+    val DarkPrimary = BrandSoft
+    val DarkSecondary = Brand
     val DarkError = Color(0xFFFF7A85)
     val DarkSuccess = Color(0xFF5BD69A)
 
-    /** Accent start colour for the current theme. */
+    /** Accent for text/icons for the current theme. */
     val Primary: Color
         @Composable @ReadOnlyComposable get() = if (isDownitDark) DarkPrimary else LightPrimary
 
-    /** Accent end colour for the current theme. */
+    /** Secondary accent for the current theme. */
     val Secondary: Color
         @Composable @ReadOnlyComposable get() = if (isDownitDark) DarkSecondary else LightSecondary
 
-    /** Text and icons drawn on top of the accent gradient. */
+    /** Content drawn on top of the brand-blue fill (always white). */
     val OnAccent: Color
-        @Composable @ReadOnlyComposable get() = if (isDownitDark) DarkBackground else Color.White
+        @Composable @ReadOnlyComposable get() = Color.White
 
     val Success: Color
         @Composable @ReadOnlyComposable get() = if (isDownitDark) DarkSuccess else LightSuccess
 
     // Older names, kept so every screen follows the one palette.
     val Blue: Color
-        @Composable @ReadOnlyComposable get() = Primary
+        @Composable @ReadOnlyComposable get() = Brand
     val BlueLight: Color
         @Composable @ReadOnlyComposable get() = Primary
     val Violet: Color
         @Composable @ReadOnlyComposable get() = Secondary
 
-    /** The one accent gradient, 135° (top-start to bottom-end). */
+    /** The one fill: brand blue, gently shaded 135°. Same on both themes. */
     val gradient: Brush
-        @Composable @ReadOnlyComposable get() = Brush.linearGradient(listOf(Primary, Secondary))
+        @Composable @ReadOnlyComposable get() = Brush.linearGradient(listOf(Brand, BrandEnd))
 
     val gradientDiagonal: Brush
         @Composable @ReadOnlyComposable get() = gradient
 
-    /** The brand tile gradient, the same on both themes. */
+    /** The brand tile fill, the same on both themes. */
     val brandGradient: Brush
-        get() = Brush.linearGradient(listOf(BrandStart, BrandEnd))
+        get() = Brush.linearGradient(listOf(Brand, BrandEnd))
 
     @Composable
     @ReadOnlyComposable
     fun gradientAlpha(alpha: Float): Brush =
-        Brush.linearGradient(listOf(Primary.copy(alpha = alpha), Secondary.copy(alpha = alpha)))
+        Brush.linearGradient(listOf(Brand.copy(alpha = alpha), BrandEnd.copy(alpha = alpha)))
 }
 
 object DownitShapes {
-    val capsule = RoundedCornerShape(26.dp)
-    val capsuleSmall = RoundedCornerShape(19.dp)
-    val row = RoundedCornerShape(16.dp)
-    val card = RoundedCornerShape(20.dp)
-    val cardLarge = RoundedCornerShape(24.dp)
-    val iconTile = RoundedCornerShape(11.dp)
-    val thumb = RoundedCornerShape(14.dp)
-    val navBar = RoundedCornerShape(24.dp)
-    val navItem = RoundedCornerShape(18.dp)
-    val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    /** The one corner radius of the whole app (same as the tab bar). */
+    val Radius = 32.dp
+    private val shape = RoundedCornerShape(Radius)
+
+    val capsule = shape
+    val capsuleSmall = shape
+    val row = shape
+    val card = shape
+    val cardLarge = shape
+    val iconTile = shape
+    val thumb = shape
+    val navBar = shape
+    val navItem = shape
+    val sheet = RoundedCornerShape(topStart = Radius, topEnd = Radius)
+
+    /** Nested corner: [Radius] minus the padding between the two surfaces. */
+    fun inner(padding: Dp) = RoundedCornerShape((Radius - padding).coerceAtLeast(8.dp))
 }
 
 /** True when the current scheme is the matte-black dark one. */
@@ -115,8 +126,8 @@ val glassFill: Color
     @Composable
     @ReadOnlyComposable
     get() =
-        if (isDownitDark) DownitColors.DarkCard.copy(alpha = 0.66f)
-        else Color.White.copy(alpha = 0.62f)
+        if (isDownitDark) Color(0xFF1C212C).copy(alpha = 0.95f)
+        else Color.White.copy(alpha = 0.96f)
 
 /** Glass tint for sheets (32dp blur). */
 val glassSheetFill: Color
@@ -142,7 +153,7 @@ val glassLine: Color
 val rowTint: Color
     @Composable
     @ReadOnlyComposable
-    get() = if (isDownitDark) Color(0xFF1F1F1F) else Color(0xFFEEF3F6)
+    get() = if (isDownitDark) Color(0xFF182242) else Color(0xFFEBEFFA)
 
 /** Soft accent wash for selected rows and status pills. */
 val accentWash: Color
@@ -164,8 +175,8 @@ fun Modifier.downitCard(shape: RoundedCornerShape = DownitShapes.card): Modifier
         else this.shadow(
             elevation = 6.dp,
             shape = shape,
-            ambientColor = DownitColors.LightText.copy(alpha = 0.05f),
-            spotColor = DownitColors.LightText.copy(alpha = 0.06f),
+            ambientColor = DownitColors.Brand.copy(alpha = 0.06f),
+            spotColor = DownitColors.Brand.copy(alpha = 0.08f),
         )
     return lifted.clip(shape).background(cardSurface).border(1.dp, hairline, shape)
 }
@@ -180,8 +191,8 @@ fun Modifier.gradientBackground(shape: RoundedCornerShape = DownitShapes.capsule
     this.shadow(
             elevation = if (isDownitDark) 0.dp else 10.dp,
             shape = shape,
-            ambientColor = DownitColors.LightPrimary.copy(alpha = 0.25f),
-            spotColor = DownitColors.LightPrimary.copy(alpha = 0.30f),
+            ambientColor = DownitColors.Brand.copy(alpha = 0.25f),
+            spotColor = DownitColors.Brand.copy(alpha = 0.30f),
         )
         .clip(shape)
         .background(DownitColors.gradient)

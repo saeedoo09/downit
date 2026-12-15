@@ -113,10 +113,28 @@ object UpdateUtil {
      */
     fun checkForUpdate(
         context: Context = App.context,
-        fetch: () -> List<Release> = ::fetchReleases,
+        fetch: (() -> List<Release>)? = null,
         currentVersion: Version = context.getCurrentVersion(),
         stableOnly: Boolean = UPDATE_CHANNEL.getInt() == STABLE,
-    ): Release? = selectUpdate(fetch(), currentVersion, stableOnly)
+    ): Release? {
+        // Stable users follow GitHub's "latest release" (it never returns
+        // drafts or pre-releases); the pre-release channel reads the full list.
+        val releases =
+            fetch?.invoke() ?: if (stableOnly) listOf(fetchLatestRelease()) else fetchReleases()
+        return selectUpdate(releases, currentVersion, stableOnly)
+    }
+
+    private fun fetchLatestRelease(): Release =
+        client.newCall(requestForLatestRelease).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw Exception("GitHub latest release request failed: HTTP ${response.code}")
+            }
+            val body = response.body?.string() ?: throw Exception("empty response")
+            jsonFormat.decodeFromString<Release>(body)
+        }
+
+    /** The newest published release for the What's new card, or null when unavailable. */
+    fun latestReleaseOrNull(): Release? = runCatching { fetchLatestRelease() }.getOrNull()
 
     private fun Context.getCurrentVersion(): Version =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

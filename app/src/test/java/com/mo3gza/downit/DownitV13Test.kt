@@ -14,7 +14,8 @@ import androidx.compose.ui.unit.dp
 import com.mo3gza.downit.ui.common.Route
 import com.mo3gza.downit.ui.component.DownitFloatingNav
 import com.mo3gza.downit.ui.page.downloadv2.DownitHomeContent
-import com.mo3gza.downit.ui.page.downloadv2.DownitPreset
+import com.mo3gza.downit.ui.page.downloadv2.HomeActions
+import com.mo3gza.downit.ui.page.downloadv2.HomeUiState
 import com.mo3gza.downit.ui.theme.DownitTheme
 import com.mo3gza.downit.util.DownloadUtil
 import com.mo3gza.downit.util.UpdateUtil
@@ -69,16 +70,11 @@ class DownitV13Test {
             DownitTheme(darkTheme = true) {
                 DownitHomeContent(
                     url = "",
-                    onUrlChange = {},
-                    onPaste = {},
-                    preview = null,
-                    fetchingPreview = false,
-                    preset = DownitPreset.P1080,
-                    onPresetChange = {},
+                    state = HomeUiState.Idle,
+                    selectedHeight = 0,
+                    favoriteHeight = 0,
                     subtitles = false,
-                    onSubtitlesChange = {},
-                    onDownload = {},
-                    onAdvanced = {},
+                    actions = HomeActions(onUrlChange = {}, onPaste = {}, onClear = {}, onRetry = {}, onSelect = {}, onToggleFavorite = {}, onSubtitlesChange = {}, onDownload = {}, onMoreFormats = {}),
                     runningProgress = null,
                     runningText = "",
                 )
@@ -86,7 +82,7 @@ class DownitV13Test {
         }
         composeRule.onNodeWithText("Download queue").assertDoesNotExist()
         composeRule.onNodeWithText("You'll find your downloads here").assertDoesNotExist()
-        composeRule.onNodeWithText("Download").assertIsDisplayed()
+        composeRule.onNodeWithText("Paste").assertIsDisplayed()
     }
 
     @Test

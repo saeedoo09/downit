@@ -48,6 +48,9 @@ const val AUDIO_QUALITY = "audio_quality"
 const val VIDEO_FORMAT = "video_format"
 const val VIDEO_QUALITY = "quality"
 
+/** Favourite download height (0 = none), picked from the Home quality list. */
+const val FAVORITE_QUALITY = "favorite_quality"
+
 const val FORMAT_SORTING = "format_sorting"
 const val SORTING_FIELDS = "sorting_fields"
 

@@ -17,6 +17,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -858,68 +861,63 @@ private fun SingleChoiceItem(
     enabled: Boolean = true,
     onClick: () -> Unit = {},
 ) {
-    val corner by
-        animateDpAsState(
-            if (selected) 22.dp else 16.dp,
-            animationSpec =
-                spring(
-                    stiffness = Spring.StiffnessMedium,
-                    visibilityThreshold = Dp.VisibilityThreshold,
-                ),
-            label = "",
-        )
-    val color by
+    val shape = com.mo3gza.downit.ui.theme.DownitShapes.card
+    val fill by
         animateColorAsState(
-            if (selected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerLow,
-            label = "",
+            if (selected) com.mo3gza.downit.ui.theme.accentWash
+            else com.mo3gza.downit.ui.theme.rowTint,
+            label = "choiceFill",
         )
-
-    Surface(
-        selected = selected,
-        onClick = onClick,
-        color = color,
-        shape = RoundedCornerShape(corner),
-        modifier = modifier.padding(vertical = 4.dp).run { if (!enabled) alpha(0.32f) else this },
-        enabled = enabled,
+    val borderColor by
+        animateColorAsState(
+            if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+            label = "choiceBorder",
+        )
+    Row(
+        modifier =
+            modifier
+                .padding(vertical = 4.dp)
+                .fillMaxWidth()
+                .run { if (!enabled) alpha(0.32f) else this }
+                .clip(shape)
+                .background(fill)
+                .border(1.5.dp, borderColor, shape)
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    icon?.invoke()
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(text = title, style = MaterialTheme.typography.titleMedium)
-                }
+        Column(modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                icon?.invoke()
+                Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = desc,
-                    style = MaterialTheme.typography.bodySmall,
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 32.dp),
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 )
             }
-            action?.invoke()
+            Text(
+                text = desc,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 32.dp, top = 2.dp),
+            )
         }
+        action?.invoke()
     }
 }
 
 @Composable
 internal fun Header(modifier: Modifier = Modifier, icon: ImageVector, title: String) {
-    Column(modifier = modifier) {
-        Icon(
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            imageVector = icon,
-            contentDescription = null,
-        )
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        com.mo3gza.downit.ui.component.DownitBrandMark(size = 44.dp)
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier =
-                Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp, bottom = 8.dp),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -934,36 +932,14 @@ private fun DownloadTypeSelectionGroup(
     selectedType: DownloadType?,
     onSelect: (DownloadType) -> Unit,
 ) {
-    val typeCount = typeEntries.size
-    if (typeCount == DownloadType.entries.size) {
-        LazyRow(modifier = modifier) {
-            items(typeEntries) { type ->
-                SingleChoiceChip(
-                    selected = selectedType == type,
-                    label = type.label(),
-                    onClick = { onSelect(type) },
-                )
-            }
-        }
-    } else {
-        SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-            typeEntries.forEachIndexed { index, type ->
-                SingleChoiceSegmentedButton(
-                    selected = selectedType == type,
-                    onClick = { onSelect(type) },
-                    shape = SegmentedButtonDefaults.itemShape(index, typeCount),
-                    colors =
-                        SegmentedButtonDefaults.colors(
-                            activeContainerColor =
-                                com.mo3gza.downit.ui.theme.DownitColors.Blue,
-                            activeContentColor = com.mo3gza.downit.ui.theme.DownitColors.OnAccent,
-                            activeBorderColor =
-                                com.mo3gza.downit.ui.theme.DownitColors.Blue,
-                        ),
-                ) {
-                    Text(text = type.label())
-                }
-            }
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        typeEntries.forEach { type ->
+            com.mo3gza.downit.ui.component.DownitChip(
+                modifier = Modifier.weight(1f),
+                label = type.label(),
+                selected = selectedType == type,
+                onClick = { onSelect(type) },
+            )
         }
     }
 }
@@ -1085,6 +1061,7 @@ private fun ActionButton.Icon() {
                 StartTask -> DownitIcons.DownloadDone
             },
         contentDescription = null,
+        tint = androidx.compose.ui.graphics.Color.White,
         modifier = Modifier.size(18.dp),
     )
 }
@@ -1092,6 +1069,9 @@ private fun ActionButton.Icon() {
 @Composable
 private fun ActionButton.Label() {
     Text(
+        color = androidx.compose.ui.graphics.Color.White,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+        text =
         stringResource(
             when (this) {
                 FetchInfo -> R.string.proceed
@@ -1123,47 +1103,38 @@ private fun ActionButtons(
             Download
         }
 
-    val state = rememberLazyListState()
-    LazyRow(
-        modifier = modifier.fillMaxWidth().padding(top = 12.dp),
-        horizontalArrangement = Arrangement.End,
-        state = state,
+    Row(
+        modifier = modifier.fillMaxWidth().padding(top = 16.dp, bottom = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        item {
-            OutlinedButtonWithIcon(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                onClick = onCancel,
-                icon = DownitIcons.Cancel,
-                text = stringResource(R.string.cancel),
-            )
-        }
-        item {
-            Button(
-                modifier = Modifier,
-                onClick = {
-                    when (action) {
-                        FetchInfo -> onFetchInfo()
-                        Download -> onDownload()
-                        StartTask -> onTaskStart()
-                    }
+        OutlinedButtonWithIcon(
+            onClick = onCancel,
+            icon = DownitIcons.Cancel,
+            text = stringResource(R.string.cancel),
+        )
+        com.mo3gza.downit.ui.component.DownitGradientButton(
+            enabled = canProceed,
+            onClick = {
+                when (action) {
+                    FetchInfo -> onFetchInfo()
+                    Download -> onDownload()
+                    StartTask -> onTaskStart()
+                }
+            },
+        ) {
+            AnimatedContent(
+                targetState = action,
+                label = "",
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(220, delayMillis = 90))).togetherWith(
+                        fadeOut(animationSpec = tween(90))
+                    )
                 },
-                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                enabled = canProceed,
-            ) {
-                AnimatedContent(
-                    targetState = action,
-                    label = "",
-                    transitionSpec = {
-                        (fadeIn(animationSpec = tween(220, delayMillis = 90))).togetherWith(
-                            fadeOut(animationSpec = tween(90))
-                        )
-                    },
-                ) { action ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        action.Icon()
-                        action.Label()
-                    }
+            ) { action ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    action.Icon()
+                    action.Label()
                 }
             }
         }

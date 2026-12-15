@@ -228,12 +228,12 @@ private fun ButtonVariantPreview() {
 }
 
 val TopButtonShape =
-    RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+    RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
 
-val MiddleButtonShape = RoundedCornerShape(4.dp)
+val MiddleButtonShape = RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
 
 val BottomButtonShape =
-    RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 12.dp, bottomEnd = 12.dp)
+    RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
