@@ -377,4 +377,5 @@
     <string name="nav_style_full">Full · light blur + refraction</string>
     <string name="nav_style_blur">Blur · stronger blur</string>
     <string name="nav_style_simple">Simple · flat</string>
+    <string name="schedule_added">Added to Downloads (scheduled)</string>
 </resources>

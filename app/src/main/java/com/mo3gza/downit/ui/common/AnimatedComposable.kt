@@ -1,7 +1,11 @@
 package com.mo3gza.downit.ui.common
 
 import android.os.Build
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
+import com.mo3gza.downit.ui.component.DownitTopRoutes
+import com.mo3gza.downit.ui.component.motionSpring
+import com.mo3gza.downit.ui.component.motionTween
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -61,30 +65,15 @@ fun NavGraphBuilder.animatedComposablePredictiveBack(
     arguments: List<NamedNavArgument> = emptyList(),
     deepLinks: List<NavDeepLink> = emptyList(),
     content: @Composable AnimatedVisibilityScope.(NavBackStackEntry) -> Unit,
-) =
-    composable(
-        route = route,
-        arguments = arguments,
-        deepLinks = deepLinks,
-        enterTransition = { materialSharedAxisXIn(initialOffsetX = { (it * 0.15f).toInt() }) },
-        exitTransition = {
-            materialSharedAxisXOut(targetOffsetX = { -(it * initialOffset).toInt() })
-        },
-        popEnterTransition = {
-            scaleIn(
-                animationSpec = tween(durationMillis = 350, easing = EmphasizedDecelerate),
-                initialScale = 0.9f,
-            ) + materialSharedAxisXIn(initialOffsetX = { -(it * initialOffset).toInt() })
-        },
-        popExitTransition = {
-            materialSharedAxisXOut(targetOffsetX = { (it * initialOffset).toInt() }) +
-                scaleOut(
-                    targetScale = 0.9f,
-                    animationSpec = tween(durationMillis = 350, easing = EmphasizedAccelerate),
-                )
-        },
-        content = content,
-    )
+) = animatedComposableLegacy(route, arguments, deepLinks, content)
+
+private fun tabIndex(route: String?): Int = DownitTopRoutes.indexOf(route?.substringBefore("?"))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection(): Int {
+    val from = tabIndex(initialState.destination.route)
+    val to = tabIndex(targetState.destination.route)
+    return if (from >= 0 && to >= 0 && from != to) (if (to > from) 1 else -1) else 0
+}
 
 fun NavGraphBuilder.animatedComposableLegacy(
     route: String,
@@ -97,16 +86,43 @@ fun NavGraphBuilder.animatedComposableLegacy(
         arguments = arguments,
         deepLinks = deepLinks,
         enterTransition = {
-            materialSharedAxisXIn(initialOffsetX = { (it * initialOffset).toInt() })
+            val dir = tabDirection()
+            if (dir != 0) {
+                slideInHorizontally(motionTween(300)) { it / 6 * dir } +
+                    fadeIn(motionTween(220, delay = 40))
+            } else {
+                slideInHorizontally(motionSpring(1f, 320f)) { it / 8 } +
+                    fadeIn(motionTween(220, delay = 40))
+            }
         },
         exitTransition = {
-            materialSharedAxisXOut(targetOffsetX = { -(it * initialOffset).toInt() })
+            val dir = tabDirection()
+            if (dir != 0) {
+                slideOutHorizontally(motionTween(300)) { -it / 6 * dir } +
+                    fadeOut(motionTween(140))
+            } else {
+                slideOutHorizontally(motionSpring(1f, 320f)) { -it / 3 } +
+                    fadeOut(motionTween(200))
+            }
         },
         popEnterTransition = {
-            materialSharedAxisXIn(initialOffsetX = { -(it * initialOffset).toInt() })
+            val dir = tabDirection()
+            if (dir != 0) {
+                slideInHorizontally(motionTween(300)) { it / 6 * dir } +
+                    fadeIn(motionTween(220, delay = 40))
+            } else {
+                slideInHorizontally(motionSpring(1f, 320f)) { -it / 3 } +
+                    fadeIn(motionTween(220, delay = 40))
+            }
         },
         popExitTransition = {
-            materialSharedAxisXOut(targetOffsetX = { (it * initialOffset).toInt() })
+            val dir = tabDirection()
+            if (dir != 0) {
+                slideOutHorizontally(motionTween(300)) { -it / 6 * dir } +
+                    fadeOut(motionTween(140))
+            } else {
+                slideOutHorizontally(motionSpring(1f, 320f)) { it } + fadeOut(motionTween(200))
+            }
         },
         content = content,
     )

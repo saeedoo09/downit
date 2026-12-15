@@ -139,16 +139,6 @@ fun DownitHomeContent(
     val idle = state is HomeUiState.Idle
     val density = LocalDensity.current
     var introHeight by remember { mutableStateOf(0.dp) }
-    var showSchedule by remember { mutableStateOf(false) }
-    if (showSchedule) {
-        ScheduleSheet(
-            onDismiss = { showSchedule = false },
-            onChoice = {
-                showSchedule = false
-                actions.onSchedule(it)
-            },
-        )
-    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val reserved = FloatingNavReservedHeight
@@ -243,7 +233,7 @@ fun DownitHomeContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ScheduleButton(onClick = { showSchedule = true })
+                ScheduleButton(onClick = { actions.onSchedule(com.mo3gza.downit.download.ScheduleChoice.NoTime) })
                 DownitDownloadButton(
                     modifier = Modifier.weight(1f),
                     text = stringResource(R.string.download),

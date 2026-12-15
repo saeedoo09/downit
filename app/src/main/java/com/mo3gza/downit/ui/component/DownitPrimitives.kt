@@ -1,5 +1,7 @@
 package com.mo3gza.downit.ui.component
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -80,27 +82,30 @@ fun rememberDownitTick(): () -> Unit {
  */
 @Composable
 fun DownitSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val knobOffset by
-        animateDpAsState(
-            targetValue = if (checked) 20.dp else 0.dp,
-            animationSpec = spring(dampingRatio = 0.75f, stiffness = 380f),
+    val pos by
+        animateFloatAsState(
+            targetValue = if (checked) 1f else 0f,
+            animationSpec = motionSpring(0.62f, 520f),
             label = "knob",
         )
-    val offTrack = if (isDownitDark) Color(0xFF3A3A3A) else DownitColors.LightLine
-    val trackBrush: Brush = if (checked) DownitColors.gradient else SolidColor(offTrack)
+    val accent = MaterialTheme.colorScheme.primary
+    val offTrack = Color(0xFF787880).copy(alpha = if (isDownitDark) 0.36f else 0.16f)
+    val track = androidx.compose.ui.graphics.lerp(offTrack, accent, pos)
     Box(
         modifier =
             modifier
                 .size(width = 51.dp, height = 31.dp)
-                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
-                .background(trackBrush, alpha = if (enabled) 1f else 0.45f)
+                .clip(CircleShape)
+                .background(track, CircleShape)
+                .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
                 .padding(2.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
-            Modifier.offset(x = knobOffset)
+            Modifier.offset(x = 20.dp * pos)
                 .size(27.dp)
-                .shadow(3.dp, CircleShape)
+                .shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.10f))
+                .shadow(0.5.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.06f))
                 .clip(CircleShape)
                 .background(Color.White)
         )

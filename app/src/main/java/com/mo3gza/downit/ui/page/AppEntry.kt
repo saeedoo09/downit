@@ -178,7 +178,7 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
             )
         }
     }

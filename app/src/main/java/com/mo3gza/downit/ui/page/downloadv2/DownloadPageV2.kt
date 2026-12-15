@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -137,6 +138,12 @@ fun DownloadPageV2(
                         preferences = prefs,
                         choice = choice,
                     )
+                    android.widget.Toast.makeText(
+                            view.context,
+                            R.string.schedule_added,
+                            android.widget.Toast.LENGTH_SHORT,
+                        )
+                        .show()
                     homeViewModel.clear()
                 }
             },

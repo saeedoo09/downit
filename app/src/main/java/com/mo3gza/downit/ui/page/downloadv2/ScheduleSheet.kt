@@ -29,19 +29,41 @@ import com.mo3gza.downit.download.ScheduleChoice
 import com.mo3gza.downit.ui.component.DownitRow
 import com.mo3gza.downit.ui.component.DownitRowDivider
 import com.mo3gza.downit.ui.icon.DownitIcons
-import com.mo3gza.downit.ui.theme.hairline
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
 
-/** Round clock button that sits beside the Download button. */
+/** Kept 0.7.4 icon button: 42dp, 14dp corners, accent wash fill + accent border, press scale 0.9. */
 @Composable
 fun ScheduleButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val dark = com.mo3gza.downit.ui.theme.isDownitDark()
+    val accent = MaterialTheme.colorScheme.primary
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by
+        androidx.compose.animation.core.animateFloatAsState(
+            if (pressed) 0.9f else 1f,
+            com.mo3gza.downit.ui.component.motionSpring(0.6f, 400f),
+            label = "pressScale",
+        )
     Box(
         modifier =
             modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(1.dp, hairline, CircleShape)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.schedule)) {
+                .size(42.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(com.mo3gza.downit.ui.theme.DownitShapes.iconButton)
+                .background(accent.copy(alpha = if (dark) 0.16f else 0.10f))
+                .border(1.dp, accent.copy(alpha = 0.18f), com.mo3gza.downit.ui.theme.DownitShapes.iconButton)
+                .clickable(
+                    interactionSource = source,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.schedule),
+                ) {
                     onClick()
                 },
         contentAlignment = Alignment.Center,
@@ -49,58 +71,8 @@ fun ScheduleButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Icon(
             imageVector = DownitIcons.Schedule,
             contentDescription = stringResource(R.string.schedule),
+            tint = accent,
             modifier = Modifier.size(22.dp),
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ScheduleSheet(onDismiss: () -> Unit, onChoice: (ScheduleChoice) -> Unit) {
-    val context = LocalContext.current
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp)) {
-            DownitRow(
-                title = stringResource(R.string.schedule_no_time),
-                icon = DownitIcons.Schedule,
-                onClick = { onChoice(ScheduleChoice.NoTime) },
-            )
-            DownitRowDivider()
-            DownitRow(
-                title = stringResource(R.string.schedule_in_hour),
-                icon = DownitIcons.Schedule,
-                onClick = { onChoice(ScheduleChoice.InOneHour) },
-            )
-            DownitRowDivider()
-            DownitRow(
-                title = stringResource(R.string.schedule_tonight),
-                icon = DownitIcons.Schedule,
-                onClick = { onChoice(ScheduleChoice.Tonight) },
-            )
-            DownitRowDivider()
-            DownitRow(
-                title = stringResource(R.string.schedule_on_wifi),
-                icon = DownitIcons.Schedule,
-                onClick = { onChoice(ScheduleChoice.OnWifi) },
-            )
-            DownitRowDivider()
-            DownitRow(
-                title = stringResource(R.string.schedule_pick_time),
-                icon = DownitIcons.Schedule,
-                onClick = {
-                    TimePickerDialog(
-                            context,
-                            { _, h, m -> onChoice(ScheduleChoice.At(h, m)) },
-                            12,
-                            0,
-                            android.text.format.DateFormat.is24HourFormat(context),
-                        )
-                        .show()
-                },
-            )
-        }
     }
 }

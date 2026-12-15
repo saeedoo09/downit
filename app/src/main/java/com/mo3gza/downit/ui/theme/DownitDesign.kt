@@ -28,13 +28,15 @@ object DownitColors {
     val LightLine = Color(0x14000000)
     val LightText = Color(0xFF12161F)
     val LightMuted = Color(0xFF5B6475)
-    val LightPrimary = Color(0xFF4566C2)
+    val LightPrimary = Color(0xFF175DDC)
     val LightOnAccent = Color(0xFFFFFFFF)
-    val LightSoft = Color(0x1A4566C2)
+    val LightSoft = Color(0x1A175DDC)
     val LightGlass = Color(0xB8FFFFFF)
     val LightGlassBorder = Color(0xE6FFFFFF)
     val LightError = Color(0xFFD93A3A)
     val LightSuccess = Color(0xFF1E8E5A)
+    val LightSecondary = Color(0xFF2F8F9D)
+    val LightSecondaryContainer = Color(0xFFE3F3F4)
     val LightNavFill = Color(0xF5FFFFFF)
     val LightNavHighlight = Color(0x40FFFFFF)
     val LightNavBorder = Color.White.copy(alpha = 0.95f)
@@ -45,13 +47,15 @@ object DownitColors {
     val DarkLine = Color(0x14FFFFFF)
     val DarkText = Color(0xFFE8ECF4)
     val DarkMuted = Color(0xFF98A2B3)
-    val DarkPrimary = Color(0xFF93AAE6)
-    val DarkOnAccent = Color(0xFF0B0E14)
-    val DarkSoft = Color(0x2493AAE6)
+    val DarkPrimary = Color(0xFF175DDC)
+    val DarkOnAccent = Color(0xFFFFFFFF)
+    val DarkSoft = Color(0x33175DDC)
     val DarkGlass = Color(0xC21C212C)
     val DarkGlassBorder = Color(0x1FFFFFFF)
     val DarkError = Color(0xFFFF6B6B)
     val DarkSuccess = Color(0xFF5BD69A)
+    val DarkSecondary = Color(0xFF6CC3CC)
+    val DarkSecondaryContainer = Color(0xFF16292D)
     val DarkNavFill = Color(0xF21C212C)
     val DarkNavHighlight = Color(0x3328303C)
     val DarkNavBorder = Color.White.copy(alpha = 0.30f)
@@ -68,8 +72,9 @@ object DownitColors {
     val Primary: Color
         @Composable @ReadOnlyComposable get() = if (isDownitDark) DarkPrimary else LightPrimary
 
+    /** Kept teal secondary. */
     val Secondary: Color
-        @Composable @ReadOnlyComposable get() = Primary
+        @Composable @ReadOnlyComposable get() = if (isDownitDark) DarkSecondary else LightSecondary
 
     /** Content drawn on top of an accent fill. */
     val OnAccent: Color
@@ -118,8 +123,11 @@ object DownitShapes {
     val cardLarge = shape
     val iconTile = shape
     val thumb = shape
-    val navBar = RoundedCornerShape(NavRadius)
-    val navItem = shape
+    /** Kept 0.7.4: full capsule bar (32dp) with a 28dp bubble. */
+    val navBar = RoundedCornerShape(32.dp)
+    val navItem = RoundedCornerShape(28.dp)
+    /** Kept icon button: 14dp corners. */
+    val iconButton = RoundedCornerShape(14.dp)
     val sheet = RoundedCornerShape(topStart = NavRadius, topEnd = NavRadius)
 
     /** Nested corner: [Radius] minus the padding between the two surfaces. */
@@ -142,7 +150,7 @@ val glassFill: Color
 val glassBorder: Color
     @Composable @ReadOnlyComposable get() = if (isDownitDark) DownitColors.DarkGlassBorder else DownitColors.LightGlassBorder
 
-/** Floating bar spec, straight from Kept: 64dp tall, 18dp corners, 14/12dp margins, 18dp shadow. */
+/** Floating bar spec, straight from Kept 0.7.4: 64dp tall, 32dp capsule, 14/12dp margins, 4dp inner padding, 18dp shadow. */
 object NavSpec {
     val Height = 64.dp
     val HorizontalMargin = 14.dp
@@ -150,6 +158,9 @@ object NavSpec {
     val Shadow = 18.dp
     val FullBlur = 3.dp
     val BlurBlur = 10.dp
+    val InnerPadding = 4.dp
+    val BorderBase = 0.95f
+    val BorderBaseDark = 0.30f
 }
 
 /** Floating bar fill: 96% white / 95% #1C212C. */

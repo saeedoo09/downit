@@ -379,4 +379,5 @@
     <string name="nav_style_full">كامل · تمويه خفيف + انكسار</string>
     <string name="nav_style_blur">تمويه · تمويه أقوى</string>
     <string name="nav_style_simple">بسيط · مسطّح</string>
+    <string name="schedule_added">اتضافت للتنزيلات (مجدولة)</string>
 </resources>

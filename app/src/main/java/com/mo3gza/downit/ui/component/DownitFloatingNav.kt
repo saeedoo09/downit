@@ -19,6 +19,10 @@ import androidx.compose.ui.layout.positionInRoot
 import com.mo3gza.downit.ui.theme.DownitColors
 import com.mo3gza.downit.ui.theme.isDownitDark
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -161,11 +165,64 @@ private fun LiquidBackdrop(layer: GraphicsLayer, origin: Offset) {
     )
 }
 
+/** True when the user turned off animations system-wide (animator_duration_scale == 0). */
+fun motionReduced(): Boolean =
+    runCatching {
+            android.provider.Settings.Global.getFloat(
+                com.mo3gza.downit.App.context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        }
+        .getOrDefault(false)
+
+/** Compose `spring(damping, stiffness)`, or an instant jump when motion is reduced. */
+fun <T> motionSpring(damping: Float, stiffness: Float): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    if (motionReduced()) androidx.compose.animation.core.tween(0)
+    else androidx.compose.animation.core.spring(dampingRatio = damping, stiffness = stiffness)
+
+/** Kept's "Decelerate" easing: cubic-bezier(0.2, 0, 0, 1). */
+val DecelerateEasing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+fun <T> motionTween(ms: Int, delay: Int = 0): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    androidx.compose.animation.core.tween(
+        durationMillis = if (motionReduced()) 0 else ms,
+        delayMillis = if (motionReduced()) 0 else delay,
+        easing = DecelerateEasing,
+    )
+
+/** The highest glass level this device can show: power-save or API < 31 → Simple, 31–32 → Blur, ≥ 33 → Full. */
+@Composable
+private fun glassCeiling(): Int {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pm = remember { context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager }
+    var powerSave by remember { mutableStateOf(pm.isPowerSaveMode) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        val receiver =
+            object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
+                    powerSave = pm.isPowerSaveMode
+                }
+            }
+        context.registerReceiver(
+            receiver,
+            android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+        )
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    return when {
+        powerSave || Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> NavStyle.SIMPLE
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> NavStyle.BLUR
+        else -> NavStyle.FULL
+    }
+}
+
 /**
- * Floating liquid-glass tab bar, 64dp high. Android 13+: refraction + 3dp
- * blur of the content behind ([backdrop]); older: a 24dp blur only. The body
- * is a light frosted fill (see NavGlass), with a 1dp gradient rim and an 18dp
- * shadow. A highlight slides between tabs on a spring.
+ * Kept 0.7.4 floating glass tab bar: 64dp, full capsule (32dp), 14/12dp margins,
+ * 4dp inner padding, 18dp shadow. Levels: Full (refraction + 3dp blur), Blur (10dp),
+ * Simple (flat fill), capped by what the device can do. A glass bubble (28dp) under
+ * the selected tab stretches: its leading edge springs (0.75, 700), its trailing
+ * edge (0.8, 260). Tab tint tweens 240ms Decelerate; presses scale to 0.9.
  */
 @Composable
 fun DownitFloatingNav(
@@ -176,27 +233,36 @@ fun DownitFloatingNav(
     backdrop: GraphicsLayer? = null,
 ) {
     val shape = com.mo3gza.downit.ui.theme.DownitShapes.navBar
-    val mode = NavStyle.mode
-    val glass = com.mo3gza.downit.ui.theme.glassFill
-    val highlight = com.mo3gza.downit.ui.theme.navHighlight
-    val solid = com.mo3gza.downit.ui.theme.navFill
+    val level = maxOf(NavStyle.mode, glassCeiling()) // FULL=0 is the highest level
+    val tint = com.mo3gza.downit.ui.theme.navHighlight
+    val flat = com.mo3gza.downit.ui.theme.navFill
     val blurDp =
-        if (mode == NavStyle.BLUR) com.mo3gza.downit.ui.theme.NavSpec.BlurBlur
+        if (level == NavStyle.BLUR) com.mo3gza.downit.ui.theme.NavSpec.BlurBlur
         else com.mo3gza.downit.ui.theme.NavSpec.FullBlur
     val style =
         HazeStyle(
             backgroundColor = MaterialTheme.colorScheme.background,
-            tints = listOf(HazeTint(glass)),
+            tints = listOf(HazeTint(tint)),
             blurRadius = blurDp,
             noiseFactor = 0f,
-            fallbackTint = HazeTint(solid),
+            fallbackTint = HazeTint(flat),
         )
     val selectedIndex = downitTabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
-    val pill = accentWash
     var origin by remember { mutableStateOf(Offset.Zero) }
     val shaderPath =
-        mode == NavStyle.FULL && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdrop != null
-    val blurPath = !shaderPath && mode != NavStyle.SIMPLE && hazeState != null
+        level == NavStyle.FULL && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdrop != null
+    val blurPath = !shaderPath && level != NavStyle.SIMPLE && hazeState != null
+    val borderBase =
+        if (isDownitDark) com.mo3gza.downit.ui.theme.NavSpec.BorderBaseDark
+        else com.mo3gza.downit.ui.theme.NavSpec.BorderBase
+    val border =
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = borderBase),
+                Color.White.copy(alpha = borderBase * 0.25f),
+                Color.White.copy(alpha = borderBase * 0.55f),
+            )
+        )
     Box(
         modifier =
             modifier
@@ -212,80 +278,114 @@ fun DownitFloatingNav(
                 )
                 .clip(shape)
                 .then(if (blurPath) Modifier.hazeEffect(state = hazeState!!, style = style) else Modifier)
-                .border(1.dp, com.mo3gza.downit.ui.theme.navBorder, shape)
+                .border(1.dp, border, shape)
     ) {
         if (shaderPath) LiquidBackdrop(layer = backdrop!!, origin = origin)
-        // Kept: Full/Blur = glass + highlight over the blurred backdrop; Simple = glass only.
-        // With no blur available, fall back to the near-opaque 96% bar fill.
-        val base = if (shaderPath || blurPath || mode == NavStyle.SIMPLE) glass else solid
-        Box(Modifier.fillMaxSize().background(base))
-        if (mode != NavStyle.SIMPLE) Box(Modifier.fillMaxSize().background(highlight))
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(6.dp)) {
-        val tabWidth = maxWidth / downitTabs.size
-        val pillOffset by
-            animateDpAsState(
-                targetValue = tabWidth * selectedIndex,
-                animationSpec = spring(dampingRatio = 0.75f, stiffness = 380f),
-                label = "pill",
-            )
-        Box(
-            Modifier.offset(x = pillOffset)
-                .width(tabWidth)
-                .height(52.dp)
-                .padding(horizontal = 2.dp)
-                .clip(com.mo3gza.downit.ui.theme.DownitShapes.navItem)
-                .background(pill)
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        when {
+            level == NavStyle.SIMPLE || (!shaderPath && !blurPath) ->
+                Box(Modifier.fillMaxSize().background(flat))
+            else -> {
+                // Full / Blur: tint over the blurred backdrop + a soft top highlight.
+                Box(Modifier.fillMaxSize().background(tint))
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = 0.10f),
+                                0.5f to Color.Transparent,
+                            )
+                        )
+                )
+            }
+        }
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().padding(com.mo3gza.downit.ui.theme.NavSpec.InnerPadding)
         ) {
-            downitTabs.forEach { tab ->
-                val selected = currentRoute == tab.route
-                val tint =
-                    if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-                val interaction = remember(tab.route) { MutableInteractionSource() }
-                Column(
-                    modifier =
-                        Modifier.weight(1f)
-                            .height(52.dp)
-                            .clip(com.mo3gza.downit.ui.theme.DownitShapes.navItem)
-                            .semantics { this.selected = selected }
-                            .testTag("downit_tab_${tab.route}")
-                            .clickable(
-                                interactionSource = interaction,
-                                indication = null,
-                                role = Role.Tab,
-                            ) { onNavigate(tab.route) }
-                            .padding(horizontal = 2.dp, vertical = 5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                ) {
-                    Icon(
-                        imageVector = tab.icon,
-                        contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(22.dp),
+            val segW = maxWidth / downitTabs.size
+            val last = remember { intArrayOf(selectedIndex) }
+            val forward = remember(selectedIndex) { (selectedIndex >= last[0]).also { last[0] = selectedIndex } }
+            val lead = motionSpring<androidx.compose.ui.unit.Dp>(0.75f, 700f)
+            val trail = motionSpring<androidx.compose.ui.unit.Dp>(0.8f, 260f)
+            val left by animateDpAsState(segW * selectedIndex, if (forward) trail else lead, label = "bubbleL")
+            val right by animateDpAsState(segW * (selectedIndex + 1), if (forward) lead else trail, label = "bubbleR")
+            val bubbleW = (right - left).coerceAtLeast(0.dp)
+            val squash = ((bubbleW / segW) - 1f).coerceIn(0f, 1f) * 2f
+            Box(
+                Modifier.offset(x = left, y = (squash / 2f).dp)
+                    .width(bubbleW)
+                    .height(56.dp - squash.dp)
+                    .clip(com.mo3gza.downit.ui.theme.DownitShapes.navItem)
+                    .background(accentWash)
+                    .border(
+                        1.dp,
+                        com.mo3gza.downit.ui.theme.glassBorder,
+                        com.mo3gza.downit.ui.theme.DownitShapes.navItem,
                     )
-                    Text(
-                        text = stringResource(tab.labelRes),
-                        color = tint,
-                        // Four tabs share one row: keep every label on a single
-                        // line even at large font scales / narrow widths.
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            )
+            Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                downitTabs.forEach { tab ->
+                    val selected = currentRoute == tab.route
+                    val tabTint by
+                        animateColorAsState(
+                            targetValue =
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            animationSpec = motionTween(240),
+                            label = "tabTint",
+                        )
+                    val interaction = remember(tab.route) { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    val scale by
+                        animateFloatAsState(
+                            targetValue = if (pressed) 0.9f else 1f,
+                            animationSpec = motionSpring(0.6f, 400f),
+                            label = "tabPress",
+                        )
+                    Column(
+                        modifier =
+                            Modifier.weight(1f)
+                                .fillMaxHeight()
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
+                                .clip(com.mo3gza.downit.ui.theme.DownitShapes.navItem)
+                                .semantics { this.selected = selected }
+                                .testTag("downit_tab_${tab.route}")
+                                .clickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    role = Role.Tab,
+                                ) { onNavigate(tab.route) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = null,
+                            tint = tabTint,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Text(
+                            text = stringResource(tab.labelRes),
+                            color = tabTint,
+                            style =
+                                MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp,
+                                    letterSpacing = 0.sp,
+                                ),
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
     }
-    }
 }
-
 
 /** Bar style, chosen in Appearance: Kept's Full / Blur / Simple. */
 object NavStyle {
