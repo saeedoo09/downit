@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,7 +50,21 @@ fun DownitModalBottomSheet(
         sheetState = sheetState,
         properties = properties,
     ) {
-        Column(modifier = Modifier.padding(paddingValues = contentPadding)) {
+        // Kept "Expand": content grows from 0.12 scale (reduced to a gentle 0.94) with a fade.
+        val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+        androidx.compose.runtime.LaunchedEffect(Unit) { progress.animateTo(1f, motionTween(300)) }
+        Column(
+            modifier =
+                Modifier.graphicsLayer {
+                        val p = progress.value
+                        alpha = p
+                        val sc = 0.94f + 0.06f * p
+                        scaleX = sc
+                        scaleY = sc
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                    }
+                    .padding(paddingValues = contentPadding)
+        ) {
             content()
             Spacer(modifier = Modifier.height(28.dp))
         }

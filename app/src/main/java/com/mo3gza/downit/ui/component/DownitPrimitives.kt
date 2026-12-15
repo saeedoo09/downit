@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.component
 
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
@@ -81,7 +82,8 @@ fun rememberDownitTick(): () -> Unit {
  * Purely visual; the row around it handles the toggle.
  */
 @Composable
-fun DownitSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun DownitSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, pressed: Boolean = false) {
+    val stretch by animateDpAsState(if (pressed) 7.dp else 0.dp, motionSpring(0.55f, 600f), label = "stretch")
     val pos by
         animateFloatAsState(
             targetValue = if (checked) 1f else 0f,
@@ -102,8 +104,8 @@ fun DownitSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boole
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
-            Modifier.offset(x = 20.dp * pos)
-                .size(27.dp)
+            Modifier.offset(x = 20.dp * pos - stretch * pos)
+                .size(width = 27.dp + stretch, height = 27.dp)
                 .shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.10f))
                 .shadow(0.5.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.06f))
                 .clip(CircleShape)
@@ -242,6 +244,7 @@ fun DownitRow(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
+    interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -249,7 +252,7 @@ fun DownitRow(
             Modifier.fillMaxWidth()
                 .heightIn(min = 60.dp)
                 .clip(DownitShapes.row)
-                .then(if (onClick != null) Modifier.clickable(enabled = enabled) { onClick() } else Modifier)
+                .then(if (onClick != null) (if (interactionSource != null) Modifier.clickable(interactionSource = interactionSource, indication = androidx.compose.material3.ripple(), enabled = enabled) { onClick() } else Modifier.clickable(enabled = enabled) { onClick() }) else Modifier)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -285,17 +288,20 @@ fun DownitSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val tick = rememberDownitTick()
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
     DownitRow(
         title = title,
         description = description,
         icon = icon,
         enabled = enabled,
+        interactionSource = source,
         onClick = {
             tick()
             onCheckedChange(!checked)
         },
     ) {
-        DownitSwitch(checked = checked, enabled = enabled)
+        DownitSwitch(checked = checked, enabled = enabled, pressed = pressed)
     }
 }
 

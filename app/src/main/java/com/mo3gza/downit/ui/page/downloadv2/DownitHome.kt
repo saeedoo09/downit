@@ -178,7 +178,7 @@ fun DownitHomeContent(
             ) {
                 AnimatedVisibility(
                     visible = idle,
-                    enter = fadeIn() + expandVertically(),
+                    enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(200)) + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
                     exit = fadeOut(tween(120)) + shrinkVertically(),
                 ) {
                     SupportedSites(modifier = Modifier.padding(bottom = 12.dp))
@@ -193,7 +193,7 @@ fun DownitHomeContent(
             }
             AnimatedVisibility(
                 visible = !idle,
-                enter = fadeIn(tween(220)) + slideInVertically(tween(320)) { it / 6 } + expandVertically(),
+                enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(200)) + slideInVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)) { it / 6 } + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
                 exit = fadeOut(tween(120)) + shrinkVertically(),
             ) {
                 Column(
