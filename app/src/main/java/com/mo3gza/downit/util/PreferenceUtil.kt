@@ -91,6 +91,7 @@ const val UPDATE_CHANNEL = "update_channel"
 const val PRIVATE_MODE = "private_mode"
 private const val DYNAMIC_COLOR = "dynamic_color"
 const val CELLULAR_DOWNLOAD = "cellular_download"
+const val REPORT_FAILURES = "report_failures"
 const val RATE_LIMIT = "rate_limit"
 const val MAX_RATE = "max_rate"
 private const val HIGH_CONTRAST = "high_contrast"
@@ -220,6 +221,7 @@ private val BooleanPreferenceDefaults =
         FORMAT_SELECTION to true,
         CONFIGURE to true,
         CELLULAR_DOWNLOAD to false,
+        REPORT_FAILURES to true,
         YT_DLP_AUTO_UPDATE to true,
         NOTIFICATION to true,
         HAPTICS to true,

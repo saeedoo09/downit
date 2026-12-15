@@ -134,7 +134,7 @@ object DownloadUtil {
                 addOption("--dump-single-json")
                 addOption("-o", BASENAME)
                 addOption("-R", "1")
-                addOption("--socket-timeout", "5")
+                addOption("--socket-timeout", "15")
                 downloadPreferences.run {
                     if (extractAudio) {
                         addOption("-x")
@@ -219,7 +219,7 @@ object DownloadUtil {
                     }
                     addOption("-R", "1")
                     addOption("--no-playlist")
-                    addOption("--socket-timeout", "5")
+                    addOption("--socket-timeout", "15")
                 }
             return getVideoInfo(request, taskKey)
         }
@@ -755,6 +755,14 @@ object DownloadUtil {
             request
                 .apply {
                     addOption("--no-mtime")
+                    // A download should only fail when something is really wrong: ride out
+                    // flaky connections instead of giving up on the first hiccup.
+                    addOption("--retries", "10")
+                    addOption("--fragment-retries", "10")
+                    addOption("--extractor-retries", "3")
+                    addOption("--file-access-retries", "5")
+                    addOption("--retry-sleep", "exp=1:20")
+                    addOption("--socket-timeout", "20")
                     //                addOption("-v")
                     if (cookies) {
                         enableCookies(userAgentString)
@@ -873,8 +881,12 @@ object DownloadUtil {
                     for (s in request.buildCommand()) Log.d(TAG, s)
                 }
                 .runCatching {
-                    YoutubeDL.getInstance()
-                        .execute(request = this, processId = taskId, callback = progressCallback)
+                    executeWithRetries(
+                        request = this,
+                        taskId = taskId,
+                        audioOnly = extractAudio || videoInfo.vcodec == "none",
+                        callback = progressCallback,
+                    )
                 }
                 .onFailure { th ->
                     return if (
@@ -897,6 +909,50 @@ object DownloadUtil {
                 downloadPath = pathBuilder.toString(),
                 sdcardUri = sdcardUri,
             )
+        }
+    }
+
+    private const val MAX_RETRIES = 4
+
+    /**
+     * Runs yt-dlp and, on a transient failure, tries again a different way each time: IPv4,
+     * another YouTube client, a looser format, the simplest format. Cancelling, unsupported
+     * sites, private videos and storage errors are never retried.
+     */
+    private fun executeWithRetries(
+        request: YoutubeDLRequest,
+        taskId: String,
+        audioOnly: Boolean,
+        callback: ((Float, Long, String) -> Unit)?,
+    ): YoutubeDLResponse {
+        var attempt = 0
+        while (true) {
+            try {
+                return YoutubeDL.getInstance()
+                    .execute(request = request, processId = taskId, callback = callback)
+            } catch (e: YoutubeDL.CanceledException) {
+                throw e
+            } catch (e: Exception) {
+                val kind = FailureKind.classify(e)
+                if (!kind.retryable || attempt >= MAX_RETRIES) throw e
+                if (kind == FailureKind.Offline &&
+                    App.connectivityManager.activeNetwork == null
+                ) {
+                    throw e // the downloader resumes it when a connection returns
+                }
+                attempt++
+                Log.w(TAG, "download failed ($kind), retry $attempt/$MAX_RETRIES: ${e.message}")
+                Thread.sleep(1500L * attempt)
+                when (attempt) {
+                    1 -> request.addOption("-4")
+                    2 -> request.addOption("--extractor-args", "youtube:player_client=android,web")
+                    3 -> request.addOption("-f", if (audioOnly) "ba/b" else "bv*+ba/b")
+                    else -> {
+                        request.addOption("--extractor-args", "youtube:player_client=ios,tv")
+                        request.addOption("-f", "b")
+                    }
+                }
+            }
         }
     }
 

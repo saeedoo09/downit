@@ -458,4 +458,8 @@
     <string name="section_history">السجل</string>
     <string name="license_notice">برنامج حر بترخيص GPL-3.0 · مبني على عمل مفتوح المصدر لـ JunkFood02</string>
     <string name="mobile_data">بيانات الموبايل</string>
+    <string name="fail_unsupported">الموقع ده مش مدعوم</string>
+    <string name="fail_unavailable">الفيديو مش متاح (خاص أو محذوف أو محجوب في بلدك)</string>
+    <string name="fail_storage">مفيش مساحة كفاية أو مفيش صلاحية للحفظ</string>
+    <string name="fail_offline">مفيش إنترنت، هيكمّل لما يرجع</string>
 </resources>

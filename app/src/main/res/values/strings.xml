@@ -456,4 +456,8 @@
     <string name="section_history">History</string>
     <string name="license_notice">Free software under GPL-3.0 · derived from open-source work by JunkFood02</string>
     <string name="mobile_data">Mobile data</string>
+    <string name="fail_unsupported">This site isn\'t supported</string>
+    <string name="fail_unavailable">This video is unavailable (private, removed or region-locked)</string>
+    <string name="fail_storage">Not enough storage space or no permission to save</string>
+    <string name="fail_offline">No internet connection, will retry when it returns</string>
 </resources>

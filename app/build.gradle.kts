@@ -58,11 +58,16 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    // Where anonymous "site X failed" reports go (a Cloudflare Worker, see scripts/report-worker.js).
+    // Not a secret; empty disables reporting.
+    val reportUrl = (project.findProperty("REPORT_URL") as String?) ?: System.getenv("REPORT_URL") ?: ""
+
     defaultConfig {
         applicationId = "com.mo3gza.downit"
         minSdk = 24
         targetSdk = 35
         versionCode = 5
+        buildConfigField("String", "REPORT_URL", "\"$reportUrl\"")
 
         versionName = "1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

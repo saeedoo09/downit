@@ -14,6 +14,7 @@ jobs:
     env:
       # The project's gradle.properties caps the heap at 1.4 GB for small
       # machines; R8 + lint need more on CI runners (16 GB RAM).
+      REPORT_URL: ${{ vars.REPORT_URL }}
       GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
     steps:
       - uses: actions/checkout@v4

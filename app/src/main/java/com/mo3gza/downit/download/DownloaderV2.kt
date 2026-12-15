@@ -2,6 +2,8 @@ package com.mo3gza.downit.download
 
 import android.app.PendingIntent
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
@@ -20,6 +22,8 @@ import com.mo3gza.downit.download.Task.RestartableAction.Download
 import com.mo3gza.downit.download.Task.RestartableAction.FetchInfo
 import com.mo3gza.downit.download.Task.TypeInfo
 import com.mo3gza.downit.util.DownloadUtil
+import com.mo3gza.downit.util.FailureKind
+import com.mo3gza.downit.util.FailureReporter
 import com.mo3gza.downit.util.FileUtil
 import com.mo3gza.downit.util.NotificationUtil
 import com.mo3gza.downit.util.PreferenceUtil
@@ -99,6 +103,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
     private val snapshotFlow = snapshotFlow { taskStateMap.toMap() }
 
     init {
+        registerAutoResume()
         scope.launch(Dispatchers.Default) {
             snapshotFlow
                 .onEach { doYourWork() }
@@ -251,12 +256,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         val playlistIndex = if (taskInfo is TypeInfo.Playlist) taskInfo.index else null
         scope
             .launch(Dispatchers.Default) {
-                DownloadUtil.fetchVideoInfoFromUrl(
-                        url = url,
-                        playlistIndex = playlistIndex,
-                        preferences = preferences,
-                        taskKey = id,
-                    )
+                task.fetchWithRetry(playlistIndex)
                     .onSuccess {
                         info = it
                         downloadState = ReadyWithInfo
@@ -267,15 +267,76 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                             return@onFailure
                         }
                         task.downloadState = Error(throwable = throwable, action = FetchInfo)
+                        val kind = FailureKind.classify(throwable)
+                        FailureReporter.report(url, kind)
                         NotificationUtil.notifyError(
                             title = viewState.title,
-                            textId = R.string.download_error_msg,
+                            textId = kind.messageRes(),
                             notificationId = notificationId,
                             report = throwable.stackTraceToString(),
                         )
                     }
             }
             .also { job -> downloadState = FetchingInfo(job = job, taskId = id) }
+    }
+
+    /** Info fetch with a couple of automatic retries on transient network trouble. */
+    private suspend fun Task.fetchWithRetry(playlistIndex: Int?): Result<VideoInfo> {
+        var result =
+            DownloadUtil.fetchVideoInfoFromUrl(
+                url = url,
+                playlistIndex = playlistIndex,
+                preferences = preferences,
+                taskKey = id,
+            )
+        var tries = 0
+        while (result.isFailure && tries < 2) {
+            val error = result.exceptionOrNull() ?: break
+            if (error is YoutubeDL.CanceledException || !FailureKind.classify(error).retryable) break
+            tries++
+            kotlinx.coroutines.delay(1500L * tries)
+            result =
+                DownloadUtil.fetchVideoInfoFromUrl(
+                    url = url,
+                    playlistIndex = playlistIndex,
+                    preferences = preferences,
+                    taskKey = id,
+                )
+        }
+        return result
+    }
+
+    private fun FailureKind.messageRes(): Int =
+        when (this) {
+            FailureKind.Unsupported -> R.string.fail_unsupported
+            FailureKind.Unavailable -> R.string.fail_unavailable
+            FailureKind.Storage -> R.string.fail_storage
+            FailureKind.Offline -> R.string.fail_offline
+            else -> R.string.fetch_info_error_msg
+        }
+
+    /** Picks failed downloads back up (a few times each) as soon as a connection returns. */
+    private fun registerAutoResume() {
+        val resumes = mutableMapOf<String, Int>()
+        runCatching {
+            App.connectivityManager.registerDefaultNetworkCallback(
+                object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        taskStateMap.entries.toList().forEach { (task, state) ->
+                            val ds = state.downloadState
+                            if (ds is Error) {
+                                val kind = FailureKind.classify(ds.throwable)
+                                val done = resumes.getOrDefault(task.id, 0)
+                                if ((kind == FailureKind.Offline || kind == FailureKind.Transient) && done < 3) {
+                                    resumes[task.id] = done + 1
+                                    task.restartImpl()
+                                }
+                            }
+                        }
+                    }
+                }
+            )
+        }
     }
 
     private fun Task.download() {
@@ -338,9 +399,11 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                             return@onFailure
                         }
                         downloadState = Error(throwable = throwable, action = Download)
+                        val kind = FailureKind.classify(throwable)
+                        FailureReporter.report(url, kind)
                         NotificationUtil.notifyError(
                             title = viewState.title,
-                            textId = R.string.fetch_info_error_msg,
+                            textId = kind.messageRes(),
                             notificationId = notificationId,
                             report = throwable.stackTraceToString(),
                         )
