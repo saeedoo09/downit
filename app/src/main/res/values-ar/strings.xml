@@ -457,4 +457,5 @@
     <string name="section_now">دلوقتي</string>
     <string name="section_history">السجل</string>
     <string name="license_notice">برنامج حر بترخيص GPL-3.0 · مبني على عمل مفتوح المصدر لـ JunkFood02</string>
+    <string name="mobile_data">بيانات الموبايل</string>
 </resources>

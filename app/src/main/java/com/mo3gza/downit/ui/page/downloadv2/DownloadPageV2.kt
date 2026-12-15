@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mo3gza.downit.util.CELLULAR_DOWNLOAD
+import com.mo3gza.downit.util.PreferenceUtil.getBoolean
+import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
 import com.mo3gza.downit.download.DownloaderV2
 import com.mo3gza.downit.download.Task.DownloadState.Running
 import com.mo3gza.downit.ui.common.HapticFeedback.slightHapticFeedback
@@ -125,7 +128,15 @@ fun DownloadPageV2(
         )
 
     Box(modifier = modifier.fillMaxSize().statusBarsPadding()) {
+        val metered = rememberIsMetered()
+        var dataAllowed by remember { mutableStateOf(CELLULAR_DOWNLOAD.getBoolean()) }
         DownitHomeContent(
+            showDataSwitch = metered,
+            dataAllowed = dataAllowed,
+            onDataAllowedChange = {
+                dataAllowed = it
+                CELLULAR_DOWNLOAD.updateBoolean(it)
+            },
             url = url,
             state = state,
             selectedHeight = selectedHeight,

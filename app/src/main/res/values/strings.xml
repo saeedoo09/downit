@@ -455,4 +455,5 @@
     <string name="section_now">Now</string>
     <string name="section_history">History</string>
     <string name="license_notice">Free software under GPL-3.0 · derived from open-source work by JunkFood02</string>
+    <string name="mobile_data">Mobile data</string>
 </resources>

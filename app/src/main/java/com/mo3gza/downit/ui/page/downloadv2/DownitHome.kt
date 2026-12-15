@@ -131,6 +131,9 @@ fun DownitHomeContent(
     actions: HomeActions,
     runningProgress: Float?,
     runningText: String,
+    showDataSwitch: Boolean = false,
+    dataAllowed: Boolean = false,
+    onDataAllowedChange: (Boolean) -> Unit = {},
 ) {
     val idle = state is HomeUiState.Idle
     val density = LocalDensity.current
@@ -166,7 +169,7 @@ fun DownitHomeContent(
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut(tween(120)) + shrinkVertically(),
                 ) {
-                    HomeBrand()
+                    SupportedSites(modifier = Modifier.padding(bottom = 12.dp))
                 }
                 LinkBox(
                     url = url,
@@ -207,6 +210,12 @@ fun DownitHomeContent(
             }
             Spacer(Modifier.height(reserved + if (state is HomeUiState.Ready) 72.dp else 16.dp))
         }
+        DataSwitchPill(
+            visible = showDataSwitch,
+            checked = dataAllowed,
+            onCheckedChange = onDataAllowedChange,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 16.dp),
+        )
         AnimatedVisibility(
             visible = state is HomeUiState.Ready,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -220,30 +229,6 @@ fun DownitHomeContent(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun HomeBrand() {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 22.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        DownitBrandMark(size = 72.dp)
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = (-0.4).sp),
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.ExtraBold,
-        )
-        Text(
-            text = stringResource(R.string.downit_tagline),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp),
-        )
     }
 }
 
