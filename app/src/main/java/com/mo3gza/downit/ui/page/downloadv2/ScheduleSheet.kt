@@ -37,7 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 /** Kept 0.7.4 icon button: 42dp, 14dp corners, accent wash fill + accent border, press scale 0.9. */
 @Composable
 fun ScheduleButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val dark = com.mo3gza.downit.ui.theme.isDownitDark()
+    val dark = com.mo3gza.downit.ui.theme.isDownitDark
     val accent = MaterialTheme.colorScheme.primary
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
