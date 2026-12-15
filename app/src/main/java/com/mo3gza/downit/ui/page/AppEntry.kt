@@ -111,8 +111,14 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
         }
     }
 
-    if (sheetState is DownloadDialogViewModel.SheetState.Configure) {
-        if (navController.currentDestination?.route != Route.HOME) {
+    val sheetValue by dialogViewModel.sheetValueFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(sheetState, sheetValue) {
+        // Only pull Home forward while the configure sheet is really open; a stale
+        // Configure state must never bounce the user back from the other tabs.
+        if (sheetState is DownloadDialogViewModel.SheetState.Configure &&
+            sheetValue == androidx.compose.material3.SheetValue.Expanded &&
+            navController.currentDestination?.route != Route.HOME
+        ) {
             navController.popBackStack(route = Route.HOME, inclusive = false, saveState = true)
         }
     }

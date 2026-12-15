@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -174,14 +175,15 @@ fun DataSwitchPill(
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn() + slideInVertically { -it },
-        exit = fadeOut() + slideOutVertically { -it },
+        enter = fadeIn() + androidx.compose.animation.expandVertically(),
+        exit = fadeOut() + androidx.compose.animation.shrinkVertically(),
     ) {
         val shape = RoundedCornerShape(DownitShapes.Radius)
         val ink = if (isDownitDark) DownitColors.BrandSoft else DownitColors.Brand
         Row(
             modifier =
                 Modifier.clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .border(1.dp, ink.copy(alpha = 0.35f), shape)
                     .clickable { if (folded) folded = false else onCheckedChange(!checked) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -198,6 +200,8 @@ fun DataSwitchPill(
                 Text(
                     text = stringResource(R.string.mobile_data),
                     fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.width(10.dp))

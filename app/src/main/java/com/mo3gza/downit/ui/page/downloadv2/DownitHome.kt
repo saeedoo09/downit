@@ -156,6 +156,17 @@ fun DownitHomeContent(
                     .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                DataSwitchPill(
+                    visible = showDataSwitch,
+                    checked = dataAllowed,
+                    onCheckedChange = onDataAllowedChange,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
             Spacer(Modifier.height(topSpace))
             Column(
                 modifier =
@@ -208,21 +219,15 @@ fun DownitHomeContent(
                 Spacer(Modifier.height(14.dp))
                 ProgressCard(progress = runningProgress, text = runningText)
             }
-            Spacer(Modifier.height(reserved + if (state is HomeUiState.Ready) 72.dp else 16.dp))
+            Spacer(Modifier.height(reserved + if (state is HomeUiState.Ready) 96.dp else 16.dp))
         }
-        DataSwitchPill(
-            visible = showDataSwitch,
-            checked = dataAllowed,
-            onCheckedChange = onDataAllowedChange,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 16.dp),
-        )
         AnimatedVisibility(
             visible = state is HomeUiState.Ready,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
         ) {
-            Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = reserved - 8.dp)) {
+            Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = reserved + 6.dp)) {
                 DownitDownloadButton(
                     text = stringResource(R.string.download),
                     onClick = actions.onDownload,

@@ -219,13 +219,13 @@ fun DownitSection(title: String?, content: @Composable ColumnScope.() -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 6.dp),
             )
-        Column(Modifier.fillMaxWidth().downitCard().padding(horizontal = 16.dp), content = content)
+        Column(Modifier.fillMaxWidth().downitCard().padding(horizontal = 4.dp), content = content)
     }
 }
 
 @Composable
 fun DownitRowDivider() {
-    HorizontalDivider(thickness = 1.dp, color = hairline)
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = hairline)
 }
 
 /** One row inside a section: optional icon tile, title, description, trailing content. */
@@ -245,7 +245,7 @@ fun DownitRow(
                 .heightIn(min = 60.dp)
                 .clip(DownitShapes.row)
                 .then(if (onClick != null) Modifier.clickable(enabled = enabled) { onClick() } else Modifier)
-                .padding(vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -261,7 +261,7 @@ fun DownitRow(
                     text = description,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
         }

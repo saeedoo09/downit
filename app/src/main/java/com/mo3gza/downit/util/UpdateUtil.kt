@@ -120,12 +120,15 @@ object UpdateUtil {
         // Stable users follow GitHub's "latest release" (it never returns
         // drafts or pre-releases); the pre-release channel reads the full list.
         val releases =
-            fetch?.invoke() ?: if (stableOnly) listOf(fetchLatestRelease()) else fetchReleases()
+            fetch?.invoke()
+                ?: if (stableOnly) listOfNotNull(fetchLatestRelease()) else fetchReleases()
         return selectUpdate(releases, currentVersion, stableOnly)
     }
 
-    private fun fetchLatestRelease(): Release =
+    /** Null when no release has been published yet (GitHub answers 404). */
+    private fun fetchLatestRelease(): Release? =
         client.newCall(requestForLatestRelease).execute().use { response ->
+            if (response.code == 404) return@use null
             if (!response.isSuccessful) {
                 throw Exception("GitHub latest release request failed: HTTP ${response.code}")
             }

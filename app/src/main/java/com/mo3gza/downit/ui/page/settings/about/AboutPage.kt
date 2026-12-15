@@ -265,11 +265,14 @@ fun AboutPage(
         }
         item {
             DownitSection(title = stringResource(R.string.download_engine)) {
-                DownitRow(title = "yt-dlp", description = engineVersion.ifEmpty { "—" }, icon = DownitIcons.Code) {
-                    if (updatingEngine)
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = DownitColors.Primary)
-                    else
-                        DownitOutlinedButton(text = stringResource(R.string.update_engine)) {
+                DownitRow(title = "yt-dlp", description = engineVersion.ifEmpty { "—" }, icon = DownitIcons.Code)
+                DownitRowDivider()
+                DownitRow(
+                    title = stringResource(R.string.update_engine),
+                    icon = DownitIcons.Sync,
+                    enabled = !updatingEngine,
+                    onClick = {
+                        if (!updatingEngine) {
                             tick()
                             updatingEngine = true
                             scope.launch {
@@ -289,6 +292,10 @@ fun AboutPage(
                                 updatingEngine = false
                             }
                         }
+                    },
+                ) {
+                    if (updatingEngine)
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = DownitColors.Primary)
                 }
             }
         }

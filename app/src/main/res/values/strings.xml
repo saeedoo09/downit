@@ -310,7 +310,7 @@
     <string name="last_checked">Last checked: %1$s</string>
     <string name="never_checked">Not checked yet</string>
     <string name="checking_updates">Checking for updates…</string>
-    <string name="on_latest_version">You’re on the latest version</string>
+    <string name="on_latest_version">You’re up to date</string>
     <string name="new_version_available">A new version is available</string>
     <string name="check_automatically">Check automatically</string>
     <string name="check_automatically_desc">When you open the app, from our GitHub releases</string>
@@ -355,11 +355,11 @@
     <string name="section_now">Now</string>
     <string name="section_history">History</string>
     <string name="license_notice">Free software under GPL-3.0 · derived from open-source work by JunkFood02</string>
-    <string name="mobile_data">Mobile data</string>
+    <string name="mobile_data">Use mobile data to download</string>
     <string name="fail_unsupported">This site isn\'t supported</string>
     <string name="fail_unavailable">This video is unavailable (private, removed or region-locked)</string>
     <string name="fail_storage">Not enough storage space or no permission to save</string>
     <string name="fail_offline">No internet connection, will retry when it returns</string>
     <string name="share_failure_reports">Share failure reports</string>
-    <string name="share_failure_reports_desc">Only the site\'s domain (like youtube.com) is sent when a download really fails. Never the link, title or files.</string>
+    <string name="share_failure_reports_desc">Only the site name (like youtube.com) is sent when a download fails. Never links or files.</string>
 </resources>
