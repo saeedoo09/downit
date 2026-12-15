@@ -92,7 +92,6 @@ import com.mo3gza.downit.ui.component.SingleChoiceSegmentedButton
 import com.mo3gza.downit.ui.component.VideoFilterChip
 import com.mo3gza.downit.ui.page.downloadv2.configure.ActionButton.Download
 import com.mo3gza.downit.ui.page.downloadv2.configure.ActionButton.FetchInfo
-import com.mo3gza.downit.ui.page.downloadv2.configure.ActionButton.StartTask
 import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
 import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
 import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.SheetState.Configure
@@ -973,7 +972,6 @@ private fun Custom(
 private enum class ActionButton {
     FetchInfo,
     Download,
-    StartTask,
 }
 
 @Composable
@@ -983,7 +981,6 @@ private fun ActionButton.Icon() {
             when (this) {
                 FetchInfo -> DownitIcons.ArrowForward
                 Download -> DownitIcons.FileDownload
-                StartTask -> DownitIcons.DownloadDone
             },
         contentDescription = null,
         tint = androidx.compose.ui.graphics.Color.White,
@@ -1001,7 +998,6 @@ private fun ActionButton.Label() {
             when (this) {
                 FetchInfo -> R.string.proceed
                 Download -> R.string.download
-                StartTask -> R.string.start
             }
         ),
         modifier = Modifier.padding(start = 8.dp),
