@@ -28,17 +28,32 @@ val currentVersionCode = currentVersion.code.toInt()
 android {
     compileSdk = 35
 
+    // Release signing: CI passes SIGNING_* env vars (from GitHub Secrets); locally a
+    // keystore.properties file works too. Without either, the APK is left unsigned.
+    val signingEnv = System.getenv("SIGNING_STORE_FILE")
+    val keystoreProperties = Properties()
     if (keystorePropertiesFile.exists()) {
-        val keystoreProperties = Properties()
-        keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+        FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+    }
+    val hasSigning = signingEnv != null || keystorePropertiesFile.exists()
+    if (hasSigning) {
         signingConfigs {
-            create("githubPublish") {
-                keyAlias = keystoreProperties["keyAlias"].toString()
-                keyPassword = keystoreProperties["keyPassword"].toString()
-                storeFile = file(keystoreProperties["storeFile"]!!)
-                storePassword = keystoreProperties["storePassword"].toString()
+            create("release") {
+                if (signingEnv != null) {
+                    storeFile = file(signingEnv)
+                    storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                    keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                    keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+                } else {
+                    storeFile = file(keystoreProperties["storeFile"]!!)
+                    storePassword = keystoreProperties["storePassword"].toString()
+                    keyAlias = keystoreProperties["keyAlias"].toString()
+                    keyPassword = keystoreProperties["keyPassword"].toString()
+                }
             }
         }
+    } else {
+        logger.warn("No signing config (SIGNING_* env or keystore.properties): release APK will be unsigned")
     }
 
     buildFeatures { buildConfig = true }
@@ -99,17 +114,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("githubPublish")
+            if (hasSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
-        }
-        debug {
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("githubPublish")
-            }
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-            resValue("string", "app_name", "Downit Debug")
         }
     }
 
@@ -124,7 +131,6 @@ android {
         create("githubPreview") {
             dimension = "publishChannel"
             applicationIdSuffix = ".preview"
-            resValue("string", "app_name", "Downit Preview")
         }
 
         create("fdroid") {

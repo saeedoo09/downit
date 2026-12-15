@@ -127,7 +127,7 @@ fun DownitIconTile(icon: ImageVector, size: Dp = 36.dp, enabled: Boolean = true)
     }
 }
 
-/** The Downit brand mark: the brand-blue (#4566C2) tile with the play-drop glyph. */
+/** The Downit brand mark: the brand-blue (#1A6BFF) tile with the play-drop glyph. */
 @Composable
 fun DownitBrandMark(size: Dp, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(size * 0.26f)

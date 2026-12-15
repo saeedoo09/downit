@@ -17,17 +17,17 @@ import androidx.compose.ui.unit.dp
 /**
  * Downit design tokens — one identity and one colour direction everywhere.
  *
- * Palette: white #FFFFFF, brand blue #4566C2, soft blue #ABBAE3, and the
+ * Palette: white #FFFFFF, brand blue #1A6BFF, soft blue #A9C6FF, and the
  * dark banner tones #0B0E14 / #182242. Nothing outside it is allowed.
  * Brand blue fills buttons/icon (white content on top); soft blue is the
  * accent used for text, icons and washes on the dark theme.
  */
 object DownitColors {
     // Brand (theme-independent)
-    val Brand = Color(0xFF4566C2)
-    val BrandSoft = Color(0xFFABBAE3)
+    val Brand = Color(0xFF1A6BFF)
+    val BrandSoft = Color(0xFFA9C6FF)
     val BrandStart = Brand
-    val BrandEnd = Color(0xFF5876CB)
+    val BrandEnd = Color(0xFF3D85FF)
     val NavyDeep = Color(0xFF0B0E14)
     val Navy = Color(0xFF182242)
 
@@ -129,13 +129,22 @@ val glassFill: Color
         if (isDownitDark) Color(0xFF1C212C).copy(alpha = 0.95f)
         else Color.White.copy(alpha = 0.96f)
 
+/** Single place to tune the frosted tab bar. */
+object NavGlass {
+    const val LightAlpha = 0.30f
+    const val DarkAlpha = 0.38f
+    val HazeBlur = 28.dp
+    val ShaderBlur = 16.dp
+    const val Noise = 0.04f
+}
+
 /** Fill of the floating tab bar: lighter than [glassFill] so the blurred content shows through. */
 val navGlassFill: Color
     @Composable
     @ReadOnlyComposable
     get() =
-        if (isDownitDark) Color(0xFF1C212C).copy(alpha = 0.60f)
-        else Color.White.copy(alpha = 0.55f)
+        if (isDownitDark) Color(0xFF1C212C).copy(alpha = NavGlass.DarkAlpha)
+        else Color.White.copy(alpha = NavGlass.LightAlpha)
 
 /** Glass tint for sheets (32dp blur). */
 val glassSheetFill: Color

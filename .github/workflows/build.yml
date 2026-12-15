@@ -25,15 +25,42 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build release APK (unsigned unless a keystore is configured)
+      - name: Prepare signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          # Pull requests from forks get no secrets; there the APK is only built, not published.
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/downit.jks"
+            echo "SIGNING_STORE_FILE=$RUNNER_TEMP/downit.jks" >> "$GITHUB_ENV"
+            echo "SIGNING_STORE_PASSWORD=$SIGNING_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGNING_KEY_ALIAS=$SIGNING_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "SIGNING_KEY_PASSWORD=$SIGNING_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No KEYSTORE_BASE64 secret: signing with a throwaway key. Updates will NOT install over a previous build until the secrets are set (run scripts/make-keystore.sh)."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/downit.jks" -storetype PKCS12 \
+              -alias downit -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass downit-temp -keypass downit-temp -dname "CN=Downit"
+            echo "SIGNING_STORE_FILE=$RUNNER_TEMP/downit.jks" >> "$GITHUB_ENV"
+            echo "SIGNING_STORE_PASSWORD=downit-temp" >> "$GITHUB_ENV"
+            echo "SIGNING_KEY_ALIAS=downit" >> "$GITHUB_ENV"
+            echo "SIGNING_KEY_PASSWORD=downit-temp" >> "$GITHUB_ENV"
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build signed release APK
         run: ./gradlew :app:assembleGenericRelease --stacktrace -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
-      - name: Build test APK (debug-signed, installs next to the official app)
-        run: ./gradlew :app:assembleGenericDebug --stacktrace -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
-
-      - name: Check APK and record SHA-256
+      - name: Verify signature and record SHA-256
         run: |
+          sdk=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for apk in app/build/outputs/apk/generic/release/*.apk; do
+            "$sdk/apksigner" verify --print-certs "$apk" | head -3
             python3 - "$apk" <<'PY'
           import hashlib, os, sys, zipfile
           path = sys.argv[1]
@@ -54,22 +81,18 @@ jobs:
           path: app/build/outputs/apk/generic/release/*.apk
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Downit-test-apk-arm64
-          path: app/build/outputs/apk/generic/debug/*arm64-v8a*.apk
-          if-no-files-found: error
-
-      - name: Check test APK and publish it as a pre-release (direct download, no zip)
+      - name: Publish the APK as a pre-release (direct download)
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
+          STABLE: ${{ steps.signing.outputs.stable }}
         run: |
-          apk=$(ls app/build/outputs/apk/generic/debug/*arm64-v8a*.apk | head -1)
-          python3 -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print('test APK OK')" "$apk"
-          cp "$apk" Downit-test-arm64.apk
+          apk=$(ls app/build/outputs/apk/generic/release/*arm64-v8a*.apk | head -1)
+          cp "$apk" Downit-arm64.apk
           tag="test-${GITHUB_REF_NAME//\//-}"
+          note="Pre-release build of branch $GITHUB_REF_NAME. Not an official release."
+          if [ "$STABLE" != "true" ]; then note="$note Signed with a temporary key: uninstall the previous build first."; fi
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
-            --title "Downit test build ($GITHUB_REF_NAME)" \
-            --notes "Test build for trying the redesign. Installs as a separate app named Downit Debug. Not an official release."
-          gh release upload "$tag" Downit-test-arm64.apk --clobber
+            --title "Downit ($GITHUB_REF_NAME)" --generate-notes --notes "$note"
+          gh release upload "$tag" Downit-arm64.apk --clobber
+          gh release delete-asset "$tag" Downit-test-arm64.apk -y 2>/dev/null || true
