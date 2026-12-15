@@ -129,6 +129,14 @@ val glassFill: Color
         if (isDownitDark) Color(0xFF1C212C).copy(alpha = 0.95f)
         else Color.White.copy(alpha = 0.96f)
 
+/** Fill of the floating tab bar: lighter than [glassFill] so the blurred content shows through. */
+val navGlassFill: Color
+    @Composable
+    @ReadOnlyComposable
+    get() =
+        if (isDownitDark) Color(0xFF1C212C).copy(alpha = 0.60f)
+        else Color.White.copy(alpha = 0.55f)
+
 /** Glass tint for sheets (32dp blur). */
 val glassSheetFill: Color
     @Composable

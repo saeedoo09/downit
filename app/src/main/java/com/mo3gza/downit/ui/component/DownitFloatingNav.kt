@@ -138,7 +138,7 @@ private const val REFRACTION_AGSL =
  * Liquid-glass backdrop (Android 13+): the app content behind the bar is
  * redrawn here, refracted along a 12dp band at the edge (max shift 0.55 x
  * depth = 6.6dp, falling off quadratically inwards, 32dp corner radius),
- * then blurred by 3dp.
+ * then blurred by 20dp.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
@@ -153,7 +153,7 @@ private fun LiquidBackdrop(layer: GraphicsLayer, origin: Offset) {
                 shader.setFloatUniform("depth", depthPx)
                 shader.setFloatUniform("maxShift", 0.55f * depthPx)
                 val refraction = RenderEffect.createRuntimeShaderEffect(shader, "content")
-                val blur = RenderEffect.createBlurEffect(3.dp.toPx(), 3.dp.toPx(), Shader.TileMode.CLAMP)
+                val blur = RenderEffect.createBlurEffect(20.dp.toPx(), 20.dp.toPx(), Shader.TileMode.CLAMP)
                 renderEffect = RenderEffect.createChainEffect(blur, refraction).asComposeRenderEffect()
                 clip = true
             }
@@ -163,7 +163,7 @@ private fun LiquidBackdrop(layer: GraphicsLayer, origin: Offset) {
 
 /**
  * Floating liquid-glass tab bar, 64dp high. Android 13+: refraction + 3dp
- * blur of the content behind ([backdrop]); older: a 10dp blur only. The body
+ * blur of the content behind ([backdrop]); older: a 24dp blur only. The body
  * is a 96% (light) / 95% (dark) fill, with a 1dp gradient rim and an 18dp
  * shadow. A highlight slides between tabs on a spring.
  */
@@ -176,12 +176,12 @@ fun DownitFloatingNav(
     backdrop: GraphicsLayer? = null,
 ) {
     val shape = RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
-    val fill = glassFill
+    val fill = com.mo3gza.downit.ui.theme.navGlassFill
     val style =
         HazeStyle(
             backgroundColor = MaterialTheme.colorScheme.background,
             tints = listOf(HazeTint(fill)),
-            blurRadius = 10.dp,
+            blurRadius = 24.dp,
             noiseFactor = 0f,
             fallbackTint = HazeTint(fill),
         )
