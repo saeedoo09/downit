@@ -115,6 +115,7 @@ private fun String.toNoteLines(): List<String> =
         .take(12)
 
 /** The update sheet: what's new, then download & install with live progress. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun UpdateDialogImpl(
     onDismissRequest: () -> Unit,
