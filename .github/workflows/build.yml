@@ -89,5 +89,7 @@ jobs:
           if [ "$STABLE" != "true" ]; then note="$note Signed with a temporary key: uninstall the previous build first."; fi
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
             --title "Downit ($GITHUB_REF_NAME)" --generate-notes --notes "$note"
+          # Refresh title/notes every run so an old description never lingers.
+          gh release edit "$tag" --title "Downit ($GITHUB_REF_NAME)" --notes "$note"
           gh release upload "$tag" Downit-arm64.apk --clobber
           gh release delete-asset "$tag" Downit-test-arm64.apk -y 2>/dev/null || true
