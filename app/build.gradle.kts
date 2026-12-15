@@ -47,9 +47,9 @@ android {
         applicationId = "com.mo3gza.downit"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
+        versionCode = 5
 
-        versionName = "1.3"
+        versionName = "1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
@@ -163,7 +163,7 @@ android {
         }
     }
 
-    namespace = "com.junkfood.seal"
+    namespace = "com.mo3gza.downit"
 }
 
 ktfmt { kotlinLangStyle() }
@@ -193,6 +193,8 @@ dependencies {
     ksp(libs.room.compiler)
 
     implementation(libs.okhttp)
+
+    implementation(libs.haze)
 
     implementation(libs.bundles.youtubedlAndroid)
 

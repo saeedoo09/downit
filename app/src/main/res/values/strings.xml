@@ -5,7 +5,7 @@
     <string name="create_thumbnail">Save thumbnail</string>
     <string name="settings">Settings</string>
     <string name="nav_home">Home</string>
-    <string name="fork_credit">Personal fork of Seal (github.com/JunkFood02/Seal) — free and open source under GPL-3.0</string>
+    <string name="fork_credit">A modified version of Seal (github.com/JunkFood02/Seal), free and open source under GPL-3.0</string>
     <string name="nav_downloads">Downloads</string>
     <string name="youtube_po_token">YouTube PO Token</string>
     <string name="youtube_po_token_desc">Helps when YouTube blocks downloads or asks you to sign in. Paste a raw token or a full value like web.gvs+TOKEN. Leave empty if you do not have one.</string>
@@ -14,7 +14,7 @@
     <string name="import_cookies_desc">Import a Netscape-format cookies.txt exported from your browser</string>
     <string name="cookies_imported">Cookies imported and enabled</string>
     <string name="cookies_import_failed">Could not import that file. Use a Netscape-format cookies.txt.</string>
-    <string name="downit_update_channel_desc">Downit checks its own GitHub releases (mo3gza39/downit), never Seal releases.</string>
+    <string name="downit_update_channel_desc">Downit checks its own GitHub releases (saeedoo09/downit).</string>
     <string name="nav_queue">Queue</string>
     <string name="wifi_only">Wi-Fi only</string>
     <string name="wifi_only_desc">Pause downloads on mobile data</string>
@@ -318,7 +318,7 @@
     <string name="temporary_directory_desc">Store temporary files in the internal directory</string>
     <string name="sponsor">Sponsor</string>
     <string name="sponsor_desc">Support this app by sponsoring on GitHub</string>
-    <string name="sponsor_msg">Downit is a personal fork of Seal (github.com/JunkFood02/Seal), free and open source under GPL-3.0.</string>
+    <string name="sponsor_msg">Downit is free and open source under GPL-3.0.</string>
     <string name="feedback">Feedback</string>
     <string name="sponsors">Sponsors</string>
     <string name="audio_format">Audio format</string>
@@ -480,4 +480,39 @@
         <item quantity="one">%d audio</item>
         <item quantity="other">%d audios</item>
     </plurals>
+    <string name="updates_title">Updates</string>
+    <string name="last_checked">Last checked: %1$s</string>
+    <string name="never_checked">Not checked yet</string>
+    <string name="checking_updates">Checking for updates…</string>
+    <string name="on_latest_version">You’re on the latest version</string>
+    <string name="new_version_available">A new version is available</string>
+    <string name="check_automatically">Check automatically</string>
+    <string name="check_automatically_desc">When you open the app, from our GitHub releases</string>
+    <string name="pre_releases">Pre-releases</string>
+    <string name="pre_releases_desc">Try new things before everyone</string>
+    <string name="download_engine">Download engine</string>
+    <string name="update_engine">Update engine</string>
+    <string name="updating_engine">Updating…</string>
+    <string name="engine_up_to_date">The engine is up to date</string>
+    <string name="engine_updated">Engine updated to %1$s</string>
+    <string name="version_ready">Downit %1$s is ready</string>
+    <string name="whats_new">What’s new</string>
+    <string name="download_and_install">Download &amp; install</string>
+    <string name="later">Later</string>
+    <string name="signature_note">Android checks the signature before installing</string>
+    <string name="credits_title">Credits</string>
+    <string name="source_code">Source code</string>
+    <string name="open_source_line">Downit is open source under GPL-3.0, and its full source code is public.</string>
+    <string name="based_on">Based on</string>
+    <string name="seal_note">Downit is a modified version of Seal. The design and identity are new; the download engine, formats and playlists come from Seal.</string>
+    <string name="engines">Engines</string>
+    <string name="libraries">Libraries</string>
+    <string name="license_text">GPL-3.0 licence text</string>
+    <string name="role_ytdlp">Downloads video and audio</string>
+    <string name="role_ydl_android">Runs yt-dlp on Android</string>
+    <string name="role_ffmpeg">Merges and converts formats</string>
+    <string name="haptics">Haptic feedback</string>
+    <string name="haptics_desc">Light ticks on taps and switches</string>
+    <string name="version_name">Version %1$s</string>
+    <string name="about_downit">About Downit</string>
 </resources>

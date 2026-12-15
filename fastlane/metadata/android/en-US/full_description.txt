@@ -1,10 +1,11 @@
-<b>Features</b>
-Download videos and audio files from video platforms supported by yt-dlp
-Embed metadata and video thumbnail into extracted audio files
-Download all videos in the playlist with one click
-Use embedded aria2c as external downloader for all your downloads
-Embed subtitles into downloaded videos
-Execute custom yt-dlp commands with templates
-Manage in-app downloads and custom command templates
-Easy to use and user-friendly
-Material Design 3 style UI, with dynamic color theme
+Downit downloads video and audio from the sites yt-dlp supports, and keeps them on your phone. Paste a link, pick a quality, done.
+
+• Link-first Home: paste a link, see a preview, pick 1080p, 720p, 480p, MP3 audio or subtitles
+• Format & quality sheet with file sizes before you download
+• Download queue: several downloads at once, pause, resume and retry
+• Downloads library with video and audio filters
+• Playlists, subtitles, YouTube cookies and PO Token
+• In-app updates for the app and for the yt-dlp engine
+• Arabic and English, fully right-to-left, following your system language and theme
+
+No account, no ads, no tracking. Free and open source under GPL-3.0.

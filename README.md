@@ -1,63 +1,79 @@
-<div align="center">
+<p align="center">
+  <img src="docs/banner.png" alt="Downit — Any video, right on your phone." width="100%">
+</p>
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="120" height="120" alt="Downit icon">
+<p align="center">
+  <a href="https://github.com/saeedoo09/downit/releases/latest"><img src="https://img.shields.io/github/v/release/saeedoo09/downit?color=00727F&amp;label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/platform-Android%207%2B-3DDC84" alt="Platform: Android 7+">
+  <img src="https://img.shields.io/badge/ABI-arm64--v8a-lightgrey" alt="ABI: arm64-v8a">
+  <a href="https://github.com/saeedoo09/downit/actions/workflows/build.yml"><img src="https://github.com/saeedoo09/downit/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
+  <img src="https://img.shields.io/badge/license-GPL--3.0-2457D6" alt="License: GPL-3.0">
+</p>
 
 # Downit
 
-**A redesigned Android front end for [yt-dlp](https://github.com/yt-dlp/yt-dlp) — download video and audio from the sites yt-dlp supports, in a calm matte-black interface.**
-
-واجهة أندرويد جديدة لـ yt-dlp لتنزيل الفيديو والصوت، بتصميم هادي ودعم كامل للعربية.
-
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
-[![Android](https://img.shields.io/badge/Android-7.0%2B-green.svg)](#build)
-[![Fork of Seal](https://img.shields.io/badge/fork%20of-Seal-lightgrey.svg)](https://github.com/JunkFood02/Seal)
-
-</div>
-
-## Screenshots
-
-| Home (Arabic, dark) | Downloads (English, dark) | Settings (Arabic, light) |
-| :---: | :---: | :---: |
-| <img src="app/src/test/snapshots/images/com.junkfood.seal_DownitScreenshotTest_homeArDark_home-ar-dark.png" width="240" alt="Home, Arabic, dark"> | <img src="app/src/test/snapshots/images/com.junkfood.seal_DownitScreenshotTest_downloadsEnDark_downloads-en-dark.png" width="240" alt="Downloads, English, dark"> | <img src="app/src/test/snapshots/images/com.junkfood.seal_DownitScreenshotTest_settingsArLight_settings-ar-light.png" width="240" alt="Settings, Arabic, light"> |
+**Downit downloads video and audio from the sites yt-dlp supports, and keeps them on your phone** — paste a link, pick a quality, done. No account, no ads, no tracking, in a calm matte-black interface that speaks Arabic and English.
 
 ## Features
 
-- **Link-first home screen** — paste a link, see a preview card, pick a
-  format/quality chip (1080p / 720p / 480p / MP3 audio / subtitles), and
-  download with a progress card in place.
-- **Floating glass tab bar** — Home, Downloads, Queue and Settings, with a
-  sliding active highlight; downloads in progress live in the Queue tab.
-- **Matte-black dark theme** and a near-white light theme, following the
-  system setting, with a blue-to-violet accent gradient.
-- **Custom line-icon set** drawn on one grid, iOS 7-style switches, a
-  glass-knob slider, and soft-glass capsules with moderate corners.
-- **Arabic (RTL) and English**, fully mirrored, on the system font — no
-  bundled fonts.
-- **YouTube cookies and PO Token** — import a Netscape `cookies.txt` file or
-  generate cookies in the built-in WebView, and set a PO Token, from
-  Settings → Network → Cookies. Useful when YouTube asks for sign-in.
-- **In-app updates** — the app checks this repository's GitHub Releases and
-  can download and install a newer official build.
-- **Installs next to Seal** — `applicationId` is `com.mo3gza.downit`, so
-  Downit and upstream Seal can coexist on the same phone.
+- **Link-first Home** — paste a link, see a preview, pick 1080p / 720p / 480p, MP3 audio or subtitles, and download
+- **Format & quality sheet** — every format and quality, with file sizes before you download
+- **Download queue** — several downloads at once; pause, resume, retry failed ones; swipe to delete or pause
+- **Downloads library** — filter by video or audio, with thumbnails, duration and size
+- **Playlists** — pick the items you want from a playlist
+- **Subtitles** — download them or embed them in the video
+- **YouTube cookies & PO Token** — for videos that ask you to sign in
+- **In-app updates** — for the app and for the yt-dlp engine
+- **Arabic & English**, fully right-to-left, following your system language and theme
 
-Everything else — the yt-dlp integration, format selection, playlists,
-subtitles, custom commands, translations and the underlying architecture —
-comes from Seal.
+## Reach it from anywhere
+
+| Access point | What it does |
+|---|---|
+| Share menu | "Download with Downit" from any app's share button |
+| Paste button | Takes the link from your clipboard in one tap |
+| Notification | Live progress for every download, with pause and cancel |
+| Quick download | Share a link and the download starts in a small sheet, without opening the full app |
+
+## Privacy first
+
+- **No account, no ads, no tracking**
+- The app goes online only to fetch the media you ask for and to check this repository's releases for updates
+- Cookies and your PO Token stay on your device
+- Files are saved to the folder you choose, nowhere else
 
 ## Download
 
-Official signed builds are published on this repository's
-[Releases page](https://github.com/saeedoo09/downit/releases). Builds signed
-with any other key are not official and will not install over an official
-build.
+Get the APK from the **[latest release](https://github.com/saeedoo09/downit/releases/latest)** and install it on your device (you may need to allow installs from your browser or files app).
 
-## Updates
+| | |
+|---|---|
+| Version | 1.4 |
+| Package | `com.mo3gza.downit` |
+| ABI | arm64-v8a |
+| Android | 7.0 or newer |
+| Size | [SIZE] MB |
+| SHA-256 | `[SHA-256]` |
 
-Downit checks this repository's GitHub Releases for new versions
-(Settings → About → Check for updates, or automatically if enabled) and
-installs the APK matching your device's ABI. The bundled yt-dlp engine can
-also be updated from inside the app.
+Official builds are signed with one key. A build signed with any other key is not official and will not install over an official one.
+
+## Design
+
+Downit's look is **matte black with glass** — a floating glass tab bar and sheets over a plain black background, with colour only where it means something: a teal-to-blue accent on switches, selections and progress. A near-white light theme follows your system. iOS-style switches, a glass-lens slider, custom line icons, and light haptic ticks you can turn off.
+
+## Tech
+
+Kotlin · Jetpack Compose · Room · yt-dlp · FFmpeg · youtubedl-android · OkHttp · Coil · MMKV
+
+## Roadmap
+
+- **Phase 1** — new design and identity, queue, library, format sheet, cookies & PO Token, in-app updates
+- **Phase 2** — swipe actions in the queue, site icons on cards, gradient progress in notifications, one-tap download in your last chosen quality
+- **Phase 3** — [YOUR NEXT FEATURES]
+
+## Permissions
+
+Internet (downloads, update checks) · Notifications (progress) · Storage (saving files) · Foreground service (keeps downloads running) · Battery optimisation, optional (downloads in the background) · Install packages (in-app updates)
 
 ## Build
 
@@ -69,27 +85,18 @@ cd downit
 ./gradlew :app:assembleRelease
 ```
 
-A release build is signed only when a `keystore.properties` file exists in
-the repository root (it is git-ignored, and so are `*.jks`, `*.keystore`
-and `*.p12`):
+A release build is signed only when a `keystore.properties` file exists in the repository root. It is git-ignored, and so are `*.jks`, `*.keystore` and `*.p12`. Never commit a keystore or a password; this repository contains none.
 
-```properties
-storeFile=/absolute/path/to/your.jks
-storePassword=...
-keyAlias=...
-keyPassword=...
-```
+## CI
 
-Never commit a keystore or a password. This repository contains none.
+Every push runs the **Build APK** workflow: it builds the release APK, checks the archive, records its size and SHA-256 in the run summary, and attaches the APK to the run.
 
-## About this fork
+## Credits
 
-Downit is a fork of [Seal](https://github.com/JunkFood02/Seal) by JunkFood02
-and its contributors. The downloading work, the yt-dlp integration, the
-translations and the architecture are theirs, under GPL-3.0; this fork
-rebuilds the interface and adds the features listed above. The upstream
-README is kept unchanged as [README.upstream.md](README.upstream.md).
+Downit is a modified version of **[Seal](https://github.com/JunkFood02/Seal)** by JunkFood02 and its contributors, under GPL-3.0. The design and identity are new; the download engine, formats and playlists come from Seal.
+
+Built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), [youtubedl-android](https://github.com/yausername/youtubedl-android) (GPL-3.0) and [FFmpeg](https://ffmpeg.org) (GPL-2.0).
 
 ## License
 
-GPL-3.0, same as upstream Seal. See [LICENSE](LICENSE).
+GPL-3.0. See [LICENSE](LICENSE).

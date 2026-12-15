@@ -1,1 +1,1 @@
-Video/Audio downloader designed and themed with Material You
+Video & audio downloader for Android, in Arabic and English
