@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -52,3 +55,17 @@ jobs:
           name: Downit-test-apk-arm64
           path: app/build/outputs/apk/generic/debug/*arm64-v8a*.apk
           if-no-files-found: error
+
+      - name: Check test APK and publish it as a pre-release (direct download, no zip)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls app/build/outputs/apk/generic/debug/*arm64-v8a*.apk | head -1)
+          python3 -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print('test APK OK')" "$apk"
+          cp "$apk" Downit-test-arm64.apk
+          tag="test-${GITHUB_REF_NAME//\//-}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
+            --title "Downit test build ($GITHUB_REF_NAME)" \
+            --notes "Test build for trying the redesign. Installs as a separate app named Downit Debug. Not an official release."
+          gh release upload "$tag" Downit-test-arm64.apk --clobber
