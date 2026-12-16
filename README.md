@@ -52,8 +52,8 @@ Get the APK from the **[latest release](https://github.com/saeedoo09/downit/rele
 | Package | `com.mo3gza.downit` |
 | ABI | arm64-v8a |
 | Android | 7.0 or newer |
-| Size | [SIZE] MB |
-| SHA-256 | `[SHA-256]` |
+| Size | 39.2 MB |
+| SHA-256 | `ce494bbab963b0ed41e5a68b6c4310b2dc62d2687fce22c7c272fd876e46efbe` |
 
 Official builds are signed with one key. A build signed with any other key is not official and will not install over an official one.
 
@@ -69,7 +69,6 @@ Kotlin · Jetpack Compose · Room · yt-dlp · FFmpeg · youtubedl-android · Ok
 
 - **Phase 1** — new design and identity, queue, library, format sheet, cookies & PO Token, in-app updates
 - **Phase 2** — swipe actions in the queue, site icons on cards, gradient progress in notifications, one-tap download in your last chosen quality
-- **Phase 3** — [YOUR NEXT FEATURES]
 
 ## Permissions
 
