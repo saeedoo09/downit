@@ -21,7 +21,14 @@ class DownloadService : Service() {
                 PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE)
             }
         val notification = NotificationUtil.makeServiceNotification(pendingIntent)
-        startForeground(SERVICE_NOTIFICATION_ID, notification)
+        // Downloads can now pick up in the background (after a restart, when the network
+        // returns). Android 12+ refuses a foreground start from there: carry on without it
+        // rather than crash; the queue still runs while the process lives.
+        try {
+            startForeground(SERVICE_NOTIFICATION_ID, notification)
+        } catch (e: Exception) {
+            Log.w(TAG, "foreground start refused: ${e.message}")
+        }
         return DownloadServiceBinder()
     }
 

@@ -291,30 +291,37 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
             taskStateMap[this] = value
         }
 
+    /**
+     * Every read-modify-write of a task's state goes through here. Progress
+     * arrives on worker threads while pause/cancel run on the main thread;
+     * without one lock a late progress line could turn a paused task back
+     * into a running one.
+     */
+    private val stateLock = Any()
+
+    private inline fun Task.mutate(change: (Task.State) -> Task.State?) {
+        synchronized(stateLock) {
+            val cur = taskStateMap[this] ?: return
+            change(cur)?.let { taskStateMap[this] = it }
+        }
+    }
+
     private var Task.downloadState: DownloadState
         get() = state.downloadState
-        set(value) {
-            taskStateMap[this]?.let { taskStateMap[this] = it.copy(downloadState = value) }
-        }
+        set(value) = mutate { it.copy(downloadState = value) }
 
     private var Task.info: VideoInfo?
         get() = state.videoInfo
-        set(value) {
-            taskStateMap[this]?.let { taskStateMap[this] = it.copy(videoInfo = value) }
-        }
+        set(value) = mutate { it.copy(videoInfo = value) }
 
     private var Task.viewState: Task.ViewState
         get() = state.viewState
-        set(value) {
-            taskStateMap[this]?.let { taskStateMap[this] = it.copy(viewState = value) }
-        }
+        set(value) = mutate { it.copy(viewState = value) }
 
     private val Task.meta: Task.Meta
         get() = taskStateMap[this]?.meta ?: Task.Meta()
 
-    private fun Task.updateMeta(change: (Task.Meta) -> Task.Meta) {
-        taskStateMap[this]?.let { taskStateMap[this] = it.copy(meta = change(it.meta)) }
-    }
+    private fun Task.updateMeta(change: (Task.Meta) -> Task.Meta) = mutate { it.copy(meta = change(it.meta)) }
 
     private val Task.notificationId: Int
         get() = id.hashCode()
@@ -497,18 +504,25 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         text: String,
         countBytes: Boolean = true,
     ) {
-        val pre = downloadState as? Running ?: return
-        downloadState =
-            pre.copy(
-                progress = progress,
-                progressText = text,
-                speed = speed,
-                eta = eta,
-                downloaded = downloaded,
-                total = total,
-                part = part,
-                partCount = partCount,
+        var stillRunning = false
+        mutate { st ->
+            val pre = st.downloadState as? Running ?: return@mutate null
+            stillRunning = true
+            st.copy(
+                downloadState =
+                    pre.copy(
+                        progress = progress,
+                        progressText = text,
+                        speed = speed,
+                        eta = eta,
+                        downloaded = downloaded,
+                        total = total,
+                        part = part,
+                        partCount = partCount,
+                    )
             )
+        }
+        if (!stillRunning) return
         val now = SystemClock.elapsedRealtime()
         val dt = lastTick.put(id, now)?.let { (now - it).coerceIn(0, 5000) } ?: 0
         updateMeta { m ->
@@ -527,7 +541,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
             )
         }
         // The shade doesn't need more than one update a second.
-        if (now - (lastNotified[id] ?: 0) >= 1000) {
+        if (now - (lastNotified[id] ?: 0) >= 1000 && downloadState is Running) {
             lastNotified[id] = now
             NotificationUtil.notifyProgress(
                 notificationId = notificationId,
@@ -635,12 +649,13 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
         when (val pre = downloadState) {
             is DownloadState.Cancelable -> {
-                // yt-dlp: kill the process; its .part / .ytdl files stay for the resume.
-                if (type !is TypeInfo.DirectFile) YoutubeDL.destroyProcessById(pre.taskId)
-                pre.job.cancel()
-                lastTick.remove(id)
+                // Mark it stopped first, so nothing the dying process still reports counts.
                 val progress = (pre as? Running)?.progress?.takeIf { it >= 0 }
                 downloadState = stoppedState(pre.action, progress)
+                lastTick.remove(id)
+                // yt-dlp: kill the process; its .part / .ytdl files stay for the resume.
+                if (type !is TypeInfo.DirectFile) runCatching { YoutubeDL.destroyProcessById(pre.taskId) }
+                pre.job.cancel()
                 if (paused) {
                     updateMeta { it.copy(userPaused = true, retryAt = 0) }
                     val total = meta.totalBytes

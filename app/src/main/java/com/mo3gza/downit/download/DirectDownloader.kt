@@ -165,6 +165,13 @@ class DirectDownloader(
     private suspend fun readRange(url: String, part: Part, counter: AtomicLong) {
         val builder = Request.Builder().url(url).header("User-Agent", DirectProbe.USER_AGENT)
         val ranged = resumable && (part.pos > 0 || part.end >= 0)
+        if (!ranged && part.pos > part.start) {
+            // No byte ranges: this request starts from byte 0 again, so drop what the
+            // broken one wrote instead of appending the new copy after it.
+            counter.addAndGet(-(part.pos - part.start))
+            part.pos = part.start
+            RandomAccessFile(partFile, "rw").use { it.setLength(if (size > 0) size else 0) }
+        }
         if (ranged) builder.header("Range", "bytes=${part.pos}-${if (part.end >= 0) part.end else ""}")
         val call = DirectProbe.client.newCall(builder.build())
         val handle = currentCoroutineContext().job.invokeOnCompletion { call.cancel() }

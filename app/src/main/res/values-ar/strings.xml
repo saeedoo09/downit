@@ -516,4 +516,5 @@
     <string name="day_today">النهارده</string>
     <string name="day_yesterday">امبارح</string>
     <string name="day_earlier">قبل كده</string>
+    <string name="clear_temp_unfinished">%1$d تنزيل مخلصش هيضيع اللي اتنزّل منه ويبدأ من الأول.</string>
 </resources>

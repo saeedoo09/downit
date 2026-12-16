@@ -514,4 +514,5 @@
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
     <string name="day_earlier">Earlier</string>
+    <string name="clear_temp_unfinished">%1$d unfinished downloads will lose their progress and start over.</string>
 </resources>

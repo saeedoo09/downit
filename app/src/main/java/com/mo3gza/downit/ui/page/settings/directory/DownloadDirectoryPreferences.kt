@@ -358,9 +358,17 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
     }
 
     if (showClearTempDialog) {
+        // Paused and waiting downloads keep their progress in these files.
+        val unfinished =
+            org.koin.compose.koinInject<com.mo3gza.downit.download.DownloaderV2>()
+                .getTaskStateMap()
+                .values
+                .count { it.downloadState !is com.mo3gza.downit.download.Task.DownloadState.Completed }
         com.mo3gza.downit.ui.component.KeptDialog(
             title = stringResource(id = R.string.clear_temp_files),
-            text = stringResource(R.string.clear_temp_files_info, getExternalTempDir().absolutePath),
+            text =
+                stringResource(R.string.clear_temp_files_info, getExternalTempDir().absolutePath) +
+                    if (unfinished > 0) "\n\n" + stringResource(R.string.clear_temp_unfinished, unfinished) else "",
             icon = DownitIcons.FolderDelete,
             danger = true,
             confirmText = stringResource(R.string.clear),
