@@ -91,6 +91,9 @@ interface DownloaderV2 {
     /** 1 high, 0 normal, -1 low. */
     fun setPriority(task: Task, priority: Int)
 
+    /** Whether a failure is retried on its own (the switch in the download card). */
+    fun setAutoRetry(task: Task, enabled: Boolean) {}
+
     /** Asks the original page/link for a fresh address, then continues the same partial file. */
     fun refreshLink(task: Task)
 
@@ -271,6 +274,10 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
     override fun setPriority(task: Task, priority: Int) {
         if (taskStateMap.contains(task)) task.updateMeta { it.copy(priority = priority.coerceIn(-1, 1)) }
+    }
+
+    override fun setAutoRetry(task: Task, enabled: Boolean) {
+        if (taskStateMap.contains(task)) task.updateMeta { it.copy(autoRetry = enabled) }
     }
 
     override fun refreshLink(task: Task) {
@@ -602,9 +609,9 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         downloadState = Error(throwable = throwable, action = action)
         updateMeta { it.copy(failureReason = reason) }
 
-        val maxRetries = RETRY_COUNT.getInt().coerceIn(0, 10)
+        val maxRetries = if (meta.autoRetry) RETRY_COUNT.getInt().coerceIn(0, 10) else 0
         val offline = App.connectivityManager.activeNetwork == null
-        if (kind.retryable && offline) {
+        if (kind.retryable && offline && meta.autoRetry) {
             // No attempt spent: registerAutoResume() picks it up the moment a connection returns.
             updateMeta { it.copy(failureReason = appContext.getString(R.string.waiting_network)) }
             return
@@ -739,7 +746,8 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
             val ds = state.downloadState
             if (ds is Error && !state.meta.userPaused) {
                 val kind = FailureKind.classify(ds.throwable)
-                val waiting = kind == FailureKind.Offline || state.meta.attempts <= maxRetries
+                val waiting =
+                    state.meta.autoRetry && (kind == FailureKind.Offline || state.meta.attempts <= maxRetries)
                 if (kind.retryable && waiting) {
                     retryJobs.remove(task.id)?.cancel()
                     task.updateMeta { it.copy(retryAt = 0) }

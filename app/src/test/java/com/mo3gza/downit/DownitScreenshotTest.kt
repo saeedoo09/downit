@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -26,6 +27,7 @@ import com.mo3gza.downit.ui.component.SettingItem
 import com.mo3gza.downit.ui.component.VideoFilterChip
 import com.mo3gza.downit.ui.icon.DownitIcons
 import com.mo3gza.downit.ui.page.downloadv2.DownitHomeContent
+import com.mo3gza.downit.ui.page.downloadv2.downloadsGrid
 import com.mo3gza.downit.ui.page.downloadv2.HomeActions
 import com.mo3gza.downit.ui.page.downloadv2.HomeUiState
 import com.mo3gza.downit.ui.page.downloadv2.QualityOption
@@ -115,6 +117,7 @@ class DownitScreenshotTest {
         activity.setContent {
             CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalContext provides localizedContext,
+                androidx.activity.compose.LocalActivityResultRegistryOwner provides activity,
                 androidx.compose.ui.platform.LocalConfiguration provides config,
                 LocalLayoutDirection provides
                     if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
@@ -147,6 +150,8 @@ class DownitScreenshotTest {
             }
         }
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        // Let enter animations (the downloads hero) settle before the picture.
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
         val root = activity.window.decorView
         root.measure(
             android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY),
@@ -347,6 +352,87 @@ class DownitScreenshotTest {
     private val D = com.mo3gza.downit.ui.common.Route.DOWNLOADS
     private val S = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE
 
+    private val fileState =
+        HomeUiState.File(
+            url = "https://rap7c5roebejl0.streamruby.net/subs/Drishyam.3.2026.ar.vtt",
+            probe =
+                com.mo3gza.downit.download.ProbeResult(
+                    originalUrl = "https://rap7c5roebejl0.streamruby.net/subs/Drishyam.3.2026.ar.vtt",
+                    finalUrl = "https://rap7c5roebejl0.streamruby.net/subs/Drishyam.3.2026.ar.vtt",
+                    isFile = true,
+                    fileName = "Drishyam.3.2026.ar.vtt",
+                    size = 1763,
+                    mime = "text/vtt",
+                    resumable = true,
+                ),
+        )
+
+    @Composable
+    private fun FileCardPreview() {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize().padding(horizontal = 14.dp),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            com.mo3gza.downit.ui.page.downloadv2.FileDownloadCard(
+                state = fileState,
+                name = "مشاهدة فيلم Drishyam 3 2026 مترجم.vtt",
+                onNameChange = {},
+                onEditUrl = {},
+                onClose = {},
+                onDownload = {},
+                onSchedule = { _, _ -> },
+            )
+        }
+    }
+
+    @Composable
+    private fun DownloadsTop() {
+        val downloader = org.koin.compose.koinInject<com.mo3gza.downit.download.DownloaderV2>()
+        androidx.compose.runtime.remember {
+            val map = downloader.getTaskStateMap()
+            map.clear()
+            listOf(
+                    Triple("https://example.com/movie.mp4", 8_283_750L, 0.45f),
+                    Triple("https://example.com/assets.zip", 4_718_592L, 0.12f),
+                )
+                .forEach { (url, speed, p) ->
+                    val task = com.mo3gza.downit.download.Task(url = url, preferences = com.mo3gza.downit.util.DownloadUtil.DownloadPreferences.EMPTY)
+                    map[task] =
+                        com.mo3gza.downit.download.Task.State(
+                            com.mo3gza.downit.download.Task.DownloadState.Running(taskId = task.id, progress = p, speed = speed),
+                            null,
+                            com.mo3gza.downit.download.Task.ViewState(url = url, title = url.substringAfterLast('/')),
+                        )
+                }
+        }
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+          androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(380.dp).downloadsGrid())
+          Column(Modifier.fillMaxSize()) {
+            val summary = com.mo3gza.downit.ui.page.downloadv2.downloadsSummary()
+            Column {
+                com.mo3gza.downit.ui.component.DownitTitleBar(
+                    title = stringResource(R.string.downloads_history),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp),
+                ) {
+                    com.mo3gza.downit.ui.component.DownitCircleButton(DownitIcons.MoreVert, null) {}
+                }
+                if (summary != null)
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                    )
+                com.mo3gza.downit.ui.page.downloadv2.DownloadsHero(Modifier.padding(horizontal = 16.dp))
+            }
+          }
+        }
+    }
+
+    @Test fun fileCardAr() = shot("14-file-card-ar-dark", true, true) { FileCardPreview() }
+    @Test fun fileCardEnLight() = shot("15-file-card-en-light", false, false) { FileCardPreview() }
+    @Test fun downloadsTopAr() = shot("16-downloads-top-ar-dark", true, true, D) { DownloadsTop() }
+    @Test fun downloadsTopArLight() = shot("17-downloads-top-ar-light", true, false, D) { DownloadsTop() }
     @Test fun homeIdleAr() = shot("01-home-idle-ar-light", true, false) { HomeIdle() }
     @Test fun homeIdleArDark() = shot("02-home-idle-ar-dark", true, true) { HomeIdle() }
     @Test fun homeReadyAr() = shot("03-home-ready-ar-light", true, false) { Home() }

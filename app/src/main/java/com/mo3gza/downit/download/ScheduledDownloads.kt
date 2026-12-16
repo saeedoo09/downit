@@ -29,6 +29,9 @@ data class ScheduledDownload(
     val triggerAt: Long? = null,
     val whenWifi: Boolean = false,
     val created: Long = System.currentTimeMillis(),
+    /** Set for a plain file link: it starts as a direct download, not through yt-dlp. */
+    val direct: Task.TypeInfo.DirectFile? = null,
+    val autoRetry: Boolean = true,
 )
 
 sealed interface ScheduleChoice {
@@ -95,6 +98,8 @@ object ScheduledDownloads {
         title: String,
         preferences: DownloadUtil.DownloadPreferences,
         choice: ScheduleChoice,
+        direct: Task.TypeInfo.DirectFile? = null,
+        autoRetry: Boolean = true,
     ) {
         load()
         val item =
@@ -104,6 +109,8 @@ object ScheduledDownloads {
                 preferences = preferences,
                 triggerAt = triggerFor(choice),
                 whenWifi = choice == ScheduleChoice.OnWifi,
+                direct = direct,
+                autoRetry = autoRetry,
             )
         items.add(0, item)
         save()
@@ -125,9 +132,12 @@ object ScheduledDownloads {
         items.remove(item)
         save()
         cancelAlarm(context, item)
-        GlobalContext.get()
-            .get<DownloaderV2>()
-            .enqueue(Task(url = item.url, preferences = item.preferences))
+        val downloader = GlobalContext.get().get<DownloaderV2>()
+        val task =
+            item.direct?.let { Task(url = item.url, type = it, preferences = item.preferences) }
+                ?: Task(url = item.url, preferences = item.preferences)
+        downloader.enqueue(task)
+        if (!item.autoRetry) downloader.setAutoRetry(task, false)
     }
 
     /** Start everything whose time has come. */

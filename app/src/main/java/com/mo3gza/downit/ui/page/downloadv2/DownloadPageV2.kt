@@ -283,6 +283,47 @@ fun DownloadPageV2(
             runningProgress = running?.progress,
             runningText = running?.statusLine(androidx.compose.ui.platform.LocalContext.current) ?: "",
         )
+        (state as? HomeUiState.File)?.let { file ->
+            val context = androidx.compose.ui.platform.LocalContext.current
+            FileDownloadDialog(
+                state = file,
+                name = customName ?: suggestedName,
+                onNameChange = actions.onNameChange,
+                onEditUrl = homeViewModel::onUrlChange,
+                onClose = homeViewModel::clear,
+                onDownload = { choice ->
+                    view.slightHapticFeedback()
+                    val name = customName ?: suggestedName
+                    guard.run(guardScope, check = { HomeDownload.check(file, 0, name, downloader) }) {
+                        HomeDownload.enqueue(
+                            downloader,
+                            file,
+                            0,
+                            subtitles,
+                            name = name,
+                            clip = null,
+                            autoRetry = choice.autoRetry,
+                            folder = choice.folder,
+                        )
+                        context.makeToast(R.string.download_started)
+                        homeViewModel.clear()
+                    }
+                },
+                onSchedule = { whenTo, choice ->
+                    view.slightHapticFeedback()
+                    HomeDownload.scheduleFile(
+                        context.applicationContext,
+                        file,
+                        customName ?: suggestedName,
+                        whenTo,
+                        choice.autoRetry,
+                        choice.folder,
+                    )
+                    context.makeToast(R.string.schedule_added)
+                    homeViewModel.clear()
+                },
+            )
+        }
         DownloadGuardDialogs(guard)
     }
 

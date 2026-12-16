@@ -158,6 +158,8 @@ object HomeDownload {
         subtitles: SubtitleMode,
         name: String?,
         clip: ClipRange?,
+        autoRetry: Boolean = true,
+        folder: String = "",
     ) {
         when (state) {
             is HomeUiState.Ready -> {
@@ -172,7 +174,7 @@ object HomeDownload {
                 val task =
                     Task(
                         url = state.url,
-                        type = Task.TypeInfo.DirectFile(fileName = fileName, size = p.size, mime = p.mime),
+                        type = Task.TypeInfo.DirectFile(fileName = fileName, size = p.size, mime = p.mime, folder = folder),
                         preferences = homeDownloadPreferences(selectedHeight),
                     )
                 downloader.enqueue(
@@ -186,12 +188,35 @@ object HomeDownload {
                                 finalUrl = p.finalUrl,
                                 totalBytes = p.size.coerceAtLeast(0),
                                 resumable = p.resumable,
+                                autoRetry = autoRetry,
                             ),
                     ),
                 )
             }
             else -> Unit
         }
+    }
+
+    /** Puts a plain file link on the schedule with what was picked in the download card. */
+    fun scheduleFile(
+        context: android.content.Context,
+        state: HomeUiState.File,
+        name: String,
+        choice: com.mo3gza.downit.download.ScheduleChoice,
+        autoRetry: Boolean,
+        folder: String,
+    ) {
+        val p = state.probe
+        val fileName = sanitizeFileName(name.ifBlank { suggestedName(state, 0) })
+        com.mo3gza.downit.download.ScheduledDownloads.schedule(
+            context = context,
+            url = state.url,
+            title = fileName,
+            preferences = homeDownloadPreferences(0),
+            choice = choice,
+            direct = Task.TypeInfo.DirectFile(fileName = fileName, size = p.size, mime = p.mime, folder = folder),
+            autoRetry = autoRetry,
+        )
     }
 }
 

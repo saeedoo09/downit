@@ -53,6 +53,8 @@ data class Task(
             val fileName: String,
             val size: Long = -1,
             val mime: String = "",
+            /** Folder picked for this file in the download card; empty = the usual per-type folder. */
+            val folder: String = "",
         ) : TypeInfo
     }
 
@@ -92,6 +94,8 @@ data class Task(
         val failureReason: String = "",
         /** When the next automatic retry runs (wall clock), 0 when none is planned. */
         val retryAt: Long = 0,
+        /** Off in the download card: a failure stops the task instead of retrying on its own. */
+        val autoRetry: Boolean = true,
     ) {
         val averageSpeed: Long
             get() = if (activeMillis > 1000) downloadedBytes * 1000 / activeMillis else 0

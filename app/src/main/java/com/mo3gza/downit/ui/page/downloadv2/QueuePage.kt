@@ -132,6 +132,20 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                         else stringResource(R.string.section_now),
                     modifier = Modifier.padding(bottom = 0.dp).weight(1f),
                 )
+                // One clear button for everything, instead of a hidden gesture.
+                val anyGoing = sorted.any { (_, st) -> st.downloadState.let { it is Running || it is FetchingInfo || it is Task.DownloadState.Idle || it is Task.DownloadState.ReadyWithInfo } }
+                val anyPaused = sorted.any { (_, st) -> st.downloadState is Paused }
+                if (!selecting && (anyGoing || anyPaused))
+                    com.mo3gza.downit.ui.component.DownitPillButton(
+                        text = stringResource(if (anyGoing) R.string.pause_all else R.string.resume_all),
+                        icon = if (anyGoing) com.mo3gza.downit.ui.icon.DownitIcons.Pause else com.mo3gza.downit.ui.icon.DownitIcons.PlayArrow,
+                        height = 36.dp,
+                        modifier = Modifier.padding(end = 6.dp),
+                        onClick = {
+                            view.slightHapticFeedback()
+                            if (anyGoing) downloader.pauseAll() else downloader.resumeAll()
+                        },
+                    )
                 if (sorted.size > 1 || selecting)
                     com.mo3gza.downit.ui.component.KeptSmallIconButton(
                         icon = if (selecting) com.mo3gza.downit.ui.icon.DownitIcons.Close
@@ -426,4 +440,20 @@ private fun BulkBar(
             },
             onDismissRequest = { confirmDelete = false },
         )
+}
+
+/** "2 downloading · 1 paused · 2 waiting" under the page title; null when the queue is empty. */
+@Composable
+fun downloadsSummary(downloader: DownloaderV2 = koinInject()): String? {
+    val states = downloader.getTaskStateMap().values.map { it.downloadState }
+    val active = states.count { it is Running || it is FetchingInfo }
+    val paused = states.count { it is Paused }
+    val waiting = states.count { it is Task.DownloadState.Idle || it is Task.DownloadState.ReadyWithInfo }
+    val parts =
+        listOfNotNull(
+            if (active > 0) stringResource(R.string.downloads_summary_active, active.toString()) else null,
+            if (paused > 0) stringResource(R.string.downloads_summary_paused, paused.toString()) else null,
+            if (waiting > 0) stringResource(R.string.downloads_summary_queued, waiting.toString()) else null,
+        )
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }

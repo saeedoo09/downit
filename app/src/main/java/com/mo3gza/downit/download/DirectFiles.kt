@@ -18,6 +18,12 @@ object DirectFiles {
     fun targetDir(task: Task, kind: FileKind): File {
         val prefs = task.preferences
         if (prefs.privateDirectory) return File(App.privateDownloadDir)
+        (task.type as? Task.TypeInfo.DirectFile)?.folder?.takeIf { it.isNotBlank() }?.let { return File(it) }
+        return defaultDir(kind)
+    }
+
+    /** Where a file of this kind goes when nothing else was picked. */
+    fun defaultDir(kind: FileKind): File {
         if (!TYPE_FOLDERS.getBoolean()) return File(App.videoDownloadDir)
         // Audio shares the folder yt-dlp audio already goes to, so music isn't split in two.
         return if (kind == FileKind.Audio) File(App.audioDownloadDir) else File(App.videoDownloadDir, kind.folder)

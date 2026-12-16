@@ -14,6 +14,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import com.mo3gza.downit.ui.page.downloadv2.downloadsGrid
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -405,6 +407,17 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
             com.mo3gza.downit.ui.page.downloadv2.nowHasItems(
                 historyPaths = fullVideoList.map { it.videoPath }.toSet()
             )
+        // The quiet grid behind the top of the page; it scrolls away with the title.
+        Box(
+            Modifier.fillMaxWidth()
+                .height(380.dp)
+                .graphicsLayer {
+                    translationY =
+                        if (lazyListState.firstVisibleItemIndex == 0) -lazyListState.firstVisibleItemScrollOffset.toFloat()
+                        else -size.height
+                }
+                .downloadsGrid()
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,
@@ -415,43 +428,55 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
         ) {
             val historyPaths = fullVideoList.map { it.videoPath }.toSet()
             item(key = "header") {
-                DownitTitleBar(
-                    title = stringResource(R.string.downloads_history),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
-                ) {
-                    var expanded by remember { mutableStateOf(false) }
-                    Box {
-                        DownitCircleButton(
-                            icon = DownitIcons.MoreVert,
-                            contentDescription = stringResource(id = R.string.show_more_actions),
-                            onClick = { expanded = true },
-                        )
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false },
-                            shape = com.mo3gza.downit.ui.theme.DownitShapes.row,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        ) {
-                            if (visibleItemCount.intValue > 0) {
+                // Kept title over a quiet grid; while something downloads, the speed and the dropping arrow sit under it.
+                val summary = com.mo3gza.downit.ui.page.downloadv2.downloadsSummary()
+                Column(Modifier.fillMaxWidth()) {
+                    DownitTitleBar(
+                        title = stringResource(R.string.downloads_history),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (summary != null) 2.dp else 14.dp),
+                    ) {
+                        var expanded by remember { mutableStateOf(false) }
+                        Box {
+                            DownitCircleButton(
+                                icon = DownitIcons.MoreVert,
+                                contentDescription = stringResource(id = R.string.show_more_actions),
+                                onClick = { expanded = true },
+                            )
+                            DropdownMenu(
+                                expanded = expanded,
+                                onDismissRequest = { expanded = false },
+                                shape = com.mo3gza.downit.ui.theme.DownitShapes.row,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            ) {
+                                if (visibleItemCount.intValue > 0) {
+                                    DropdownMenuItem(
+                                        leadingIcon = { Icon(DownitIcons.DriveFileMove, null, tint = MaterialTheme.colorScheme.primary) },
+                                        text = { Text(stringResource(id = R.string.export_backup), style = MaterialTheme.typography.bodyLarge) },
+                                        onClick = {
+                                            showExportDialog = true
+                                            expanded = false
+                                        },
+                                    )
+                                }
                                 DropdownMenuItem(
-                                    leadingIcon = { Icon(DownitIcons.DriveFileMove, null, tint = MaterialTheme.colorScheme.primary) },
-                                    text = { Text(stringResource(id = R.string.export_backup), style = MaterialTheme.typography.bodyLarge) },
+                                    leadingIcon = { Icon(DownitIcons.Restore, null, tint = MaterialTheme.colorScheme.primary) },
+                                    text = { Text(stringResource(id = R.string.import_backup), style = MaterialTheme.typography.bodyLarge) },
                                     onClick = {
-                                        showExportDialog = true
+                                        showImportDialog = true
                                         expanded = false
                                     },
                                 )
                             }
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(DownitIcons.Restore, null, tint = MaterialTheme.colorScheme.primary) },
-                                text = { Text(stringResource(id = R.string.import_backup), style = MaterialTheme.typography.bodyLarge) },
-                                onClick = {
-                                    showImportDialog = true
-                                    expanded = false
-                                },
-                            )
                         }
                     }
+                    if (summary != null)
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                        )
+                    com.mo3gza.downit.ui.page.downloadv2.DownloadsHero(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp))
                 }
             }
             if (fullVideoList.isNotEmpty()) {

@@ -229,10 +229,8 @@ fun DownitHomeContent(
                                 clip = clip,
                             )
                         }
-                        is HomeUiState.File -> {
-                            FileCard(state = state)
-                            NameField(name = name, onChange = actions.onNameChange)
-                        }
+                        // A plain file opens the download card in the middle of the screen instead.
+                        is HomeUiState.File -> Unit
                         is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry)
                         else -> VideoSkeleton()
                     }
@@ -242,10 +240,10 @@ fun DownitHomeContent(
                 Spacer(Modifier.height(14.dp))
                 ProgressCard(progress = runningProgress, text = runningText)
             }
-            Spacer(Modifier.height(reserved + if (state is HomeUiState.Ready || state is HomeUiState.File) 96.dp else 16.dp))
+            Spacer(Modifier.height(reserved + if (state is HomeUiState.Ready) 96.dp else 16.dp))
         }
         AnimatedVisibility(
-            visible = state is HomeUiState.Ready || state is HomeUiState.File,
+            visible = state is HomeUiState.Ready,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
@@ -823,42 +821,6 @@ internal fun NameField(name: String, onChange: (String) -> Unit) {
             leadingIcon = DownitIcons.Edit,
             imeAction = androidx.compose.ui.text.input.ImeAction.Done,
         )
-    }
-}
-
-/** A plain file link: its type, name, size and whether a pause can be resumed. */
-@Composable
-internal fun FileCard(state: HomeUiState.File) {
-    val p = state.probe
-    com.mo3gza.downit.ui.component.KeptCard(modifier = Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            com.mo3gza.downit.ui.component.DownitIconTile(icon = p.kind.icon, size = 52.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = p.fileName,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text =
-                        listOf(
-                                stringResource(p.kind.labelRes),
-                                if (p.size > 0) p.size.toCompactSize()
-                                else stringResource(R.string.size_unknown),
-                            )
-                            .joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(if (p.resumable) R.string.file_resumable else R.string.file_not_resumable),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (p.resumable) DownitColors.Success else MaterialTheme.colorScheme.error,
-                )
-            }
-        }
     }
 }
 

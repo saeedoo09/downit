@@ -12,8 +12,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
+import com.mo3gza.downit.ui.page.downloadv2.FileCardChoice
+import com.mo3gza.downit.ui.page.downloadv2.FileDownloadCard
+import com.mo3gza.downit.ui.page.downloadv2.useBlurBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -63,7 +68,6 @@ import com.mo3gza.downit.ui.component.pageStartAlign
 import com.mo3gza.downit.ui.icon.DownitIcons
 import com.mo3gza.downit.ui.page.downloadv2.ErrorCard
 import com.mo3gza.downit.ui.page.downloadv2.DownloadGuardDialogs
-import com.mo3gza.downit.ui.page.downloadv2.FileCard
 import com.mo3gza.downit.ui.page.downloadv2.HomeDownload
 import com.mo3gza.downit.ui.page.downloadv2.NameField
 import com.mo3gza.downit.ui.page.downloadv2.rememberDownloadGuard
@@ -124,6 +128,8 @@ class QuickDownloadActivity : ComponentActivity() {
         if (savedInstanceState == null && !take(intent)) return
         App.startService()
         enableEdgeToEdge()
+        // No dark veil over the app the link came from: a light blur behind the card.
+        window.useBlurBehind(this, (18 * resources.displayMetrics.density).toInt())
 
         setContent {
             SettingsProvider(calculateWindowSizeClass(this).widthSizeClass) {
@@ -229,41 +235,71 @@ class QuickDownloadActivity : ComponentActivity() {
                 },
             )
 
-        // Dimmed backdrop over the source app; a tap outside closes the window.
+        fun startFile(file: HomeUiState.File, choice: FileCardChoice, whenTo: ScheduleChoice?) {
+            val name = customName ?: suggestedName
+            if (whenTo != null) {
+                HomeDownload.scheduleFile(applicationContext, file, name, whenTo, choice.autoRetry, choice.folder)
+                Toast.makeText(this, R.string.schedule_added, Toast.LENGTH_SHORT).show()
+                close()
+                return
+            }
+            guard.run(scope, check = { HomeDownload.check(file, 0, name, downloader) }) {
+                HomeDownload.enqueue(
+                    downloader,
+                    file,
+                    0,
+                    subtitles,
+                    name = name,
+                    clip = null,
+                    autoRetry = choice.autoRetry,
+                    folder = choice.folder,
+                )
+                Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show()
+                close()
+            }
+        }
+
+        // The card sits in the middle of the screen; the app behind is lightly blurred
+        // (see onCreate). A tap outside closes the window.
         Box(
             modifier =
                 Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = if (visible.targetState) 0.38f else 0f))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() },
-            contentAlignment = Alignment.BottomCenter,
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() }
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 14.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center,
         ) {
             AnimatedVisibility(
                 visibleState = visible,
-                enter = slideInVertically { it / 2 } + fadeIn(),
-                exit = slideOutVertically { it / 2 } + fadeOut(),
+                enter = scaleIn(initialScale = 0.94f) + fadeIn(),
+                exit = scaleOut(targetScale = 0.96f) + fadeOut(),
             ) {
+                val file = state as? HomeUiState.File
+                if (file != null) {
+                    FileDownloadCard(
+                        state = file,
+                        name = customName ?: suggestedName,
+                        onNameChange = actions.onNameChange,
+                        onEditUrl = homeViewModel::onUrlChange,
+                        onClose = { close() },
+                        onDownload = { startFile(file, it, null) },
+                        onSchedule = { whenTo, choice -> startFile(file, choice, whenTo) },
+                    )
+                    return@AnimatedVisibility
+                }
                 Column(
                     modifier =
-                        Modifier.statusBarsPadding()
-                            .padding(top = 48.dp)
+                        Modifier.widthIn(max = 460.dp)
                             .fillMaxWidth()
-                            .background(
-                                MaterialTheme.colorScheme.background,
-                                RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                            )
+                            .background(MaterialTheme.colorScheme.background, RoundedCornerShape(28.dp))
+                            .border(1.dp, hairline, RoundedCornerShape(28.dp))
                             // Swallow taps so they don't reach the backdrop.
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                            .navigationBarsPadding()
-                            .padding(horizontal = 16.dp)
-                            .padding(top = 10.dp, bottom = 12.dp),
+                            .padding(horizontal = 14.dp)
+                            .padding(top = 16.dp, bottom = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(
-                        Modifier.align(Alignment.CenterHorizontally)
-                            .padding(bottom = 2.dp)
-                            .background(hairline, RoundedCornerShape(50))
-                            .padding(horizontal = 18.dp, vertical = 2.5.dp)
-                    )
                     Header(url = destination ?: url, onClose = { close() })
                     Column(
                         modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -282,20 +318,16 @@ class QuickDownloadActivity : ComponentActivity() {
                                     clip = clip,
                                 )
                             }
-                            is HomeUiState.File -> {
-                                FileCard(state = s)
-                                NameField(name = customName ?: suggestedName, onChange = actions.onNameChange)
-                            }
                             is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry)
                             else -> VideoSkeleton()
                         }
                     }
-                    if (state is HomeUiState.Ready || state is HomeUiState.File)
+                    if (state is HomeUiState.Ready)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            if (state is HomeUiState.Ready) DownitCircleButton(
+                            DownitCircleButton(
                                 icon = DownitIcons.Schedule,
                                 contentDescription = stringResource(R.string.schedule),
                                 tint = MaterialTheme.colorScheme.primary,
