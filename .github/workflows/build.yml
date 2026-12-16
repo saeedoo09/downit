@@ -76,8 +76,23 @@ jobs:
           PY
           done
 
+      - name: Publish the APK as the official release (main only)
+        if: github.event_name == 'push' && github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls app/build/outputs/apk/generic/release/*arm64-v8a*.apk | head -1)
+          cp "$apk" Downit-arm64.apk
+          ver=$(grep -m1 'versionName = ' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          tag="v$ver"
+          note="Downit $ver"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --latest --target "$GITHUB_SHA" \
+            --title "Downit $ver" --notes "$note"
+          gh release edit "$tag" --latest --prerelease=false --title "Downit $ver" --notes "$note"
+          gh release upload "$tag" Downit-arm64.apk --clobber
+
       - name: Publish the APK as a pre-release (direct download)
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref_name != 'main'
         env:
           GH_TOKEN: ${{ github.token }}
           STABLE: ${{ steps.signing.outputs.stable }}
