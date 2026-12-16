@@ -56,7 +56,7 @@ import org.koin.compose.koinInject
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun NowSection(downloader: DownloaderV2 = koinInject()) {
+fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 = koinInject()) {
     val view = LocalView.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -66,7 +66,10 @@ fun NowSection(downloader: DownloaderV2 = koinInject()) {
     val sorted =
         taskMap
             .toList()
-            .filter { (_, state) -> state.downloadState !is Completed }
+            .filter { (_, state) ->
+                val ds = state.downloadState
+                ds !is Completed || ds.filePath == null || ds.filePath !in historyPaths
+            }
             .sortedBy { (_, state) -> state.downloadState }
 
     var selectedTask by remember { mutableStateOf<Task?>(null) }
@@ -265,4 +268,16 @@ private fun ScheduledRow(
             }
         }
     }
+}
+
+/** True when there is anything to show in "Now": running, scheduled or finished-but-unlisted tasks. */
+@Composable
+fun nowHasItems(historyPaths: Set<String>, downloader: DownloaderV2 = koinInject()): Boolean {
+    val tasks = downloader.getTaskStateMap()
+    val scheduled = com.mo3gza.downit.download.ScheduledDownloads.items
+    return scheduled.isNotEmpty() ||
+        tasks.any { (_, st) ->
+            val ds = st.downloadState
+            ds !is Completed || ds.filePath == null || ds.filePath !in historyPaths
+        }
 }

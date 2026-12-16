@@ -419,40 +419,6 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
         },
         snackbarHost = { SnackbarHost(hostState = hostState) },
     ) { innerPadding ->
-        if (fullVideoList.isEmpty())
-            Box(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier.align(Alignment.Center).widthIn(max = 360.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier =
-                            Modifier.padding(vertical = 20.dp)
-                                .width(72.dp)
-                                .height(72.dp)
-                                .clip(
-                                    RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
-                                )
-                                .background(
-                                    DownitColors.gradientDiagonal
-                                ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = DownitIcons.FolderDown,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.width(34.dp).height(34.dp),
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.no_downloaded_media),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
         val cellCount =
             when (LocalWindowWidthState.current) {
                 WindowWidthSizeClass.Expanded -> 2
@@ -469,8 +435,52 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                     innerPadding.calculateBottomPadding() +
                         (if (isSelectEnabled) 0.dp else com.mo3gza.downit.ui.theme.FloatingNavReservedHeight),
             )
+        val nowHasItems =
+            com.mo3gza.downit.ui.page.downloadv2.nowHasItems(
+                historyPaths = fullVideoList.map { it.videoPath }.toSet()
+            )
         LazyColumn(modifier = Modifier, state = lazyListState, contentPadding = listPadding) {
-            item(key = "now") { com.mo3gza.downit.ui.page.downloadv2.NowSection() }
+            val historyPaths = fullVideoList.map { it.videoPath }.toSet()
+            item(key = "now") {
+                com.mo3gza.downit.ui.page.downloadv2.NowSection(historyPaths = historyPaths)
+            }
+            if (fullVideoList.isEmpty() && !nowHasItems) {
+                item(key = "empty") {
+                    Box(modifier = Modifier.fillParentMaxHeight(0.7f).fillMaxWidth()) {
+                Column(
+                        modifier = Modifier.align(Alignment.Center).widthIn(max = 360.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier.padding(vertical = 20.dp)
+                                    .width(72.dp)
+                                    .height(72.dp)
+                                    .clip(
+                                        RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
+                                    )
+                                    .background(
+                                        DownitColors.gradientDiagonal
+                                    ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = DownitIcons.FolderDown,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.width(34.dp).height(34.dp),
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.no_downloaded_media),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+    
+                    }
+                }
+            }
             if (fullVideoList.isNotEmpty()) {
                 item {
                     Column {
