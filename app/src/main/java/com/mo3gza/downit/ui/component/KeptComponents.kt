@@ -524,6 +524,7 @@ fun KeptInfoRow(label: String, value: String, modifier: Modifier = Modifier, sho
                 value,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = pageEndAlign(),
                 modifier = Modifier.weight(1f),
             )
         }

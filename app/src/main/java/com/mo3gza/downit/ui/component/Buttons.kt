@@ -146,12 +146,24 @@ fun ConfirmButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    TextButton(onClick = onClick, enabled = enabled) { Text(text) }
+    DownitPillButton(
+        text = text,
+        modifier = if (LocalDialogButtonFill.current) Modifier.fillMaxWidth() else Modifier,
+        filled = true,
+        enabled = enabled,
+        height = 48.dp,
+        onClick = onClick,
+    )
 }
 
 @Composable
 fun DismissButton(text: String = stringResource(R.string.dismiss), onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(text) }
+    DownitPillButton(
+        text = text,
+        modifier = if (LocalDialogButtonFill.current) Modifier.fillMaxWidth() else Modifier,
+        height = 48.dp,
+        onClick = onClick,
+    )
 }
 
 @Composable

@@ -1,5 +1,7 @@
 package com.mo3gza.downit.ui.component
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +51,16 @@ fun DownitModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         properties = properties,
+        dragHandle = {
+            androidx.compose.foundation.layout.Box(
+                Modifier.padding(top = 10.dp, bottom = 14.dp)
+                    .size(width = 36.dp, height = 5.dp)
+                    .background(
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
+                        androidx.compose.foundation.shape.CircleShape,
+                    )
+            )
+        },
     ) {
         // Kept "Expand": content grows from 0.12 scale (reduced to a gentle 0.94) with a fade.
         val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }

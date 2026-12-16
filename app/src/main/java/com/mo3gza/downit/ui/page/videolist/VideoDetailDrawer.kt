@@ -2,6 +2,10 @@
 
 package com.mo3gza.downit.ui.page.videolist
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.mo3gza.downit.ui.icon.DownitIcons
 
 import android.content.Intent
@@ -144,75 +148,73 @@ fun VideoDetailDrawerImpl(
         sheetState = sheetState,
         contentPadding = PaddingValues(horizontal = 20.dp),
         sheetContent = {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                SelectionContainer {
-                    Text(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                }
-                if (author != "playlist" && author != "null")
-                    SelectionContainer {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (author != "playlist" && author != "null" && author.isNotBlank())
                         Text(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                             text = author,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    SelectionContainer {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+                        )
                     }
-            }
-            Row(modifier = Modifier.padding(vertical = 6.dp).fillMaxWidth()) {
-                LongTapTextButton(
+                }
+                // Link: tap copies it, long-press opens it.
+                com.mo3gza.downit.ui.component.KeptCard(
+                    padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                     onClick = {
                         clipboardManager.setText(AnnotatedString(url))
                         ToastUtil.makeToast(context.getString(R.string.link_copied))
                     },
-                    onClickLabel = stringResource(id = R.string.copy_link),
                     onLongClick = onOpenLink,
-                    onLongClickLabel = stringResource(R.string.open_url),
                 ) {
-                    Icon(DownitIcons.Link, stringResource(R.string.video_url))
-                    Text(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        text = url,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        com.mo3gza.downit.ui.component.DownitIconTile(DownitIcons.Link, size = 36.dp)
+                        Text(
+                            text = url,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(DownitIcons.ContentCopy, stringResource(R.string.copy_link), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    }
                 }
-            }
-
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(top = 24.dp)
-                        .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                OutlinedButtonWithIcon(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    onClick = onDelete,
-                    icon = DownitIcons.Delete,
-                    text = stringResource(R.string.remove),
-                )
-                if (isFileAvailable) {
-                    FilledTonalButtonWithIcon(
-                        onClick = onShareFile,
-                        icon = DownitIcons.Share,
-                        text = stringResource(R.string.share),
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    com.mo3gza.downit.ui.component.DownitPillButton(
+                        text = stringResource(R.string.remove),
+                        icon = DownitIcons.Delete,
+                        danger = true,
+                        modifier = Modifier.weight(1f),
+                        onClick = onDelete,
                     )
-                } else {
-                    FilledTonalButtonWithIcon(
-                        onClick = onReDownload,
-                        icon = DownitIcons.FileDownload,
-                        text = stringResource(R.string.redownload),
-                        colors =
-                            ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            ),
-                    )
+                    if (isFileAvailable)
+                        com.mo3gza.downit.ui.component.DownitPillButton(
+                            text = stringResource(R.string.share),
+                            icon = DownitIcons.Share,
+                            filled = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = onShareFile,
+                        )
+                    else
+                        com.mo3gza.downit.ui.component.DownitPillButton(
+                            text = stringResource(R.string.redownload),
+                            icon = DownitIcons.FileDownload,
+                            filled = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = onReDownload,
+                        )
                 }
             }
         },

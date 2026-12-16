@@ -25,36 +25,22 @@ fun RemoveItemDialog(
     onRemoveConfirm: (Boolean) -> Unit = {},
     onDismissRequest: () -> Unit = {},
 ) {
-    DownitDialog(
+    com.mo3gza.downit.ui.component.KeptDialog(
+        title = stringResource(R.string.delete_info),
+        text = stringResource(R.string.delete_info_msg).format(info.videoTitle),
+        icon = DownitIcons.Delete,
+        danger = true,
+        confirmText = stringResource(R.string.remove),
         onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(R.string.delete_info)) },
-        icon = { Icon(DownitIcons.Delete, null) },
-        text = {
-            Column {
-                Text(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    text = stringResource(R.string.delete_info_msg).format(info.videoTitle),
-                )
-                CheckBoxItem(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    text = stringResource(R.string.delete_file),
-                    checked = deleteFile,
-                    onValueChange = onDeleteFileToggled,
-                )
-            }
+        onConfirm = {
+            onDismissRequest()
+            onRemoveConfirm(deleteFile)
         },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onDismissRequest()
-                    onRemoveConfirm(deleteFile)
-                }
-            ) {
-                Text(text = stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) { Text(text = stringResource(R.string.dismiss)) }
-        },
-    )
+    ) {
+        com.mo3gza.downit.ui.component.DownitSwitchRow(
+            title = stringResource(R.string.delete_file),
+            checked = deleteFile,
+            onCheckedChange = onDeleteFileToggled,
+        )
+    }
 }

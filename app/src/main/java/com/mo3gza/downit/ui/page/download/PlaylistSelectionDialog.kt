@@ -51,7 +51,7 @@ fun PlaylistSelectionDialog(
             onDismissRequest()
         }
     }
-    AlertDialog(
+    com.mo3gza.downit.ui.component.DownitAlertDialog(
         onDismissRequest = { onDismissRequest() },
         icon = { Icon(DownitIcons.PlaylistAdd, null) },
         title = { Text(stringResource(R.string.download_range_selection)) },

@@ -401,7 +401,7 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
         )
     }
     if (showCustomCommandDirectoryDialog) {
-        AlertDialog(
+        com.mo3gza.downit.ui.component.DownitAlertDialog(
             onDismissRequest = { showCustomCommandDirectoryDialog = false },
             icon = { Icon(imageVector = DownitIcons.Folder, contentDescription = null) },
             title = {

@@ -370,7 +370,7 @@ fun CookieGeneratorDialog(
     val url = profile.url
 
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { CookieManager.getInstance().flush() } }
-    AlertDialog(
+    com.mo3gza.downit.ui.component.DownitAlertDialog(
         onDismissRequest = onDismissRequest,
         icon = { Icon(DownitIcons.Cookie, null) },
         title = { Text(stringResource(R.string.cookies)) },
@@ -410,7 +410,7 @@ fun CookieGeneratorDialog(
 @Composable
 fun DeleteCookieDialog(cookiesViewModel: CookiesViewModel, onDismissRequest: () -> Unit = {}) {
     val state by cookiesViewModel.stateFlow.collectAsState()
-    AlertDialog(
+    com.mo3gza.downit.ui.component.DownitAlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(stringResource(R.string.remove)) },
         text = {
@@ -433,7 +433,7 @@ fun DeleteCookieDialog(cookiesViewModel: CookiesViewModel, onDismissRequest: () 
 
 @Composable
 fun ClearCookiesDialog(onDismissRequest: () -> Unit = {}, onConfirm: () -> Unit) {
-    AlertDialog(
+    com.mo3gza.downit.ui.component.DownitAlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(stringResource(R.string.clear_all_cookies)) },
         text = {

@@ -39,7 +39,7 @@ fun WelcomeDialog(onClick: () -> Unit) {
         showWelcomeDialog = 0
     }
     if (showWelcomeDialog > 0)
-        AlertDialog(
+        com.mo3gza.downit.ui.component.DownitAlertDialog(
             onDismissRequest = onDismissRequest,
             dismissButton = {
                 TextButton(onClick = onDismissRequest) { Text(stringResource(R.string.close)) }

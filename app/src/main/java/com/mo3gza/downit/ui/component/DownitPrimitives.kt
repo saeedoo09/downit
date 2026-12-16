@@ -247,6 +247,8 @@ fun DownitTitleBar(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            // Follow the page direction, not the word: "Downit" sits on the right in Arabic.
+            textAlign = pageStartAlign(),
             modifier = Modifier.weight(1f),
         )
         actions()
@@ -494,3 +496,17 @@ fun DownitChoiceRow(
         }
     }
 }
+
+/** Absolute alignment to the page's start edge, whatever script the text is in. */
+@Composable
+fun pageStartAlign(): androidx.compose.ui.text.style.TextAlign =
+    if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl)
+        androidx.compose.ui.text.style.TextAlign.Right
+    else androidx.compose.ui.text.style.TextAlign.Left
+
+/** Absolute alignment to the page's end edge, whatever script the text is in. */
+@Composable
+fun pageEndAlign(): androidx.compose.ui.text.style.TextAlign =
+    if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl)
+        androidx.compose.ui.text.style.TextAlign.Left
+    else androidx.compose.ui.text.style.TextAlign.Right

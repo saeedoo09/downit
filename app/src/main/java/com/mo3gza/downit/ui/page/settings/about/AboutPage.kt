@@ -377,7 +377,7 @@ fun AutoUpdateUnavailableDialog(onDismissRequest: () -> Unit = {}) {
             )
         }
     }
-    AlertDialog(
+    com.mo3gza.downit.ui.component.DownitAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { ConfirmButton(stringResource(id = R.string.got_it)) { onDismissRequest() } },
         icon = { Icon(DownitIcons.UpdateDisabled, null) },

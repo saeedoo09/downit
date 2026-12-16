@@ -18,7 +18,7 @@ fun NotificationPermissionDialog(
     onDismissRequest: () -> Unit = {},
     onPermissionGranted: () -> Unit = {},
 ) {
-    AlertDialog(
+    com.mo3gza.downit.ui.component.DownitAlertDialog(
         onDismissRequest = onDismissRequest,
         icon = {
             Icon(imageVector = DownitIcons.NotificationsActive, contentDescription = null)

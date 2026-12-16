@@ -329,11 +329,13 @@ private fun VideoCard(state: HomeUiState.Ready) {
                 )
             }
         }
-        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
             Text(
                 text = info.title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = com.mo3gza.downit.ui.component.pageStartAlign(),
+                modifier = Modifier.fillMaxWidth(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -345,7 +347,8 @@ private fun VideoCard(state: HomeUiState.Ready) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
+                    textAlign = com.mo3gza.downit.ui.component.pageStartAlign(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                 )
             }
         }

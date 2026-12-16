@@ -7,7 +7,7 @@
     <string name="paste_msg">الصق عنوان URL</string>
     <string name="paste_fail_msg">تعذر مطابقة الرابط الموجود في الحافظة</string>
     <string name="delete_info">إزالة؟</string>
-    <string name="delete_info_msg">هل تريد إزالة \"%1$s\" من سجل التنزيلات بشكل دائم؟</string>
+    <string name="delete_info_msg">تشيل \"%1$s\" من سجل التنزيلات؟</string>
     <string name="confirm">نعم</string>
     <string name="dismiss">إلغاء</string>
     <string name="downloads_history">التحميلات</string>

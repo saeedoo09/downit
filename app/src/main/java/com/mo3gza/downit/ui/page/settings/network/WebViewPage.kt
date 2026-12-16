@@ -1,5 +1,10 @@
 package com.mo3gza.downit.ui.page.settings.network
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.background
 import com.mo3gza.downit.ui.icon.DownitIcons
 
 import android.annotation.SuppressLint
@@ -90,22 +95,43 @@ fun WebViewPage(cookiesViewModel: CookiesViewModel, onDismissRequest: () -> Unit
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(webViewState.pageTitle.toString(), maxLines = 1) },
-                navigationIcon = {
-                    IconButton(onClick = { onDismissRequest() }) {
-                        Icon(
-                            imageVector = DownitIcons.Close,
-                            stringResource(id = androidx.appcompat.R.string.abc_action_mode_done),
-                        )
-                    }
-                },
-                actions = {
-                    TextButton(onClick = onDismissRequest) {
-                        Text(text = stringResource(id = R.string.abc_action_mode_done))
-                    }
-                },
-            )
+            // Kept bar: round close button, page title + host, a "Done" pill.
+            androidx.compose.foundation.layout.Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background)
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            ) {
+                com.mo3gza.downit.ui.component.DownitCircleButton(
+                    icon = DownitIcons.Close,
+                    contentDescription = stringResource(id = androidx.appcompat.R.string.abc_action_mode_done),
+                    size = 44.dp,
+                    onClick = onDismissRequest,
+                )
+                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                    Text(
+                        text = webViewState.pageTitle.orEmpty(),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = android.net.Uri.parse(websiteUrl).host.orEmpty(),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                com.mo3gza.downit.ui.component.DownitPillButton(
+                    text = stringResource(id = R.string.abc_action_mode_done),
+                    filled = true,
+                    height = 40.dp,
+                    onClick = onDismissRequest,
+                )
+            }
         },
     ) { paddingValues ->
         val webViewClient = remember {
