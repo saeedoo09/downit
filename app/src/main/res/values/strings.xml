@@ -392,4 +392,6 @@
     <string name="site">Site</string>
     <string name="download_page">Download page</string>
     <string name="allow">Allow</string>
+    <string name="fail_network">Connection dropped, tap Retry</string>
+    <string name="fail_generic">Download failed</string>
 </resources>

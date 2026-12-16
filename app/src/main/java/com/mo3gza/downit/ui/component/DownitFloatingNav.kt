@@ -387,7 +387,7 @@ fun DownitFloatingNav(
                                     lineHeight = 18.sp,
                                     letterSpacing = 0.sp,
                                 ),
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,

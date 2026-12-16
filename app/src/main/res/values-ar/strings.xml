@@ -394,4 +394,6 @@
     <string name="site">الموقع</string>
     <string name="download_page">صفحة التنزيل</string>
     <string name="allow">سماح</string>
+    <string name="fail_network">النت فصل، دوس إعادة المحاولة</string>
+    <string name="fail_generic">التنزيل فشل</string>
 </resources>

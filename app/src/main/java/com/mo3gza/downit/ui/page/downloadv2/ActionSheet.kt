@@ -65,6 +65,7 @@ import com.mo3gza.downit.util.Format
 import com.mo3gza.downit.util.toBitrateText
 import com.mo3gza.downit.util.toDurationText
 import com.mo3gza.downit.util.toFileSizeText
+import com.mo3gza.downit.util.toSiteName
 import com.mo3gza.downit.util.toLocalizedString
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -225,22 +226,60 @@ fun SheetContent(
         }
 
         item {
-            LazyRow(
-                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                ActionButtons(
-                    task = task,
-                    downloadState = downloadState,
-                    viewState = viewState,
-                    onDismissRequest = onDismissRequest,
-                    onActionPost = onActionPost,
-                )
-            }
+            ActionGrid(
+                task = task,
+                downloadState = downloadState,
+                viewState = viewState,
+                onDismissRequest = onDismissRequest,
+                onActionPost = onActionPost,
+            )
         }
 
         item { ActionSheetInfo(task = task, viewState = viewState) }
+    }
+}
+
+/** The sheet's actions as an even 3-column grid, so nothing hides off-screen. */
+@Composable
+private fun ActionGrid(
+    task: Task,
+    downloadState: DownloadState,
+    viewState: ViewState,
+    onDismissRequest: () -> Unit,
+    onActionPost: (Task, UiAction) -> Unit,
+) {
+    val tiles = mutableListOf<@Composable (Modifier) -> Unit>()
+    fun post(action: UiAction, dismiss: Boolean) {
+        onActionPost(task, action)
+        if (dismiss) onDismissRequest()
+    }
+    when (downloadState) {
+        is Canceled, is Error -> tiles += { m -> ResumeButton(modifier = m) { post(UiAction.Resume, true) } }
+        is Completed -> {
+            tiles += { m -> PlayButton(modifier = m) { post(UiAction.OpenFile(downloadState.filePath), true) } }
+            tiles += { m -> ShareButton(modifier = m) { post(UiAction.ShareFile(downloadState.filePath), false) } }
+        }
+        else -> tiles += { m -> CancelButton(modifier = m) { post(UiAction.Cancel, true) } }
+    }
+    if (downloadState is Error)
+        tiles += { m -> ErrorReportButton(modifier = m) { post(UiAction.CopyErrorReport(downloadState.throwable), false) } }
+    if (downloadState is DownloadState.Restartable || downloadState is Completed)
+        tiles += { m -> DeleteButton(modifier = m) { post(UiAction.Delete, true) } }
+    tiles += { m -> CopyURLButton(modifier = m) { post(UiAction.CopyVideoURL, false) } }
+    tiles += { m -> OpenVideoURLButton(modifier = m) { post(UiAction.OpenVideoURL(viewState.url), false) } }
+    if (!viewState.thumbnailUrl.isNullOrEmpty())
+        tiles += { m -> OpenThumbnailURLButton(modifier = m) { post(UiAction.OpenThumbnailURL(viewState.thumbnailUrl), false) } }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        tiles.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { tile -> tile(Modifier.weight(1f)) }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
@@ -428,7 +467,7 @@ fun ActionSheetInfo(modifier: Modifier = Modifier, task: Task, viewState: ViewSt
                                     .joinToString(" · ")
                         )
                     }
-                    if (extractorKey.isNotEmpty()) add(stringResource(R.string.site) to extractorKey)
+                    if (extractorKey.isNotEmpty()) extractorKey.toSiteName().takeIf { it.isNotEmpty() }?.let { add(stringResource(R.string.site) to it) }
                     add(stringResource(R.string.download_page) to url)
                 }
                 rows.forEachIndexed { index, (label, value) ->

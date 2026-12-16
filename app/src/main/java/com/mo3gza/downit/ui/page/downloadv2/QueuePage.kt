@@ -1,5 +1,7 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.util.messageRes
+import com.mo3gza.downit.util.toSiteName
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -145,7 +147,7 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                                             state.viewState.uploader.takeIf {
                                                 it.isNotEmpty() && it != "null"
                                             },
-                                            state.viewState.extractorKey.takeIf {
+                                            state.viewState.extractorKey.toSiteName().takeIf {
                                                 it.isNotEmpty()
                                             },
                                         )
@@ -161,7 +163,18 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                                     },
                                 progress = (state.downloadState as? Running)?.progress,
                                 isAudio = task.preferences.extractAudio,
+                                error =
+                                    (state.downloadState as? Error)?.let { err ->
+                                        stringResource(
+                                            com.mo3gza.downit.util.FailureKind.classify(err.throwable)
+                                                .messageRes(fetching = err.action == Task.RestartableAction.FetchInfo)
+                                        )
+                                    },
                             ),
+                        onRetry = {
+                            view.slightHapticFeedback()
+                            downloader.restart(task)
+                        },
                         onClick = {
                             view.slightHapticFeedback()
                             selectedTask = task

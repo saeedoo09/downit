@@ -142,3 +142,23 @@ fun connectWithBlank(s1: String, s2: String): String {
     val blank = if (s1.isEmpty() || s2.isEmpty()) "" else " "
     return s1 + blank + s2
 }
+
+/** yt-dlp extractor keys as people write the site names ("Youtube" → "YouTube"). */
+fun String.toSiteName(): String {
+    val key = substringBefore(':').trim()
+    return when (key.lowercase()) {
+        "youtube", "youtubetab" -> "YouTube"
+        "tiktok" -> "TikTok"
+        "soundcloud" -> "SoundCloud"
+        "twitter", "x" -> "X"
+        "facebook" -> "Facebook"
+        "instagram" -> "Instagram"
+        "vimeo" -> "Vimeo"
+        "dailymotion" -> "Dailymotion"
+        "reddit" -> "Reddit"
+        "twitch", "twitchvod", "twitchclips" -> "Twitch"
+        "bilibili" -> "Bilibili"
+        "generic" -> ""
+        else -> key
+    }
+}

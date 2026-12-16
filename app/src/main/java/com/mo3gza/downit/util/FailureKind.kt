@@ -97,3 +97,15 @@ enum class FailureKind(val retryable: Boolean) {
         fun classify(t: Throwable): FailureKind = classify(t.message ?: t.toString())
     }
 }
+
+/** Short, user-facing reason for a failure kind. */
+fun FailureKind.messageRes(fetching: Boolean = false): Int =
+    when (this) {
+        FailureKind.Unsupported -> com.mo3gza.downit.R.string.fail_unsupported
+        FailureKind.Unavailable -> com.mo3gza.downit.R.string.fail_unavailable
+        FailureKind.Storage -> com.mo3gza.downit.R.string.fail_storage
+        FailureKind.Offline -> com.mo3gza.downit.R.string.fail_offline
+        FailureKind.Transient -> com.mo3gza.downit.R.string.fail_network
+        FailureKind.Other ->
+            if (fetching) com.mo3gza.downit.R.string.fetch_info_error_msg else com.mo3gza.downit.R.string.fail_generic
+    }

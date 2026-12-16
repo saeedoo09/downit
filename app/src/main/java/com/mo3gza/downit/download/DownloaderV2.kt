@@ -23,6 +23,7 @@ import com.mo3gza.downit.download.Task.RestartableAction.FetchInfo
 import com.mo3gza.downit.download.Task.TypeInfo
 import com.mo3gza.downit.util.DownloadUtil
 import com.mo3gza.downit.util.FailureKind
+import com.mo3gza.downit.util.messageRes
 import com.mo3gza.downit.util.FailureReporter
 import com.mo3gza.downit.util.FileUtil
 import com.mo3gza.downit.util.NotificationUtil
@@ -305,15 +306,6 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         }
         return result
     }
-
-    private fun FailureKind.messageRes(): Int =
-        when (this) {
-            FailureKind.Unsupported -> R.string.fail_unsupported
-            FailureKind.Unavailable -> R.string.fail_unavailable
-            FailureKind.Storage -> R.string.fail_storage
-            FailureKind.Offline -> R.string.fail_offline
-            else -> R.string.fetch_info_error_msg
-        }
 
     /** Picks failed downloads back up (a few times each) as soon as a connection returns. */
     private fun registerAutoResume() {

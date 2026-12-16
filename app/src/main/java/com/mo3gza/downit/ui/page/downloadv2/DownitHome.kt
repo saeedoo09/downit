@@ -98,6 +98,8 @@ data class HomeTaskRow(
     val badge: TaskBadge,
     val progress: Float? = null,
     val isAudio: Boolean = false,
+    /** Why it failed, shown in red under the name instead of the meta line. */
+    val error: String? = null,
 )
 
 
@@ -606,7 +608,7 @@ private fun ProgressCard(progress: Float, text: String) {
  * track while it runs.
  */
 @Composable
-internal fun TaskRow(task: HomeTaskRow, onClick: () -> Unit) {
+internal fun TaskRow(task: HomeTaskRow, onClick: () -> Unit, onRetry: (() -> Unit)? = null) {
     com.mo3gza.downit.ui.component.KeptCard(
         modifier = Modifier.fillMaxWidth(),
         padding = androidx.compose.foundation.layout.PaddingValues(14.dp),
@@ -626,18 +628,26 @@ internal fun TaskRow(task: HomeTaskRow, onClick: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (task.meta.isNotEmpty()) {
+                val line = task.error ?: task.meta
+                if (line.isNotEmpty()) {
                     Text(
-                        text = task.meta,
+                        text = line,
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        color = if (task.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (task.error != null) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             Spacer(Modifier.size(8.dp))
-            Badge(task = task)
+            if (task.badge == TaskBadge.Error && onRetry != null)
+                com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                    icon = DownitIcons.Refresh,
+                    contentDescription = stringResource(R.string.retry),
+                    tint = MaterialTheme.colorScheme.primary,
+                    onClick = onRetry,
+                )
+            else Badge(task = task)
         }
         if (task.badge == TaskBadge.Running || task.badge == TaskBadge.Fetching) {
             Spacer(Modifier.height(12.dp))
