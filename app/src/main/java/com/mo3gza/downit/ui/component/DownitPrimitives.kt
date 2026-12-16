@@ -91,12 +91,20 @@ fun DownitSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boole
             label = "knob",
         )
     val accent = MaterialTheme.colorScheme.primary
-    val offTrack = Color(0xFF787880).copy(alpha = if (isDownitDark) 0.36f else 0.16f)
+    val offTrack = if (isDownitDark) Color(0x5C787880) else Color(0x29787880)
     val track = androidx.compose.ui.graphics.lerp(offTrack, accent, pos)
+    // Kept: a soft accent glow around the switch when on, except in the Simple glass level.
+    val glow = if (glassCeiling() != NavStyle.SIMPLE && enabled) pos else 0f
     Box(
         modifier =
             modifier
                 .size(width = 51.dp, height = 31.dp)
+                .shadow(
+                    elevation = 10.dp * glow,
+                    shape = CircleShape,
+                    ambientColor = accent.copy(alpha = 0.12f),
+                    spotColor = accent.copy(alpha = 0.30f),
+                )
                 .clip(CircleShape)
                 .background(track, CircleShape)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
@@ -114,22 +122,33 @@ fun DownitSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boole
     }
 }
 
-/** Neutral icon tile used by rows: tile tint, hairline, text-coloured glyph. */
+/**
+ * Kept icon tile: 42dp, 14dp corners, accent (or danger) at 10% light / 16% dark,
+ * a 1dp border of the same colour at 18%, and a 22dp glyph in that colour.
+ */
 @Composable
-fun DownitIconTile(icon: ImageVector, size: Dp = 36.dp, enabled: Boolean = true) {
+fun DownitIconTile(
+    icon: ImageVector,
+    size: Dp = 42.dp,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+    color: Color? = null,
+) {
+    val base = color ?: if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val tint = if (enabled) base else MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         modifier =
             Modifier.size(size)
                 .clip(DownitShapes.iconTile)
-                .background(rowTint)
-                .border(1.dp, hairline, DownitShapes.iconTile),
+                .background(tint.copy(alpha = if (isDownitDark) 0.16f else 0.10f))
+                .border(1.dp, tint.copy(alpha = 0.18f), DownitShapes.iconTile),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.45f),
+            modifier = Modifier.size(size * 22f / 42f),
+            tint = tint.copy(alpha = if (enabled) 1f else 0.45f),
         )
     }
 }
@@ -156,23 +175,81 @@ fun DownitBrandMark(size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Small round back button used at the top of inner pages. */
+/**
+ * Kept round action button (the white circles beside page titles): 52dp,
+ * card fill, no border, a soft shadow; shrinks to 0.97 while pressed.
+ */
 @Composable
-fun DownitBackButton(onClick: () -> Unit) {
+fun DownitCircleButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+    size: Dp = 52.dp,
+    onClick: () -> Unit,
+) {
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) com.mo3gza.downit.ui.theme.KeptMotion.PillPress else 1f, motionSpring(0.7f, 400f), label = "circlePress")
     Box(
         modifier =
-            Modifier.size(44.dp)
+            modifier
+                .size(size)
+                .scale(scale)
+                .shadow(if (isDownitDark) 0.dp else 6.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.10f))
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                .border(1.dp, hairline, CircleShape)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.back)) { onClick() },
+                .then(if (isDownitDark) Modifier.border(1.dp, hairline, CircleShape) else Modifier)
+                .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = DownitIcons.ArrowBack,
-            contentDescription = stringResource(R.string.back),
-            modifier = Modifier.size(20.dp),
+        Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** Round back button at the top of inner pages (a Kept circle button). */
+@Composable
+fun DownitBackButton(onClick: () -> Unit) {
+    DownitCircleButton(
+        icon = DownitIcons.ArrowBack,
+        contentDescription = stringResource(R.string.back),
+        size = 48.dp,
+        onClick = onClick,
+    )
+}
+
+/**
+ * Kept page header: a large Bold title on the start side, round action
+ * buttons on the end side, optional back button before the title.
+ */
+@Composable
+fun DownitTitleBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onNavigateBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (onNavigateBack != null) DownitBackButton(onNavigateBack)
+        Text(
+            text = title,
+            style =
+                MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = if (onNavigateBack != null) 26.sp else 34.sp,
+                    lineHeight = if (onNavigateBack != null) 34.sp else 42.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
+                ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
+        actions()
     }
 }
 
@@ -185,6 +262,7 @@ fun DownitPage(
     title: String,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     LazyColumn(
@@ -192,47 +270,38 @@ fun DownitPage(
             modifier.fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.statusBars),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DownitBackButton(onNavigateBack)
-                Spacer(Modifier.size(10.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 26.sp,
-                        letterSpacing = (-0.4).sp,
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        item { DownitTitleBar(title = title, onNavigateBack = onNavigateBack, actions = actions) }
         content()
     }
 }
 
-/** A titled group: small muted label over one card. */
+/** Kept section header: labelMedium in `sub`, 4dp from the start and 10dp from the top. */
+@Composable
+fun DownitSectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(start = 4.dp, top = 10.dp),
+    )
+}
+
+/** A titled group: a Kept section header over one 20dp card. */
 @Composable
 fun DownitSection(title: String?, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (title != null)
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 6.dp),
-            )
-        Column(Modifier.fillMaxWidth().downitCard().padding(horizontal = 4.dp), content = content)
+        if (title != null) DownitSectionHeader(title)
+        Column(Modifier.fillMaxWidth().downitCard().padding(6.dp), content = content)
     }
 }
 
 @Composable
 fun DownitRowDivider() {
-    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = hairline)
+    // Kept 0.7.9: rows inside a card sit on spacing, not on divider lines.
+    Spacer(Modifier.size(2.dp))
 }
 
 /** One row inside a section: optional icon tile, title, description, trailing content. */
@@ -242,6 +311,8 @@ fun DownitRow(
     description: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    danger: Boolean = false,
+    badge: String? = null,
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
@@ -250,24 +321,30 @@ fun DownitRow(
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .heightIn(min = 60.dp)
+                .heightIn(min = 58.dp)
                 .clip(DownitShapes.row)
                 .then(if (onClick != null) (if (interactionSource != null) Modifier.clickable(interactionSource = interactionSource, indication = androidx.compose.material3.ripple(), enabled = enabled) { onClick() } else Modifier.clickable(enabled = enabled) { onClick() }) else Modifier)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (leading != null) leading() else if (icon != null) DownitIconTile(icon, enabled = enabled)
+        if (leading != null) leading() else if (icon != null) DownitIconTile(icon, enabled = enabled, danger = danger)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.45f),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (!enabled) MaterialTheme.colorScheme.onSurfaceVariant
+                            else if (danger) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (badge != null) DownitPill(badge, accent = true)
+            }
             if (!description.isNullOrEmpty())
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -331,29 +408,89 @@ fun DownitPill(text: String, accent: Boolean = false) {
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
         color = if (accent) DownitColors.Primary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
-            Modifier.clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
+            Modifier.clip(CircleShape)
                 .background(
-                    if (accent) DownitColors.Primary.copy(alpha = if (isDownitDark) 0.14f else 0.10f)
+                    if (accent) DownitColors.Primary.copy(alpha = if (isDownitDark) 0.16f else 0.10f)
                     else rowTint
                 )
                 .padding(horizontal = 9.dp, vertical = 4.dp),
     )
 }
 
-/** Outlined accent button, e.g. "Retry" or "Update engine". */
+/**
+ * Kept pill button: 52dp tall, 16dp corners, card fill with a 1dp `line`
+ * border, 18dp side padding, a 20dp accent icon 8dp from 15sp SemiBold text.
+ * Shrinks to 0.97 while pressed. [filled] gives the accent primary variant.
+ */
 @Composable
-fun DownitOutlinedButton(text: String, icon: ImageVector? = null, onClick: () -> Unit) {
+fun DownitPillButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    filled: Boolean = false,
+    danger: Boolean = false,
+    enabled: Boolean = true,
+    height: Dp = 52.dp,
+    onClick: () -> Unit,
+) {
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) com.mo3gza.downit.ui.theme.KeptMotion.PillPress else 1f, motionSpring(0.7f, 400f), label = "pillPress")
+    val accent = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val content = if (filled) MaterialTheme.colorScheme.onPrimary else if (danger) accent else MaterialTheme.colorScheme.onSurface
     Row(
         modifier =
-            Modifier.heightIn(min = 36.dp)
-                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
-                .border(1.dp, DownitColors.Primary, RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
-                .clickable { onClick() }
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+            modifier
+                .heightIn(min = height)
+                .scale(scale)
+                .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+                .clip(DownitShapes.pill)
+                .background(if (filled) accent else MaterialTheme.colorScheme.surfaceContainer)
+                .then(if (filled) Modifier else Modifier.border(1.dp, hairline, DownitShapes.pill))
+                .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), enabled = enabled, role = Role.Button) { onClick() }
+                .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        if (icon != null) Icon(icon, null, tint = DownitColors.Primary, modifier = Modifier.size(15.dp))
-        Text(text, color = DownitColors.Primary, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+        if (icon != null)
+            Icon(icon, null, tint = if (filled) content else accent, modifier = Modifier.size(20.dp))
+        Text(
+            text = text,
+            color = content,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Compact pill button, e.g. "Retry" or "Update engine" inside a card. */
+@Composable
+fun DownitOutlinedButton(text: String, icon: ImageVector? = null, onClick: () -> Unit) {
+    DownitPillButton(text = text, icon = icon, height = 42.dp, onClick = onClick)
+}
+
+/** A single-choice row inside a section: title, optional description, an accent check when picked. */
+@Composable
+fun DownitChoiceRow(
+    title: String,
+    selected: Boolean,
+    description: String? = null,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    DownitRow(title = title, description = description, icon = icon, onClick = onClick) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = selected,
+            enter = androidx.compose.animation.scaleIn(motionSpring(0.6f, 500f)) + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut(),
+        ) {
+            Icon(
+                imageVector = DownitIcons.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
 }

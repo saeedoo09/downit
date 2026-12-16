@@ -155,7 +155,7 @@ fun DownitTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = androidx.compose.runtime.remember(AppFont.choice) { downitTypography() },
             shapes = Shapes,
             content = content,
         )

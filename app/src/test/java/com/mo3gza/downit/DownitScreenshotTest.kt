@@ -157,12 +157,29 @@ class DownitScreenshotTest {
                 android.graphics.Bitmap.Config.ARGB_8888,
             )
         root.draw(android.graphics.Canvas(bitmap))
-        val dir = File("/home/hatch/workspace/downit/screenshots/v1.3")
+        val dir = File(System.getProperty("downit.screenshots") ?: "build/screenshots")
         dir.mkdirs()
         FileOutputStream(File(dir, "$name.png")).use { out ->
             bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
         }
         controller.pause().stop().destroy()
+    }
+
+    private val actions =
+        HomeActions(onUrlChange = {}, onPaste = {}, onClear = {}, onRetry = {}, onSelect = {}, onToggleFavorite = {}, onSubtitlesChange = {}, onDownload = {}, onMoreFormats = {})
+
+    @Composable
+    private fun HomeIdle() {
+        DownitHomeContent(
+            url = "",
+            state = HomeUiState.Idle,
+            selectedHeight = 0,
+            favoriteHeight = 0,
+            subtitles = false,
+            actions = actions,
+            runningProgress = null,
+            runningText = "",
+        )
     }
 
     @Composable
@@ -180,223 +197,163 @@ class DownitScreenshotTest {
             selectedHeight = 720,
             favoriteHeight = 720,
             subtitles = false,
-            actions = HomeActions(onUrlChange = {}, onPaste = {}, onClear = {}, onRetry = {}, onSelect = {}, onToggleFavorite = {}, onSubtitlesChange = {}, onDownload = {}, onMoreFormats = {}),
+            actions = actions,
             runningProgress = 0.62f,
-            runningText = "8.4 MiB/s ETA 00:18",
+            runningText = "",
+        )
+    }
+
+    @Composable
+    private fun HomeError() {
+        DownitHomeContent(
+            url = "https://example.com/x",
+            state = HomeUiState.Error("https://example.com/x"),
+            selectedHeight = 0,
+            favoriteHeight = 0,
+            subtitles = false,
+            actions = actions,
+            runningProgress = null,
+            runningText = "",
         )
     }
 
     @Composable
     private fun Downloads() {
-        Column(modifier = Modifier.padding(top = 18.dp)) {
-            Text(
-                text = stringResource(R.string.downloads_history),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
-            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                VideoFilterChip(
-                    selected = false,
-                    onClick = {},
-                    label = stringResource(R.string.audio),
-                )
-                VideoFilterChip(
-                    selected = true,
-                    onClick = {},
-                    label = stringResource(R.string.video),
-                )
+        androidx.compose.foundation.lazy.LazyColumn {
+            item {
+                com.mo3gza.downit.ui.component.DownitTitleBar(
+                    title = stringResource(R.string.downloads_history),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
+                ) {
+                    com.mo3gza.downit.ui.component.DownitCircleButton(DownitIcons.MoreVert, null) {}
+                }
             }
-            MediaListItem(
-                title = "Design lecture — part one",
-                author = "YouTube",
-                videoPath = "/downloads/lecture.mp4",
-                videoFileSize = 148L * 1024 * 1024,
-            )
-            MediaListItem(
-                title = "Song — audio version",
-                author = "SoundCloud",
-                videoPath = "/downloads/song.mp3",
-                videoFileSize = 9L * 1024 * 1024,
-            )
-            MediaListItem(
-                title = "Saved Instagram reel with a very long title that should ellipsize",
-                author = "Instagram",
-                videoPath = "/downloads/reel.mp4",
-                videoFileSize = 24L * 1024 * 1024,
-            )
-        }
-    }
-
-    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-    @Composable
-    private fun Settings() {
-        Column(modifier = Modifier.padding(top = 18.dp)) {
-            Text(
-                text = stringResource(R.string.settings),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-            SettingItem(
-                title = stringResource(R.string.general_settings),
-                description = stringResource(R.string.general_settings_desc),
-                icon = DownitIcons.SettingsApplications,
-            ) {}
-            SettingItem(
-                title = stringResource(R.string.download_directory),
-                description = stringResource(R.string.download_directory_desc),
-                icon = DownitIcons.Folder,
-            ) {}
-            SettingItem(
-                title = stringResource(R.string.format),
-                description = stringResource(R.string.format_settings_desc),
-                icon = DownitIcons.VideoFile,
-            ) {}
-            SettingItem(
-                title = stringResource(R.string.network),
-                description = stringResource(R.string.network_settings_desc),
-                icon = DownitIcons.Wifi,
-            ) {}
-            Spacer(Modifier.height(10.dp))
-            PreferenceSwitch(
-                title = stringResource(R.string.wifi_only),
-                description = stringResource(R.string.wifi_only_desc),
-                icon = DownitIcons.Wifi,
-                isChecked = true,
-            ) {}
-            PreferenceSwitch(
-                title = stringResource(R.string.notify_when_done),
-                description = stringResource(R.string.notify_when_done_desc),
-                icon = DownitIcons.Bell,
-                isChecked = false,
-            ) {}
-            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-                Text(
-                    text = stringResource(R.string.concurrent_download) + ": 2",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val interaction =
-                    androidx.compose.runtime.remember {
-                        androidx.compose.foundation.interaction.MutableInteractionSource()
-                    }
-                Slider(
-                    value = 0.5f,
+            item {
+                com.mo3gza.downit.ui.component.KeptSearchField(
+                    value = "",
                     onValueChange = {},
-                    interactionSource = interaction,
-                    thumb = {
-                        com.mo3gza.downit.ui.component.DownitGlassSliderThumb(
-                            interactionSource = interaction
-                        )
-                    },
-                    colors =
-                        SliderDefaults.colors(
-                            thumbColor = Color.White,
-                            activeTrackColor = DownitColors.Blue,
-                        ),
+                    placeholder = stringResource(R.string.search_in_downloads),
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
                 )
             }
+            item {
+                Row(
+                    Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                ) {
+                    com.mo3gza.downit.ui.component.KeptChip(stringResource(R.string.filter_all), selected = true, onClick = {})
+                    com.mo3gza.downit.ui.component.KeptChip(stringResource(R.string.video), selected = false, icon = DownitIcons.Movie, onClick = {})
+                    com.mo3gza.downit.ui.component.KeptChip(stringResource(R.string.audio), selected = false, icon = DownitIcons.MusicNote, onClick = {})
+                }
+            }
+            item {
+                Column(
+                    Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                ) {
+                    com.mo3gza.downit.ui.component.DownitSectionHeader(stringResource(R.string.section_now))
+                    com.mo3gza.downit.ui.page.downloadv2.TaskRow(
+                        HomeTaskRow("1", "Drishyam 3 (2026) 1080p WEB-DL", "YouTube · 6.4 MB", TaskBadge.Running, 0.45f),
+                        onClick = {},
+                    )
+                    com.mo3gza.downit.ui.page.downloadv2.TaskRow(
+                        HomeTaskRow("2", "Podcast episode 42", "SoundCloud", TaskBadge.Error, isAudio = true),
+                        onClick = {},
+                    )
+                }
+            }
+            item {
+                com.mo3gza.downit.ui.component.DownitSectionHeader(
+                    stringResource(R.string.section_history),
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp),
+                )
+            }
+            item { MediaListItem(title = "Design lecture — part one", author = "YouTube", videoFileSize = 48_000_000L) }
+            item { MediaListItem(title = "Morning playlist", author = "SoundCloud", videoPath = "a.mp3", videoFileSize = 6_000_000L, isSelectEnabled = { true }, isSelected = { true }) }
+            item { MediaListItem(title = "Deleted clip", author = "Instagram", videoFileSize = 0L) }
         }
     }
 
     @Composable
-    private fun Queue() {
-        Column(modifier = Modifier.padding(top = 18.dp)) {
-            Text(
-                text = stringResource(R.string.section_now),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+    private fun DownloadsEmpty() {
+        Column {
+            com.mo3gza.downit.ui.component.DownitTitleBar(
+                title = stringResource(R.string.downloads_history),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
             )
+            Spacer(Modifier.height(120.dp))
+            com.mo3gza.downit.ui.component.KeptEmptyState(
+                icon = DownitIcons.Download,
+                title = stringResource(R.string.no_downloaded_media),
+                description = stringResource(R.string.no_downloads_desc),
+            )
+        }
+    }
+
+    @Composable
+    private fun SettingsReal() {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        App.packageInfo = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+        com.mo3gza.downit.ui.page.settings.SettingsPage(onNavigateBack = {}, onNavigateTo = {})
+    }
+
+    @Composable
+    private fun Appearance() {
+        com.mo3gza.downit.ui.page.settings.appearance.AppearancePreferences(onNavigateBack = {}, onNavigateTo = {})
+    }
+
+    @Composable
+    private fun TaskSheet() {
+        Column(
+            Modifier.fillMaxSize().padding(top = 200.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow, com.mo3gza.downit.ui.theme.DownitShapes.sheet)
+                .padding(top = 24.dp)
+        ) {
+            com.mo3gza.downit.ui.page.downloadv2.SheetContent(
+                task = com.mo3gza.downit.download.Task(url = "https://youtube.com/watch?v=abc123", preferences = com.mo3gza.downit.util.DownloadUtil.DownloadPreferences.EMPTY),
+                viewState = com.mo3gza.downit.download.Task.ViewState(url = "https://youtube.com/watch?v=abc123", title = "Design lecture — part one", uploader = "YouTube", extractorKey = "Youtube", duration = 767, fileSizeApprox = 48_000_000.0),
+                downloadState = com.mo3gza.downit.download.Task.DownloadState.Completed("/x.mp4"),
+                onDismissRequest = {},
+                onActionPost = { _, _ -> },
+            )
+        }
+    }
+
+    @Composable
+    private fun DialogPreview() {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)), contentAlignment = androidx.compose.ui.Alignment.Center) {
             Column(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                verticalArrangement =
-                    androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                Modifier.padding(horizontal = 24.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainer, com.mo3gza.downit.ui.theme.DownitShapes.card)
+                    .padding(22.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
             ) {
-                com.mo3gza.downit.ui.page.downloadv2.TaskRow(
-                    task =
-                        HomeTaskRow(
-                            id = "1",
-                            title = "Design lecture — part one",
-                            meta = "YouTube · 1080p",
-                            badge = TaskBadge.Running,
-                            progress = 0.62f,
-                        ),
-                    onClick = {},
-                )
-                com.mo3gza.downit.ui.page.downloadv2.TaskRow(
-                    task =
-                        HomeTaskRow(
-                            id = "2",
-                            title = "Song — audio version",
-                            meta = "SoundCloud · MP3",
-                            badge = TaskBadge.Fetching,
-                            isAudio = true,
-                        ),
-                    onClick = {},
-                )
-                com.mo3gza.downit.ui.page.downloadv2.TaskRow(
-                    task =
-                        HomeTaskRow(
-                            id = "3",
-                            title = "Saved Instagram reel",
-                            meta = "Instagram · 720p",
-                            badge = TaskBadge.Done,
-                        ),
-                    onClick = {},
-                )
+                com.mo3gza.downit.ui.component.DownitIconTile(DownitIcons.Delete, danger = true)
+                Text(stringResource(R.string.delete_info), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.delete_multiple_items_msg).format(3), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                com.mo3gza.downit.ui.component.DownitSwitchRow(title = stringResource(R.string.delete_file), description = "120 MB", checked = true, onCheckedChange = {})
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    com.mo3gza.downit.ui.component.DownitPillButton(stringResource(R.string.cancel), Modifier.weight(1f), height = 48.dp) {}
+                    com.mo3gza.downit.ui.component.DownitPillButton(stringResource(R.string.remove), Modifier.weight(1f), filled = true, danger = true, height = 48.dp) {}
+                }
             }
         }
     }
 
+    private val D = com.mo3gza.downit.ui.common.Route.DOWNLOADS
+    private val S = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE
 
-    @Composable
-    private fun Cookies() {
-        Column(modifier = Modifier.padding(top = 18.dp)) {
-            Text(
-                text = stringResource(R.string.cookies),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-            PreferenceSwitch(
-                title = stringResource(R.string.use_cookies),
-                description = stringResource(R.string.cookies_desc),
-                icon = DownitIcons.Cookie,
-                isChecked = true,
-            ) {}
-            com.mo3gza.downit.ui.component.PreferenceItemVariant(
-                title = stringResource(R.string.generate_new_cookies),
-                icon = DownitIcons.Add,
-            ) {}
-            com.mo3gza.downit.ui.component.PreferenceItemVariant(
-                title = stringResource(R.string.import_cookies_file),
-                description = stringResource(R.string.import_cookies_desc),
-                icon = DownitIcons.FileCopy,
-            ) {}
-            com.mo3gza.downit.ui.page.settings.network.YoutubePoTokenPreference(
-                value = "web.gvs+sampletoken",
-                onValueChange = {},
-            )
-        }
-    }
-
-    @Test fun homeArDark() = shot("home-ar-dark", arabic = true, dark = true) { Home() }
-    @Test fun homeArLight() = shot("home-ar-light", arabic = true, dark = false) { Home() }
-    @Test fun homeEnDark() = shot("home-en-dark", arabic = false, dark = true) { Home() }
-    @Test fun homeEnLight() = shot("home-en-light", arabic = false, dark = false) { Home() }
-    @Test fun downloadsArDark() = shot("downloads-ar-dark", true, true, route = com.mo3gza.downit.ui.common.Route.DOWNLOADS) { Downloads() }
-    @Test fun downloadsArLight() = shot("downloads-ar-light", true, false, route = com.mo3gza.downit.ui.common.Route.DOWNLOADS) { Downloads() }
-    @Test fun downloadsEnDark() = shot("downloads-en-dark", false, true, route = com.mo3gza.downit.ui.common.Route.DOWNLOADS) { Downloads() }
-    @Test fun downloadsEnLight() = shot("downloads-en-light", false, false, route = com.mo3gza.downit.ui.common.Route.DOWNLOADS) { Downloads() }
-    @Test fun settingsArDark() = shot("settings-ar-dark", true, true, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Settings() }
-    @Test fun settingsArLight() = shot("settings-ar-light", true, false, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Settings() }
-    @Test fun settingsEnDark() = shot("settings-en-dark", false, true, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Settings() }
-    @Test fun settingsEnLight() = shot("settings-en-light", false, false, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Settings() }
-    @Test fun cookiesArDark() = shot("cookies-ar-dark", true, true, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Cookies() }
-    @Test fun cookiesArLight() = shot("cookies-ar-light", true, false, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Cookies() }
-    @Test fun cookiesEnDark() = shot("cookies-en-dark", false, true, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Cookies() }
-    @Test fun cookiesEnLight() = shot("cookies-en-light", false, false, route = com.mo3gza.downit.ui.common.Route.SETTINGS_PAGE) { Cookies() }
+    @Test fun homeIdleAr() = shot("01-home-idle-ar-light", true, false) { HomeIdle() }
+    @Test fun homeIdleArDark() = shot("02-home-idle-ar-dark", true, true) { HomeIdle() }
+    @Test fun homeReadyAr() = shot("03-home-ready-ar-light", true, false) { Home() }
+    @Test fun homeReadyEnDark() = shot("04-home-ready-en-dark", false, true) { Home() }
+    @Test fun homeErrorAr() = shot("05-home-error-ar-light", true, false) { HomeError() }
+    @Test fun downloadsAr() = shot("06-downloads-ar-light", true, false, D) { Downloads() }
+    @Test fun downloadsArDark() = shot("07-downloads-ar-dark", true, true, D) { Downloads() }
+    @Test fun downloadsEmptyAr() = shot("08-downloads-empty-ar-light", true, false, D) { DownloadsEmpty() }
+    @Test fun settingsAr() = shot("09-settings-ar-light", true, false, S) { SettingsReal() }
+    @Test fun settingsEnDark() = shot("10-settings-en-dark", false, true, S) { SettingsReal() }
+    @Test fun appearanceAr() = shot("11-appearance-ar-light", true, false, S) { Appearance() }
+    @Test fun sheetAr() = shot("12-task-sheet-ar-light", true, false, D) { TaskSheet() }
+    @Test fun dialogAr() = shot("13-dialog-ar-light", true, false, D) { DialogPreview() }
 }
-

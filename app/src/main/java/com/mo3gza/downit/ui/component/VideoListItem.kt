@@ -1,5 +1,9 @@
 package com.mo3gza.downit.ui.component
 
+import androidx.compose.ui.text.font.FontWeight
+
+import androidx.compose.ui.unit.sp
+
 import com.mo3gza.downit.ui.icon.DownitIcons
 
 import androidx.compose.animation.AnimatedVisibility
@@ -81,105 +85,69 @@ fun MediaListItem(
 ) {
     val isAudio = videoPath.contains(Regex(AUDIO_REGEX))
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
     val isFileAvailable = videoFileSize != 0L
     val fileSizeText = videoFileSize.toFileSizeText()
+    val selecting = isSelectEnabled()
+    val selected = selecting && isSelected()
 
-    Box(
-        modifier =
-            with(modifier) {
-                    if (!isSelectEnabled())
-                        combinedClickable(
-                            enabled = true,
-                            onClick = { onClick() },
-                            onClickLabel = stringResource(R.string.open_file),
-                            onLongClick = {
-                                onLongClick()
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            },
-                            onLongClickLabel = stringResource(R.string.multiselect_mode),
-                        )
-                    else selectable(selected = isSelected(), onClick = onSelect)
-                }
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .tintedRow()
+    // Kept list card: 20dp all round, no divider; selection recolours the card itself.
+    KeptCard(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+        selected = selected,
+        padding = androidx.compose.foundation.layout.PaddingValues(14.dp),
+        onClick = { if (selecting) onSelect() else onClick() },
+        onLongClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (selecting) onSelect() else onLongClick()
+        },
     ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            AnimatedVisibility(
-                modifier = Modifier.align(Alignment.CenterVertically),
-                visible = isSelectEnabled(),
-            ) {
-                Checkbox(
-                    modifier = Modifier.padding(start = 4.dp, end = 16.dp),
-                    checked = isSelected(),
-                    onCheckedChange = null,
-                )
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             MediaImage(modifier = Modifier, imageModel = thumbnailUrl, isAudio = isAudio)
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.Top,
+                modifier = Modifier.padding(horizontal = 12.dp).weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                // Kept top line: source and details in 12sp `sub`.
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text =
+                        listOfNotNull(
+                                author.takeIf { it.isNotEmpty() && it != "null" },
+                                if (isFileAvailable) fileSizeText else null,
+                            )
+                            .joinToString(" · ")
+                            .ifEmpty { if (isFileAvailable) fileSizeText else "" },
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (author != "null")
-                    Text(
-                        modifier = Modifier.padding(top = 3.dp),
-                        text = author,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 Text(
-                    modifier = Modifier.padding(top = 3.dp),
-                    text =
-                        if (isFileAvailable) fileSizeText else stringResource(R.string.unavailable),
-                    style = MaterialTheme.typography.labelSmall,
-                    color =
-                        with(MaterialTheme.colorScheme) {
-                            if (isFileAvailable) onSurfaceVariant else error
-                        },
-                    maxLines = 1,
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text =
-                        if (isFileAvailable) stringResource(R.string.done_badge)
-                        else stringResource(R.string.unavailable),
-                    color =
-                        if (isFileAvailable) DownitColors.Success
-                        else MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier =
-                        Modifier.padding(top = 6.dp)
-                            .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
-                            .background(
-                                (if (isFileAvailable) DownitColors.Success
-                                 else MaterialTheme.colorScheme.error)
-                                    .copy(alpha = 0.16f)
-                            )
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                if (!isFileAvailable)
+                    DownitPill(text = stringResource(R.string.unavailable))
+            }
+            AnimatedVisibility(
+                visible = !selecting,
+                enter = fadeIn(tween(100)),
+                exit = fadeOut(tween(100)),
+            ) {
+                KeptSmallIconButton(
+                    icon = DownitIcons.MoreVert,
+                    contentDescription = stringResource(id = R.string.show_more_actions),
+                    onClick = onShowContextMenu,
                 )
             }
-        }
-        AnimatedVisibility(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            visible = !isSelectEnabled(),
-            enter = fadeIn(tween(100)),
-            exit = fadeOut(tween(100)),
-        ) {
-            IconButton(modifier = Modifier.clearAndSetSemantics {}, onClick = onShowContextMenu) {
+            AnimatedVisibility(visible = selected, enter = fadeIn(tween(100)), exit = fadeOut(tween(100))) {
                 Icon(
-                    modifier = Modifier.size(18.dp),
-                    imageVector = DownitIcons.MoreVert,
-                    contentDescription = stringResource(id = R.string.show_more_actions),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    imageVector = DownitIcons.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 8.dp).size(24.dp),
                 )
             }
         }
@@ -194,34 +162,19 @@ fun MediaImage(
     contentDescription: String? = null,
 ) {
     if (imageModel.isEmpty()) {
-        Box(
-            modifier =
-                modifier
-                    .height(64.dp)
-                    .aspectRatio(if (!isAudio) 16f / 9f else 1f, matchHeightConstraintsFirst = true)
-                    .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
-                    .background(DownitColors.gradientAlpha(0.85f))
-                    .border(1.dp, com.mo3gza.downit.ui.theme.hairline, RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (isAudio) DownitIcons.Music else DownitIcons.Play,
-                contentDescription = contentDescription,
-                tint = DownitColors.OnAccent,
-                modifier = Modifier.size(22.dp),
-            )
-        }
+        // No thumbnail: the same square icon tile the live rows use.
+        Box(modifier) { DownitIconTile(icon = if (isAudio) DownitIcons.MusicNote else DownitIcons.Movie) }
     } else {
         AsyncImageImpl(
             modifier =
                 modifier
-                    .height(64.dp)
+                    .height(56.dp)
                     .aspectRatio(
                         if (!isAudio) 16f / 9f else 1f,
                         matchHeightConstraintsFirst = true,
                     )
-                    .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
-                    .border(1.dp, com.mo3gza.downit.ui.theme.hairline, RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)),
+                    .clip(com.mo3gza.downit.ui.theme.DownitShapes.thumb)
+                    .border(1.dp, com.mo3gza.downit.ui.theme.hairline, com.mo3gza.downit.ui.theme.DownitShapes.thumb),
             model = imageModel,
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,

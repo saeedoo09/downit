@@ -101,9 +101,9 @@ private data class DownitTab(val route: String, val labelRes: Int, val icon: Ima
 
 private val downitTabs =
     listOf(
-        DownitTab(Route.HOME, R.string.nav_home, DownitIcons.HomeIcon),
-        DownitTab(Route.DOWNLOADS, R.string.nav_downloads, DownitIcons.FolderDown),
-        DownitTab(Route.SETTINGS_PAGE, R.string.settings, DownitIcons.SettingsGear),
+        DownitTab(Route.HOME, R.string.nav_home, DownitIcons.TabHome),
+        DownitTab(Route.DOWNLOADS, R.string.nav_downloads, DownitIcons.TabDownloads),
+        DownitTab(Route.SETTINGS_PAGE, R.string.settings, DownitIcons.TabSettings),
     )
 
 private const val REFRACTION_AGSL =
@@ -191,34 +191,46 @@ fun <T> motionTween(ms: Int, delay: Int = 0): androidx.compose.animation.core.Fi
         easing = DecelerateEasing,
     )
 
-/** The highest glass level this device can show: power-save or API < 31 → Simple, 31–32 → Blur, ≥ 33 → Full. */
-@Composable
-private fun glassCeiling(): Int {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val pm = remember { context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager }
-    var powerSave by remember { mutableStateOf(pm.isPowerSaveMode) }
-    androidx.compose.runtime.DisposableEffect(context) {
-        val receiver =
+/** Battery-saver state, watched by one app-wide receiver (registered on first use). */
+private object PowerSave {
+    var on by mutableStateOf(false)
+        private set
+    private var registered = false
+
+    fun ensure(context: android.content.Context) {
+        if (registered) return
+        registered = true
+        val app = context.applicationContext
+        val pm = app.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+        on = pm.isPowerSaveMode
+        app.registerReceiver(
             object : android.content.BroadcastReceiver() {
                 override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
-                    powerSave = pm.isPowerSaveMode
+                    on = pm.isPowerSaveMode
                 }
-            }
-        context.registerReceiver(
-            receiver,
+            },
             android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
         )
-        onDispose { context.unregisterReceiver(receiver) }
     }
+}
+
+/**
+ * Kept 0.7.9: the glass level is chosen automatically, never by the user.
+ * Battery saver or API < 31 → Simple, 31–32 → Blur, 33+ → Full.
+ */
+@Composable
+fun glassCeiling(): Int {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    PowerSave.ensure(context)
     return when {
-        powerSave || Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> NavStyle.SIMPLE
+        PowerSave.on || Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> NavStyle.SIMPLE
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> NavStyle.BLUR
         else -> NavStyle.FULL
     }
 }
 
 /**
- * Kept 0.7.4 floating glass tab bar: 64dp, full capsule (32dp), 14/12dp margins,
+ * Kept 0.7.9 floating glass tab bar: 64dp, full capsule (32dp), 14/12dp margins,
  * 4dp inner padding, 18dp shadow. Levels: Full (refraction + 3dp blur), Blur (10dp),
  * Simple (flat fill), capped by what the device can do. A glass bubble (28dp) under
  * the selected tab stretches: its leading edge springs (0.75, 700), its trailing
@@ -233,7 +245,7 @@ fun DownitFloatingNav(
     backdrop: GraphicsLayer? = null,
 ) {
     val shape = com.mo3gza.downit.ui.theme.DownitShapes.navBar
-    val level = maxOf(NavStyle.mode, glassCeiling()) // FULL=0 is the highest level
+    val level = glassCeiling()
     val tint = com.mo3gza.downit.ui.theme.navHighlight
     val flat = com.mo3gza.downit.ui.theme.navFill
     val blurDp =
@@ -311,8 +323,8 @@ fun DownitFloatingNav(
             val bubbleW = (right - left).coerceAtLeast(0.dp)
             val squash = ((bubbleW / segW) - 1f).coerceIn(0f, 1f) * 2f
             Box(
-                Modifier.offset(x = left, y = (squash / 2f).dp)
-                    .width(bubbleW)
+                Modifier.offset(x = left + 4.dp, y = (squash / 2f).dp)
+                    .width((bubbleW - 8.dp).coerceAtLeast(0.dp))
                     .height(56.dp - squash.dp)
                     .clip(com.mo3gza.downit.ui.theme.DownitShapes.navItem)
                     .background(accentWash)
@@ -387,19 +399,9 @@ fun DownitFloatingNav(
     }
 }
 
-/** Bar style, chosen in Appearance: Kept's Full / Blur / Simple. */
+/** Kept glass levels; picked automatically by [glassCeiling]. */
 object NavStyle {
     const val FULL = 0
     const val BLUR = 1
     const val SIMPLE = 2
-
-    var mode by androidx.compose.runtime.mutableIntStateOf(
-        with(com.mo3gza.downit.util.PreferenceUtil) { com.mo3gza.downit.util.NAV_STYLE.getInt() }
-    )
-        private set
-
-    fun set(value: Int) {
-        mode = value
-        with(com.mo3gza.downit.util.PreferenceUtil) { com.mo3gza.downit.util.NAV_STYLE.updateInt(value) }
-    }
 }

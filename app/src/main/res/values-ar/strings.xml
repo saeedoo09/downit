@@ -13,7 +13,7 @@
     <string name="downloads_history">التحميلات</string>
     <string name="open_url">افتح الرابط</string>
     <string name="remove">إزالة</string>
-    <string name="delete_file">حذف المِلَفّ</string>
+    <string name="delete_file">امسح الملف كمان</string>
     <string name="about">حول</string>
     <string name="release_desc">ألق نظرة على الإصدارات الجديدة وسجل التغييرات</string>
     <string name="release">أحدث إصدار</string>
@@ -22,7 +22,7 @@
     <string name="edit">تحرير</string>
     <string name="display_settings">المظهر الداكن، اللون الديناميكي، اللغات</string>
     <string name="dark_theme">مظهر داكن</string>
-    <string name="follow_system">نظام</string>
+    <string name="follow_system">حسب الموبايل</string>
     <string name="on">تشغيل</string>
     <string name="off">إيقاف</string>
     <string name="settings_before_download">خيارات التنزيل</string>
@@ -123,7 +123,7 @@
     <string name="copy_link">نسخ الرابط</string>
     <string name="copy_error_report">نسخ التقرير</string>
     <string name="video_resolution">دقة الفيديو</string>
-    <string name="delete_multiple_items_msg">هل تريد إزالة%1$d عنصراً (عناصر) من سجل التنزيل للأبد؟</string>
+    <string name="delete_multiple_items_msg">تشيل %1$d من سجل التنزيلات؟</string>
     <string name="multiselect_item_count">%1$d ملف(ات) فيديو، %2$d ملف(ات) صوت</string>
     <string name="app_update_failed">فشل التحديث إلى أحدث إصدار</string>
     <string name="check_for_updates">البحث عن تحديثات</string>
@@ -172,8 +172,8 @@
     <string name="add">إضافة</string>
     <string name="show_logs">إظهار السِجل</string>
     <string name="video_creator_sample_text">نص نموذجي لمنشئ الفيديو</string>
-    <string name="filesize_mb">%.2f م.ب</string>
-    <string name="filesize_gb">%.2f ج.ب</string>
+    <string name="filesize_mb">%.2f MB</string>
+    <string name="filesize_gb">%.2f GB</string>
     <string name="share">شارك</string>
     <string name="discard">تجاهل</string>
     <string name="clip_video">قص الفيديو</string>
@@ -193,7 +193,7 @@
     <string name="rename">إعادة التسمية</string>
     <string name="clear_all_cookies_desc">هل تريد حذف جميع ملفات تعريف الارتباط المحفوظة في التطبيق؟</string>
     <string name="audio_format">صيغة الصوت</string>
-    <string name="no_downloaded_media">لا توجد وسائط منزلة</string>
+    <string name="no_downloaded_media">مفيش تنزيلات لسه</string>
     <string name="auto_update_disabled_msg">التحديث التلقائي غير متاح لنسخة%1$s. إذا لم يكن لديك %1$s مثبت على جهازك، أو ترغب في معاينة الميزات الجديدة القادمة في Downit، يرجى التفكير في%2$s.</string>
     <string name="switch_to_github_builds">التحويل إلى إصدارات GitHub</string>
     <string name="okay">حَسَنًا</string>
@@ -380,4 +380,18 @@
     <string name="nav_style_blur">تمويه · تمويه أقوى</string>
     <string name="nav_style_simple">بسيط · مسطّح</string>
     <string name="schedule_added">اتضافت للتنزيلات (مجدولة)</string>
+    <string name="filter_all">الكل</string>
+    <string name="selected_count">%1$d متحدد</string>
+    <string name="no_downloads_desc">الصق لينك في الرئيسية، أو شاركه من أي تطبيق، وهيظهر هنا.</string>
+    <string name="app_font">الخط</string>
+    <string name="font_system">خط الموبايل</string>
+    <string name="font_system_desc">نفس خط الموبايل</string>
+    <string name="font_plex">IBM Plex Sans Arabic</string>
+    <string name="font_plex_desc">عربي وإنجليزي واضحين، جوه التطبيق</string>
+    <string name="date_added">تاريخ الإضافة</string>
+    <string name="duration">المدة</string>
+    <string name="size">الحجم</string>
+    <string name="site">الموقع</string>
+    <string name="download_page">صفحة التنزيل</string>
+    <string name="allow">سماح</string>
 </resources>

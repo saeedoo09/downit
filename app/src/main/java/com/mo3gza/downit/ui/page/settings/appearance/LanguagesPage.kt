@@ -132,7 +132,6 @@ fun LanguagePage(onNavigateBack: () -> Unit = {}) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LanguagePageImpl(
     onNavigateBack: () -> Unit = {},
@@ -143,105 +142,57 @@ private fun LanguagePageImpl(
     selectedLocale: Locale,
     onLanguageSelected: (Locale?) -> Unit = {},
 ) {
-    val scrollBehavior =
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-            rememberTopAppBarState(),
-            canScroll = { true },
-        )
-    val uriHandler = LocalUriHandler.current
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(modifier = Modifier, text = stringResource(id = R.string.language))
-                },
-                navigationIcon = { BackButton { onNavigateBack() } },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-        content = {
-            LazyColumn(modifier = Modifier, contentPadding = it) {
-                if (suggestedLocales.isNotEmpty()) {
-
-                    item { PreferenceSubtitle(text = stringResource(id = R.string.suggested)) }
-
+    com.mo3gza.downit.ui.component.DownitPage(
+        title = stringResource(id = R.string.language),
+        onNavigateBack = onNavigateBack,
+    ) {
+        if (suggestedLocales.isNotEmpty()) {
+            item {
+                com.mo3gza.downit.ui.component.DownitSection(title = stringResource(id = R.string.suggested)) {
                     if (!suggestedLocales.contains(Locale.getDefault())) {
-                        item {
-                            PreferenceSingleChoiceItem(
-                                text = stringResource(id = R.string.follow_system),
-                                selected = !suggestedLocales.contains(selectedLocale),
-                            ) {
-                                onLanguageSelected(null)
-                            }
-                        }
+                        com.mo3gza.downit.ui.component.DownitChoiceRow(
+                            title = stringResource(id = R.string.follow_system),
+                            icon = DownitIcons.Smartphone,
+                            selected = !suggestedLocales.contains(selectedLocale),
+                            onClick = { onLanguageSelected(null) },
+                        )
                     }
-
                     for (locale in suggestedLocales) {
-                        item {
-                            PreferenceSingleChoiceItem(
-                                text = locale.toDisplayName(),
-                                selected = selectedLocale == locale,
-                            ) {
-                                onLanguageSelected(locale)
-                            }
-                        }
-                    }
-                }
-
-                item { PreferenceSubtitle(text = stringResource(id = R.string.all_languages)) }
-
-                for (locale in otherLocales) {
-                    item {
-                        PreferenceSingleChoiceItem(
-                            text = locale.toDisplayName(),
+                        com.mo3gza.downit.ui.component.DownitChoiceRow(
+                            title = locale.toDisplayName(),
+                            icon = DownitIcons.Language,
                             selected = selectedLocale == locale,
-                        ) {
-                            onLanguageSelected(locale)
-                        }
-                    }
-                }
-
-                if (isSystemLocaleSettingsAvailable) {
-                    item {
-                        androidx.compose.material3.HorizontalDivider()
-                        Surface(
-                            modifier =
-                                Modifier.clickable(onClick = onNavigateToSystemLocaleSettings)
-                        ) {
-                            Row(
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .padding(
-                                            PaddingValues(horizontal = 8.dp, vertical = 16.dp)
-                                        ),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.system_settings),
-                                        maxLines = 1,
-                                        style =
-                                            MaterialTheme.typography.titleLarge.copy(
-                                                fontSize = 20.sp
-                                            ),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Icon(
-                                    imageVector = DownitIcons.ArrowForwardIos,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 16.dp).size(18.dp),
-                                )
-                            }
-                        }
+                            onClick = { onLanguageSelected(locale) },
+                        )
                     }
                 }
             }
-        },
-    )
+        }
+        if (otherLocales.isNotEmpty()) {
+            item {
+                com.mo3gza.downit.ui.component.DownitSection(title = stringResource(id = R.string.all_languages)) {
+                    for (locale in otherLocales) {
+                        com.mo3gza.downit.ui.component.DownitChoiceRow(
+                            title = locale.toDisplayName(),
+                            selected = selectedLocale == locale,
+                            onClick = { onLanguageSelected(locale) },
+                        )
+                    }
+                }
+            }
+        }
+        if (isSystemLocaleSettingsAvailable) {
+            item {
+                com.mo3gza.downit.ui.component.DownitSection(title = null) {
+                    com.mo3gza.downit.ui.component.DownitNavRow(
+                        title = stringResource(R.string.system_settings),
+                        icon = DownitIcons.Settings,
+                        onClick = onNavigateToSystemLocaleSettings,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Preview

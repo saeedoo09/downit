@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.settings.network
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.mo3gza.downit.ui.icon.DownitIcons
 
 import android.content.res.Configuration
@@ -188,88 +189,81 @@ fun CookieProfilePage(
             }
         }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            LargeTopAppBar(
-                title = { Text(modifier = Modifier, text = stringResource(id = R.string.cookies)) },
-                navigationIcon = { BackButton { onNavigateBack() } },
-                actions = {
-                    var expanded by remember { mutableStateOf(false) }
-                    IconButton(onClick = { showHelpDialog = true }) {
-                        Icon(
-                            imageVector = DownitIcons.HelpOutline,
-                            contentDescription = stringResource(R.string.how_does_it_work),
-                        )
-                    }
-                    IconButton(onClick = { expanded = true }) {
-                        Icon(
-                            DownitIcons.MoreVert,
-                            contentDescription = stringResource(R.string.show_more_actions),
-                        )
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        var userAgent by USER_AGENT.booleanState
-                        fun toggleUserAgent(boolean: Boolean = !userAgent) {
-                            expanded = false
-                            userAgent = boolean
-                            USER_AGENT.updateBoolean(boolean)
-                        }
-                        DropdownMenuItem(
-                            modifier =
-                                Modifier.toggleable(
-                                    value = userAgent,
-                                    onValueChange = ::toggleUserAgent,
-                                ),
-                            leadingIcon = {
-                                Checkbox(
-                                    checked = userAgent,
-                                    onCheckedChange = null,
-                                    modifier = Modifier.clearAndSetSemantics {},
-                                )
-                            },
-                            text = { Text(stringResource(id = R.string.ua_header)) },
-                            onClick = ::toggleUserAgent,
-                        )
-                        DropdownMenuItem(
-                            leadingIcon = { Icon(DownitIcons.FileCopy, null) },
-                            text = { Text(stringResource(id = R.string.export_to_file)) },
-                            enabled = cookieList.isNotEmpty(),
-                            onClick = {
-                                expanded = false
-                                exportLauncher.launch(
-                                    "cookies_exported${System.currentTimeMillis()}.txt"
-                                )
-                            },
-                        )
-                        DropdownMenuItem(
-                            leadingIcon = { Icon(DownitIcons.DeleteForever, null) },
-                            text = { Text(stringResource(id = R.string.clear_all_cookies)) },
-                            onClick = {
-                                expanded = false
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showClearCookieDialog = true
-                            },
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior,
+    com.mo3gza.downit.ui.component.DownitPage(
+        title = stringResource(id = R.string.cookies),
+        onNavigateBack = onNavigateBack,
+        actions = {
+            var expanded by remember { mutableStateOf(false) }
+            com.mo3gza.downit.ui.component.DownitCircleButton(
+                icon = DownitIcons.HelpOutline,
+                contentDescription = stringResource(R.string.how_does_it_work),
+                size = 48.dp,
+                onClick = { showHelpDialog = true },
             )
+            Box {
+                com.mo3gza.downit.ui.component.DownitCircleButton(
+                    icon = DownitIcons.MoreVert,
+                    contentDescription = stringResource(R.string.show_more_actions),
+                    size = 48.dp,
+                    onClick = { expanded = true },
+                )
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    shape = RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.RowRadius),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    var userAgent by USER_AGENT.booleanState
+                    fun toggleUserAgent(boolean: Boolean = !userAgent) {
+                        expanded = false
+                        userAgent = boolean
+                        USER_AGENT.updateBoolean(boolean)
+                    }
+                    DropdownMenuItem(
+                        modifier = Modifier.toggleable(value = userAgent, onValueChange = ::toggleUserAgent),
+                        leadingIcon = {
+                            Icon(
+                                if (userAgent) DownitIcons.CheckBox else DownitIcons.CheckBoxOutlineBlank,
+                                null,
+                                tint = if (userAgent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        text = { Text(stringResource(id = R.string.ua_header)) },
+                        onClick = ::toggleUserAgent,
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(DownitIcons.FileCopy, null) },
+                        text = { Text(stringResource(id = R.string.export_to_file)) },
+                        enabled = cookieList.isNotEmpty(),
+                        onClick = {
+                            expanded = false
+                            exportLauncher.launch("cookies_exported${System.currentTimeMillis()}.txt")
+                        },
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(DownitIcons.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
+                        text = { Text(stringResource(id = R.string.clear_all_cookies), color = MaterialTheme.colorScheme.error) },
+                        onClick = {
+                            expanded = false
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showClearCookieDialog = true
+                        },
+                    )
+                }
+            }
         },
-    ) { paddingValues ->
-        LazyColumn(modifier = Modifier, contentPadding = paddingValues) {
-            item {
-                PreferenceSwitchWithContainer(
+    ) {
+        item {
+            com.mo3gza.downit.ui.component.DownitSection(title = null) {
+                com.mo3gza.downit.ui.component.DownitSwitchRow(
                     title = stringResource(R.string.use_cookies),
-                    icon = null,
-                    isChecked = isCookieEnabled,
-                    onClick = {
+                    icon = DownitIcons.Cookie,
+                    checked = isCookieEnabled,
+                    onCheckedChange = {
                         if (isCookieEnabled) {
                             isCookieEnabled = false
                             COOKIES.updateBoolean(false)
-                        } else if (
-                            (cookies.isEmpty() || !cookieManager.hasCookies()) && !isCookieEnabled
-                        ) {
+                        } else if (cookies.isEmpty() || !cookieManager.hasCookies()) {
                             showHelpDialog = true
                         } else {
                             isCookieEnabled = true
@@ -278,60 +272,55 @@ fun CookieProfilePage(
                     },
                 )
             }
-            itemsIndexed(cookies) { _, item ->
-                PreferenceItemVariant(
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    title = item.url,
-                    onClick = {
-                        cookiesViewModel.setEditingProfile(item)
-                        showEditDialog = true
-                    },
-                    onClickLabel = stringResource(id = R.string.edit),
-                    onLongClick = {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                        cookiesViewModel.setEditingProfile(item)
-                        showDeleteDialog = true
-                    },
-                    onLongClickLabel = stringResource(R.string.remove),
-                )
-            }
-
-            item {
-                PreferenceItemVariant(
+        }
+        item {
+            com.mo3gza.downit.ui.component.DownitSection(
+                title = stringResource(R.string.cookies_in_database, cookieList.size, cookieList.distinctBy { it.domain }.size)
+            ) {
+                cookies.forEach { item ->
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = item.url,
+                        icon = DownitIcons.Public,
+                        onClick = {
+                            cookiesViewModel.setEditingProfile(item)
+                            showEditDialog = true
+                        },
+                    ) {
+                        com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                            icon = DownitIcons.Delete,
+                            contentDescription = stringResource(R.string.remove),
+                            tint = MaterialTheme.colorScheme.error,
+                        ) {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            cookiesViewModel.setEditingProfile(item)
+                            showDeleteDialog = true
+                        }
+                    }
+                }
+                com.mo3gza.downit.ui.component.DownitRow(
                     title = stringResource(id = R.string.generate_new_cookies),
                     icon = DownitIcons.Add,
-                ) {
-                    cookiesViewModel.setEditingProfile()
-                    showEditDialog = true
-                }
-            }
-            item {
-                PreferenceItemVariant(
+                    onClick = {
+                        cookiesViewModel.setEditingProfile()
+                        showEditDialog = true
+                    },
+                )
+                com.mo3gza.downit.ui.component.DownitRow(
                     title = stringResource(id = R.string.import_cookies_file),
                     description = stringResource(id = R.string.import_cookies_desc),
                     icon = DownitIcons.FileCopy,
-                ) {
-                    importLauncher.launch(arrayOf("*/*"))
-                }
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
+                )
             }
-            item {
+        }
+        item {
+            com.mo3gza.downit.ui.component.DownitSection(title = null) {
                 YoutubePoTokenPreference(
                     value = poToken,
                     onValueChange = {
                         poToken = it
                         YOUTUBE_PO_TOKEN.updateString(it)
                     },
-                )
-            }
-            item {
-                androidx.compose.material3.HorizontalDivider()
-                val cookiesCount = cookieList.size
-                val siteCount = cookieList.distinctBy { it.domain }.size
-                Text(
-                    text = stringResource(R.string.cookies_in_database, cookiesCount, siteCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -567,25 +556,25 @@ private fun CookiesQuickSettingsDialogPreview() {
 /** YouTube PO Token field, in the same capsule-row language as settings. */
 @Composable
 fun YoutubePoTokenPreference(value: String, onValueChange: (String) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
         Text(
             text = stringResource(R.string.youtube_po_token),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = stringResource(R.string.youtube_po_token_desc),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
         )
-        OutlinedTextField(
+        com.mo3gza.downit.ui.component.KeptSearchField(
             value = value,
             onValueChange = onValueChange,
-            singleLine = true,
+            placeholder = stringResource(R.string.youtube_po_token_hint),
+            leadingIcon = DownitIcons.Key,
+            imeAction = ImeAction.Done,
             visualTransformation = PasswordVisualTransformation(),
-            placeholder = { Text(stringResource(R.string.youtube_po_token_hint)) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth().testTag("downit_po_token_field"),
         )
     }

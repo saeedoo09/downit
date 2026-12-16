@@ -165,12 +165,12 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
-                it.systemProperty("https.proxyHost", "127.0.0.1")
-                it.systemProperty("https.proxyPort", "18080")
-                it.systemProperty("http.proxyHost", "127.0.0.1")
-                it.systemProperty("http.proxyPort", "18080")
-                it.systemProperty("robolectric.offline", "true")
-                it.systemProperty("robolectric.dependency.dir", "/home/hatch/robo-deps")
+                // Robolectric fetches its android-all jars itself unless a local cache is given.
+                System.getenv("ROBOLECTRIC_DEPS_DIR")?.let { dir ->
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", dir)
+                }
+                System.getenv("SCREENSHOT_DIR")?.let { dir -> it.systemProperty("downit.screenshots", dir) }
             }
         }
     }

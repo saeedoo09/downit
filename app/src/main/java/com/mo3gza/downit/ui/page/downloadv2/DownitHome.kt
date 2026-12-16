@@ -70,6 +70,7 @@ import com.mo3gza.downit.ui.component.DownitBrandMark
 import com.mo3gza.downit.ui.component.DownitDownloadButton
 import com.mo3gza.downit.ui.component.DownitSwitch
 import com.mo3gza.downit.ui.icon.DownitIcons
+import com.mo3gza.downit.ui.theme.isDownitDark
 import com.mo3gza.downit.ui.theme.DownitColors
 import com.mo3gza.downit.ui.theme.DownitShapes
 import com.mo3gza.downit.ui.theme.FloatingNavReservedHeight
@@ -137,19 +138,9 @@ fun DownitHomeContent(
     onDataAllowedChange: (Boolean) -> Unit = {},
 ) {
     val idle = state is HomeUiState.Idle
-    val density = LocalDensity.current
-    var introHeight by remember { mutableStateOf(0.dp) }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val reserved = FloatingNavReservedHeight
-        // Idle: push the intro block down so it is vertically centred.
-        val centredTop = ((maxHeight - reserved - introHeight) / 2).coerceAtLeast(16.dp)
-        val topSpace by
-            animateDpAsState(
-                targetValue = if (idle) centredTop else 14.dp,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-                label = "homeTop",
-            )
         Column(
             modifier =
                 Modifier.fillMaxSize()
@@ -157,39 +148,30 @@ fun DownitHomeContent(
                     .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.CenterEnd,
+            // Kept page header: big Bold title, round actions at the end.
+            com.mo3gza.downit.ui.component.DownitTitleBar(
+                title = stringResource(R.string.app_name),
+                modifier = Modifier.padding(top = 12.dp, bottom = 14.dp),
             ) {
                 DataSwitchPill(
                     visible = showDataSwitch,
                     checked = dataAllowed,
                     onCheckedChange = onDataAllowedChange,
-                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            Spacer(Modifier.height(topSpace))
-            Column(
-                modifier =
-                    Modifier.fillMaxWidth().onSizeChanged {
-                        if (idle) introHeight = with(density) { it.height.toDp() }
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
+            LinkBox(
+                url = url,
+                fetching = state is HomeUiState.Fetching,
+                onUrlChange = actions.onUrlChange,
+                onPaste = actions.onPaste,
+                onClear = actions.onClear,
+            )
+            AnimatedVisibility(
+                visible = idle,
+                enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(200)) + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
+                exit = fadeOut(tween(120)) + shrinkVertically(),
             ) {
-                AnimatedVisibility(
-                    visible = idle,
-                    enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(200)) + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
-                    exit = fadeOut(tween(120)) + shrinkVertically(),
-                ) {
-                    SupportedSites(modifier = Modifier.padding(bottom = 12.dp))
-                }
-                LinkBox(
-                    url = url,
-                    fetching = state is HomeUiState.Fetching,
-                    onUrlChange = actions.onUrlChange,
-                    onPaste = actions.onPaste,
-                    onClear = actions.onClear,
-                )
+                SupportedSites(modifier = Modifier.padding(top = 20.dp))
             }
             AnimatedVisibility(
                 visible = !idle,
@@ -197,8 +179,8 @@ fun DownitHomeContent(
                 exit = fadeOut(tween(120)) + shrinkVertically(),
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (state) {
                         is HomeUiState.Ready -> {
@@ -228,12 +210,21 @@ fun DownitHomeContent(
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
         ) {
+            val bg = MaterialTheme.colorScheme.background
             Row(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = reserved + 6.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.35f to bg.copy(alpha = 0.92f), 1f to bg))
+                        .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = reserved + 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ScheduleButton(onClick = { actions.onSchedule(com.mo3gza.downit.download.ScheduleChoice.NoTime) })
+                com.mo3gza.downit.ui.component.DownitCircleButton(
+                    icon = DownitIcons.Schedule,
+                    contentDescription = stringResource(R.string.schedule),
+                    tint = MaterialTheme.colorScheme.primary,
+                    onClick = { actions.onSchedule(com.mo3gza.downit.download.ScheduleChoice.NoTime) },
+                )
                 DownitDownloadButton(
                     modifier = Modifier.weight(1f),
                     text = stringResource(R.string.download),
@@ -244,6 +235,7 @@ fun DownitHomeContent(
     }
 }
 
+/** The link field: Kept's search capsule with a link icon; it lights up while the link is checked. */
 @Composable
 private fun LinkBox(
     url: String,
@@ -252,91 +244,52 @@ private fun LinkBox(
     onPaste: () -> Unit,
     onClear: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().downitCard().padding(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier =
-                    Modifier.weight(1f)
-                        .glassCapsule()
-                        .padding(start = 16.dp, end = 8.dp)
-                        .heightIn(min = 46.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (url.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.video_link),
-                                style =
-                                    TextStyle(
-                                        fontSize = 14.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        BasicTextField(
-                            value = url,
-                            onValueChange = onUrlChange,
-                            singleLine = true,
-                            textStyle =
-                                TextStyle(
-                                    fontSize = 14.sp,
-                                    textDirection = TextDirection.Ltr,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                ),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            modifier = Modifier.fillMaxWidth().testTag("downit_url_field"),
-                        )
-                    }
-                    if (url.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier.size(32.dp).clip(CircleShape).clickable { onClear() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = DownitIcons.Close,
-                                contentDescription = stringResource(R.string.clear_link),
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.size(8.dp))
+    Column(modifier = Modifier.fillMaxWidth()) {
+        com.mo3gza.downit.ui.component.KeptSearchField(
+            value = url,
+            onValueChange = onUrlChange,
+            placeholder = stringResource(R.string.video_link),
+            leadingIcon = DownitIcons.Link,
+            imeAction = androidx.compose.ui.text.input.ImeAction.Go,
+            highlighted = fetching,
+            modifier = Modifier.testTag("downit_url_field"),
+            trailing = {
+                if (url.isNotEmpty())
+                    com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                        icon = DownitIcons.Close,
+                        contentDescription = stringResource(R.string.clear_link),
+                        onClick = onClear,
+                    )
+                else
+                    Text(
+                        text = stringResource(R.string.paste),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        modifier =
+                            Modifier.clip(DownitShapes.capsule)
+                                .background(MaterialTheme.colorScheme.primary)
+                                .clickable { onPaste() }
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                    )
+            },
+        )
+        AnimatedVisibility(visible = fetching) {
             Row(
-                modifier =
-                    Modifier.heightIn(min = 46.dp)
-                        .clip(DownitShapes.capsule)
-                        .background(DownitColors.gradient)
-                        .clickable { onPaste() }
-                        .padding(horizontal = 18.dp),
+                modifier = Modifier.padding(top = 10.dp, start = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector = DownitIcons.Paste,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp),
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = stringResource(R.string.paste),
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 6.dp),
+                    text = stringResource(R.string.fetching_preview),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-        AnimatedVisibility(visible = fetching) {
-            Text(
-                text = stringResource(R.string.fetching_preview),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 10.dp, start = 6.dp),
-            )
         }
     }
 }
@@ -344,12 +297,12 @@ private fun LinkBox(
 @Composable
 private fun VideoCard(state: HomeUiState.Ready) {
     val info = state.info
-    Column(modifier = Modifier.fillMaxWidth().downitCard().padding(10.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().downitCard().padding(8.dp)) {
         Box(
             modifier =
                 Modifier.fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .clip(DownitShapes.inner(10.dp))
+                    .clip(DownitShapes.inner(8.dp))
                     .background(DownitColors.Navy),
             contentAlignment = Alignment.Center,
         ) {
@@ -379,9 +332,8 @@ private fun VideoCard(state: HomeUiState.Ready) {
         Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
             Text(
                 text = info.title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -389,11 +341,11 @@ private fun VideoCard(state: HomeUiState.Ready) {
             if (uploader != null) {
                 Text(
                     text = uploader,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 3.dp),
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
@@ -426,39 +378,18 @@ private fun VideoSkeleton() {
 
 @Composable
 private fun ErrorCard(onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().downitCard().padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = DownitIcons.ErrorOutline,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(28.dp),
-        )
-        Text(
-            text = stringResource(R.string.fetch_failed),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = stringResource(R.string.fetch_failed_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.retry),
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White,
-            fontWeight = FontWeight.SemiBold,
-            modifier =
-                Modifier.clip(DownitShapes.capsule)
-                    .background(DownitColors.gradient)
-                    .clickable { onRetry() }
-                    .padding(horizontal = 26.dp, vertical = 11.dp),
+    Column(Modifier.fillMaxWidth().downitCard()) {
+        com.mo3gza.downit.ui.component.KeptEmptyState(
+            icon = DownitIcons.ErrorOutline,
+            title = stringResource(R.string.fetch_failed),
+            description = stringResource(R.string.fetch_failed_desc),
+            action = {
+                com.mo3gza.downit.ui.component.DownitPillButton(
+                    text = stringResource(R.string.retry),
+                    icon = DownitIcons.Refresh,
+                    onClick = onRetry,
+                )
+            },
         )
     }
 }
@@ -479,16 +410,14 @@ private fun QualityList(
         else all.take(3)
     val rest = all.filter { it !in main }
 
+    com.mo3gza.downit.ui.component.DownitSectionHeader(
+        stringResource(R.string.quality_title),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 0.dp),
+    )
     Column(
-        modifier = Modifier.fillMaxWidth().downitCard().padding(horizontal = 8.dp, vertical = 10.dp).animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth().downitCard().padding(6.dp).animateContentSize(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            text = stringResource(R.string.quality_title),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 12.dp, bottom = 6.dp, top = 2.dp),
-        )
         main.forEach { q ->
             QualityRow(
                 title = "${q.height}p",
@@ -536,9 +465,8 @@ private fun QualityList(
             ) {
                 Text(
                     text = stringResource(R.string.advanced_options),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
@@ -549,48 +477,21 @@ private fun QualityList(
                 )
             }
         }
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .clip(DownitShapes.row)
-                    .clickable { actions.onSubtitlesChange(!subtitles) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = DownitIcons.Captions,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = stringResource(R.string.subtitles_chip),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f).padding(start = 12.dp),
-            )
-            DownitSwitch(checked = subtitles)
-        }
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .clip(DownitShapes.row)
-                    .clickable { actions.onMoreFormats() }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.more_options),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                imageVector = DownitIcons.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-        }
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().downitCard().padding(6.dp),
+    ) {
+        com.mo3gza.downit.ui.component.DownitSwitchRow(
+            title = stringResource(R.string.subtitles_chip),
+            icon = DownitIcons.Subtitles,
+            checked = subtitles,
+            onCheckedChange = actions.onSubtitlesChange,
+        )
+        com.mo3gza.downit.ui.component.DownitNavRow(
+            title = stringResource(R.string.more_options),
+            icon = DownitIcons.Tune,
+            onClick = actions.onMoreFormats,
+        )
     }
 }
 
@@ -624,33 +525,31 @@ private fun QualityRow(
             Modifier.fillMaxWidth()
                 .clip(shape)
                 .then(
-                    if (selected) Modifier.background(accentWash).border(1.dp, MaterialTheme.colorScheme.primary, shape)
+                    if (selected) Modifier.background(accentWash).border(1.5.dp, MaterialTheme.colorScheme.primary, shape)
                     else Modifier.border(1.dp, Color.Transparent, shape)
                 )
                 .clickable { onClick() }
-                .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.padding(end = 10.dp).size(20.dp))
-        }
+        com.mo3gza.downit.ui.component.DownitIconTile(icon ?: DownitIcons.Movie)
+        Spacer(Modifier.size(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (size > 0) {
             Text(
                 text = size.toFileSizeText(),
-                style = TextStyle(fontSize = 12.sp, textDirection = TextDirection.Ltr),
+                style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr, fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
@@ -673,107 +572,76 @@ private fun QualityRow(
     }
 }
 
+/** The running download on Home: a KCard with the title line and a Kept progress track. */
 @Composable
 private fun ProgressCard(progress: Float, text: String) {
     val pct = if (progress < 0f) null else (progress * 100).toInt().coerceIn(0, 100)
-    Column(modifier = Modifier.fillMaxWidth().downitCard().padding(16.dp)) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxWidth().downitCard().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.downloading_now),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = pct?.let { "$it%" } ?: "…",
-                style = TextStyle(fontSize = 13.sp, textDirection = TextDirection.Ltr),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Ltr, fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.primary,
             )
         }
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(vertical = 10.dp)
-                    .height(7.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
-        ) {
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth(fraction = (pct ?: 12) / 100f)
-                        .height(7.dp)
-                        .clip(CircleShape)
-                        .background(DownitColors.gradient)
-            )
-        }
-        if (text.isNotEmpty()) {
-            Text(
-                text = text,
-                style = TextStyle(fontSize = 12.sp, textDirection = TextDirection.Ltr),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        com.mo3gza.downit.ui.component.KeptProgressBar(progress = pct?.let { it / 100f })
     }
 }
 
+/**
+ * A download in the list, as a Kept list card: 20dp, 14dp padding, a 42dp
+ * accent icon tile, the title in 16sp, one 12sp `sub` line, and a progress
+ * track while it runs.
+ */
 @Composable
 internal fun TaskRow(task: HomeTaskRow, onClick: () -> Unit) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .tintedRow()
-                .clickable { onClick() }
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    com.mo3gza.downit.ui.component.KeptCard(
+        modifier = Modifier.fillMaxWidth(),
+        padding = androidx.compose.foundation.layout.PaddingValues(14.dp),
+        onClick = onClick,
     ) {
-        Box(
-            modifier =
-                Modifier.size(38.dp)
-                    .clip(DownitShapes.iconTile)
-                    .background(
-                        if (task.isAudio)
-                            DownitColors.gradientAlpha(0.85f)
-                        else DownitColors.gradientDiagonal
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (task.isAudio) DownitIcons.Music else DownitIcons.Play,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(18.dp),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            com.mo3gza.downit.ui.component.DownitIconTile(
+                icon = if (task.isAudio) DownitIcons.MusicNote else DownitIcons.Movie,
+                danger = task.badge == TaskBadge.Error,
             )
-        }
-        Spacer(Modifier.size(11.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = task.title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (task.meta.isNotEmpty()) {
+            Spacer(Modifier.size(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = task.meta,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = task.title,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (task.meta.isNotEmpty()) {
+                    Text(
+                        text = task.meta,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+            Spacer(Modifier.size(8.dp))
+            Badge(task = task)
         }
-        Spacer(Modifier.size(8.dp))
-        Badge(task = task)
-        Icon(
-            imageVector = DownitIcons.More,
-            contentDescription = stringResource(R.string.show_more_actions),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
+        if (task.badge == TaskBadge.Running || task.badge == TaskBadge.Fetching) {
+            Spacer(Modifier.height(12.dp))
+            com.mo3gza.downit.ui.component.KeptProgressBar(
+                progress = task.progress?.takeIf { it >= 0f && task.badge == TaskBadge.Running },
+            )
+        }
     }
 }
 
@@ -784,8 +652,8 @@ private fun Badge(task: HomeTaskRow) {
             TaskBadge.Done -> stringResource(R.string.done_badge) to DownitColors.Success
             TaskBadge.Running ->
                 (task.progress?.takeIf { it >= 0 }?.let { "${(it * 100).toInt()}%" } ?: "…") to
-                    DownitColors.BlueLight
-            TaskBadge.Fetching -> stringResource(R.string.fetching_badge) to DownitColors.BlueLight
+                    MaterialTheme.colorScheme.primary
+            TaskBadge.Fetching -> stringResource(R.string.fetching_badge) to MaterialTheme.colorScheme.primary
             TaskBadge.Error -> "!" to MaterialTheme.colorScheme.error
             TaskBadge.Canceled -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
             TaskBadge.Idle -> "…" to MaterialTheme.colorScheme.onSurfaceVariant
@@ -793,11 +661,11 @@ private fun Badge(task: HomeTaskRow) {
     Text(
         text = label,
         color = color,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
         maxLines = 1,
         modifier =
-            Modifier.clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
-                .background(color.copy(alpha = 0.16f))
-                .padding(horizontal = 8.dp, vertical = 3.dp),
+            Modifier.clip(DownitShapes.capsule)
+                .background(color.copy(alpha = if (isDownitDark) 0.16f else 0.10f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }

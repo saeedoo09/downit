@@ -193,15 +193,12 @@ fun AboutPage(
                 AnimatedContent(targetState = state, label = "check") { s ->
                     when (s) {
                         CheckState.Idle ->
-                            DownitGradientButton(onClick = { check() }) {
-                                Icon(DownitIcons.Update, null, tint = DownitColors.OnAccent, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = stringResource(R.string.check_for_updates),
-                                    color = DownitColors.OnAccent,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(start = 8.dp),
-                                )
-                            }
+                            com.mo3gza.downit.ui.component.DownitPillButton(
+                                text = stringResource(R.string.check_for_updates),
+                                icon = DownitIcons.Update,
+                                filled = true,
+                                onClick = { check() },
+                            )
                         CheckState.Checking ->
                             StatusPill(text = stringResource(R.string.checking_updates)) {
                                 CircularProgressIndicator(
@@ -346,7 +343,7 @@ private fun StatusPill(
     Row(
         modifier =
             Modifier.heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))
+                .clip(CircleShape)
                 .background(color.copy(alpha = 0.12f))
                 .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
                 .padding(horizontal = 20.dp),

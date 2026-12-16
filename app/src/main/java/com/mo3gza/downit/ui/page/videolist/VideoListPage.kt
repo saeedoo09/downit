@@ -99,7 +99,20 @@ import com.mo3gza.downit.ui.component.ConfirmButton
 import com.mo3gza.downit.ui.component.DismissButton
 import com.mo3gza.downit.ui.component.MediaListItem
 import com.mo3gza.downit.ui.component.DownitDialog
-import com.mo3gza.downit.ui.component.DownitSearchBar
+import com.mo3gza.downit.ui.component.DownitCircleButton
+import com.mo3gza.downit.ui.component.DownitSectionHeader
+import com.mo3gza.downit.ui.component.DownitSwitchRow
+import com.mo3gza.downit.ui.component.DownitTitleBar
+import com.mo3gza.downit.ui.component.KeptChip
+import com.mo3gza.downit.ui.component.KeptChipStyle
+import com.mo3gza.downit.ui.component.KeptDialog
+import com.mo3gza.downit.ui.component.KeptEmptyState
+import com.mo3gza.downit.ui.component.KeptSearchField
+import com.mo3gza.downit.ui.component.KeptSmallIconButton
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import com.mo3gza.downit.ui.component.VideoFilterChip
 import com.mo3gza.downit.ui.svg.DynamicColorImageVectors
 import com.mo3gza.downit.ui.svg.drawablevectors.videoSteaming
@@ -176,37 +189,42 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
 
     val lazyListState = rememberLazyListState()
 
+    /** Kept filter chips: All / Video / Audio, then one chip per site. */
     @Composable
     fun FilterChips(modifier: Modifier = Modifier) {
-        Row(modifier.horizontalScroll(rememberScrollState()).selectableGroup()) {
-            Row(modifier = Modifier.padding(horizontal = 8.dp)) {
-                VideoFilterChip(
-                    selected = viewState.audioFilter,
-                    onClick = { viewModel.clickAudioFilter() },
-                    label = stringResource(id = R.string.audio),
-                )
-
-                VideoFilterChip(
-                    selected = viewState.videoFilter,
-                    onClick = { viewModel.clickVideoFilter() },
-                    label = stringResource(id = R.string.video),
-                )
-                if (filterSet.size > 1) {
-                    VerticalDivider(
-                        modifier =
-                            Modifier.padding(horizontal = 6.dp)
-                                .height(24.dp)
-                                .width(1f.dp)
-                                .align(Alignment.CenterVertically),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+        Row(
+            modifier.horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            KeptChip(
+                text = stringResource(R.string.filter_all),
+                selected = !viewState.audioFilter && !viewState.videoFilter && viewState.activeFilterIndex == -1,
+                onClick = {
+                    if (viewState.audioFilter) viewModel.clickAudioFilter()
+                    if (viewState.videoFilter) viewModel.clickVideoFilter()
+                    if (viewState.activeFilterIndex != -1) viewModel.clickExtractorFilter(viewState.activeFilterIndex)
+                },
+            )
+            KeptChip(
+                text = stringResource(id = R.string.video),
+                icon = DownitIcons.Movie,
+                selected = viewState.videoFilter,
+                onClick = { viewModel.clickVideoFilter() },
+            )
+            KeptChip(
+                text = stringResource(id = R.string.audio),
+                icon = DownitIcons.MusicNote,
+                selected = viewState.audioFilter,
+                onClick = { viewModel.clickAudioFilter() },
+            )
+            if (filterSet.size > 1) {
+                for (i in 0 until filterSet.size) {
+                    KeptChip(
+                        text = filterSet.elementAt(i),
+                        style = KeptChipStyle.Secondary,
+                        selected = viewState.activeFilterIndex == i,
+                        onClick = { viewModel.clickExtractorFilter(i) },
                     )
-                    for (i in 0 until filterSet.size) {
-                        VideoFilterChip(
-                            selected = viewState.activeFilterIndex == i,
-                            onClick = { viewModel.clickExtractorFilter(i) },
-                            label = filterSet.elementAt(i),
-                        )
-                    }
                 }
             }
         }
@@ -284,228 +302,98 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
         }
     }
 
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(modifier = Modifier, text = stringResource(R.string.downloads_history))
-                },
-                actions = {
-                    Row {
-                        if (fullVideoList.isNotEmpty()) {
-                            IconToggleButton(
-                                modifier = Modifier,
-                                onCheckedChange = {
-                                    view.slightHapticFeedback()
-                                    viewModel.toggleSearch(it)
-                                    if (it) {
-                                        scope.launch {
-                                            delay(50)
-                                            lazyListState.animateScrollToItem(0)
-                                        }
-                                    }
-                                },
-                                checked = viewState.isSearching,
-                            ) {
-                                Icon(
-                                    imageVector = DownitIcons.Search,
-                                    contentDescription = stringResource(R.string.search),
-                                )
-                            }
-                        }
-                        var expanded by remember { mutableStateOf(false) }
-                        Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                            IconButton(onClick = { expanded = true }) {
-                                Icon(
-                                    imageVector = DownitIcons.MoreVert,
-                                    contentDescription =
-                                        stringResource(id = R.string.show_more_actions),
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = expanded,
-                                onDismissRequest = { expanded = false },
-                            ) {
-                                if (visibleItemCount.intValue > 0) {
-                                    DropdownMenuItem(
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector =
-                                                    DownitIcons.DriveFileMove,
-                                                contentDescription = null,
-                                            )
-                                        },
-                                        text = {
-                                            Text(text = stringResource(id = R.string.export_backup))
-                                        },
-                                        onClick = {
-                                            showExportDialog = true
-                                            expanded = false
-                                        },
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = DownitIcons.Restore,
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    text = {
-                                        Text(text = stringResource(id = R.string.import_backup))
-                                    },
-                                    onClick = {
-                                        showImportDialog = true
-                                        expanded = false
-                                    },
-                                )
-                            }
-                        }
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-        bottomBar = {
-            AnimatedVisibility(
-                isSelectEnabled,
-                enter = expandVertically(),
-                exit = shrinkVertically(),
-            ) {
-                BottomAppBar(modifier = Modifier.padding(bottom = com.mo3gza.downit.ui.theme.FloatingNavReservedHeight)) {
-                    val selectAllText = stringResource(R.string.select_all)
-                    TriStateCheckbox(
-                        modifier = Modifier.semantics { this.contentDescription = selectAllText },
-                        state = checkBoxState,
-                        onClick = {
-                            view.slightHapticFeedback()
-                            when (checkBoxState) {
-                                ToggleableState.On -> selectedItemIds.clear()
-                                else -> {
-                                    for (item in videoList) {
-                                        if (
-                                            !selectedItemIds.contains(item.id) &&
-                                                item.filterSort(viewState, filterSet)
-                                        ) {
-                                            selectedItemIds.add(item.id)
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                    )
-                    Text(
-                        modifier = Modifier.weight(1f),
-                        text =
-                            stringResource(R.string.multiselect_item_count)
-                                .format(selectedVideoCount.intValue, selectedAudioCount.intValue),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    IconButton(
-                        onClick = {
-                            view.slightHapticFeedback()
-                            showRemoveMultipleItemsDialog = true
-                        },
-                        enabled = selectedItemIds.isNotEmpty(),
-                    ) {
-                        Icon(
-                            imageVector = DownitIcons.DeleteSweep,
-                            contentDescription = stringResource(id = R.string.remove),
-                        )
-                    }
-                }
-            }
-        },
-        snackbarHost = { SnackbarHost(hostState = hostState) },
-    ) { innerPadding ->
-        val cellCount =
-            when (LocalWindowWidthState.current) {
-                WindowWidthSizeClass.Expanded -> 2
-                else -> 1
-            }
-        val span: (LazyGridItemSpanScope) -> GridItemSpan = { GridItemSpan(cellCount) }
-        val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
-        val listPadding =
-            androidx.compose.foundation.layout.PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding(),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                bottom =
-                    innerPadding.calculateBottomPadding() +
-                        (if (isSelectEnabled) 0.dp else com.mo3gza.downit.ui.theme.FloatingNavReservedHeight),
-            )
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         val nowHasItems =
             com.mo3gza.downit.ui.page.downloadv2.nowHasItems(
                 historyPaths = fullVideoList.map { it.videoPath }.toSet()
             )
-        LazyColumn(modifier = Modifier, state = lazyListState, contentPadding = listPadding) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = lazyListState,
+            contentPadding =
+                androidx.compose.foundation.layout.PaddingValues(
+                    bottom = com.mo3gza.downit.ui.theme.FloatingNavReservedHeight + if (isSelectEnabled) 76.dp else 0.dp
+                ),
+        ) {
             val historyPaths = fullVideoList.map { it.videoPath }.toSet()
+            item(key = "header") {
+                DownitTitleBar(
+                    title = stringResource(R.string.downloads_history),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
+                ) {
+                    var expanded by remember { mutableStateOf(false) }
+                    Box {
+                        DownitCircleButton(
+                            icon = DownitIcons.MoreVert,
+                            contentDescription = stringResource(id = R.string.show_more_actions),
+                            onClick = { expanded = true },
+                        )
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                            shape = com.mo3gza.downit.ui.theme.DownitShapes.row,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ) {
+                            if (visibleItemCount.intValue > 0) {
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(DownitIcons.DriveFileMove, null, tint = MaterialTheme.colorScheme.primary) },
+                                    text = { Text(stringResource(id = R.string.export_backup), style = MaterialTheme.typography.bodyLarge) },
+                                    onClick = {
+                                        showExportDialog = true
+                                        expanded = false
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(DownitIcons.Restore, null, tint = MaterialTheme.colorScheme.primary) },
+                                text = { Text(stringResource(id = R.string.import_backup), style = MaterialTheme.typography.bodyLarge) },
+                                onClick = {
+                                    showImportDialog = true
+                                    expanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            if (fullVideoList.isNotEmpty()) {
+                item(key = "search") {
+                    KeptSearchField(
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                        value = viewState.searchText,
+                        onValueChange = {
+                            if (!viewState.isSearching) viewModel.toggleSearch(true)
+                            viewModel.updateSearchText(it)
+                            if (it.isEmpty()) viewModel.toggleSearch(false)
+                        },
+                        placeholder = stringResource(R.string.search_in_downloads),
+                    )
+                }
+                item(key = "chips") { FilterChips(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) }
+            }
             item(key = "now") {
                 com.mo3gza.downit.ui.page.downloadv2.NowSection(historyPaths = historyPaths)
             }
             if (fullVideoList.isEmpty() && !nowHasItems) {
                 item(key = "empty") {
-                    Box(modifier = Modifier.fillParentMaxHeight(0.7f).fillMaxWidth()) {
-                Column(
-                        modifier = Modifier.align(Alignment.Center).widthIn(max = 360.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier.padding(vertical = 20.dp)
-                                    .width(72.dp)
-                                    .height(72.dp)
-                                    .clip(
-                                        RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)
-                                    )
-                                    .background(
-                                        DownitColors.gradientDiagonal
-                                    ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = DownitIcons.FolderDown,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.width(34.dp).height(34.dp),
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.no_downloaded_media),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Box(modifier = Modifier.fillParentMaxHeight(0.65f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        KeptEmptyState(
+                            icon = DownitIcons.Download,
+                            title = stringResource(R.string.no_downloaded_media),
+                            description = stringResource(R.string.no_downloads_desc),
                         )
-                    }
-    
                     }
                 }
             }
             if (fullVideoList.isNotEmpty()) {
-                item {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.section_history),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 22.dp, top = 4.dp),
-                        )
-                        AnimatedVisibility(visible = viewState.isSearching) {
-                            DownitSearchBar(
-                                modifier =
-                                    Modifier.padding(horizontal = 12.dp).padding(vertical = 8.dp),
-                                text = viewState.searchText,
-                                placeholderText = stringResource(R.string.search_in_downloads),
-                                onValueChange = viewModel::updateSearchText,
-                            )
-                        }
-                        FilterChips(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                    }
+                item(key = "historyHeader") {
+                    DownitSectionHeader(
+                        text = stringResource(R.string.section_history),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+                    )
                 }
             }
             for (info in videoList) {
-
                 item(key = info.id, contentType = { info.videoPath.contains(AUDIO_REGEX) }) {
                     with(info) {
                         AnimatedVisibility(
@@ -555,6 +443,67 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
             }
             item { Box(Modifier.height(24.dp)) }
         }
+
+        // Kept selection bar: a glass capsule above the tab bar.
+        AnimatedVisibility(
+            visible = isSelectEnabled,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            Row(
+                modifier =
+                    Modifier.padding(start = 14.dp, end = 14.dp, bottom = com.mo3gza.downit.ui.theme.FloatingNavReservedHeight - 8.dp)
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .clip(com.mo3gza.downit.ui.theme.DownitShapes.navBar)
+                        .background(com.mo3gza.downit.ui.theme.navFill)
+                        .border(1.dp, com.mo3gza.downit.ui.theme.hairline, com.mo3gza.downit.ui.theme.DownitShapes.navBar)
+                        .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                KeptSmallIconButton(
+                    icon = DownitIcons.Close,
+                    contentDescription = stringResource(R.string.cancel),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    onClick = { isSelectEnabled = false },
+                )
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.selected_count, selectedItemIds.size),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                KeptSmallIconButton(
+                    icon = if (checkBoxState == ToggleableState.On) DownitIcons.RemoveDone else DownitIcons.SelectAll,
+                    contentDescription = stringResource(R.string.select_all),
+                    tint = MaterialTheme.colorScheme.primary,
+                    onClick = {
+                        view.slightHapticFeedback()
+                        when (checkBoxState) {
+                            ToggleableState.On -> selectedItemIds.clear()
+                            else ->
+                                for (item in videoList) {
+                                    if (!selectedItemIds.contains(item.id) && item.filterSort(viewState, filterSet))
+                                        selectedItemIds.add(item.id)
+                                }
+                        }
+                    },
+                )
+                KeptSmallIconButton(
+                    icon = DownitIcons.Delete,
+                    contentDescription = stringResource(id = R.string.remove),
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = {
+                        if (selectedItemIds.isNotEmpty()) {
+                            view.slightHapticFeedback()
+                            showRemoveMultipleItemsDialog = true
+                        }
+                    },
+                )
+            }
+        }
+        SnackbarHost(hostState = hostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
 
     if (showBottomSheet) {
@@ -585,41 +534,29 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
     }
 
     if (showRemoveMultipleItemsDialog) {
-        DownitDialog(
+        KeptDialog(
+            title = stringResource(R.string.delete_info),
+            text = stringResource(R.string.delete_multiple_items_msg).format(selectedItemIds.size),
+            icon = DownitIcons.Delete,
+            danger = true,
+            confirmText = stringResource(R.string.remove),
             onDismissRequest = { showRemoveMultipleItemsDialog = false },
-            icon = { Icon(DownitIcons.DeleteSweep, null) },
-            title = { Text(stringResource(R.string.delete_info)) },
-            text = {
-                Column {
-                    Text(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                        text =
-                            stringResource(R.string.delete_multiple_items_msg)
-                                .format(selectedItemIds.size),
-                    )
-                    CheckBoxItem(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        text =
-                            stringResource(R.string.delete_file) +
-                                " (${selectedFileSizeSum.toFileSizeText()})",
-                        checked = deleteFile,
-                    ) {
-                        deleteFile = !deleteFile
-                    }
-                }
+            onConfirm = {
+                viewModel.deleteDownloadHistory(
+                    infoList = videoList.filter { selectedItemIds.contains(it.id) },
+                    deleteFile = deleteFile,
+                )
+                showRemoveMultipleItemsDialog = false
+                isSelectEnabled = false
             },
-            confirmButton = {
-                ConfirmButton {
-                    viewModel.deleteDownloadHistory(
-                        infoList = videoList.filter { selectedItemIds.contains(it.id) },
-                        deleteFile = deleteFile,
-                    )
-                    showRemoveMultipleItemsDialog = false
-                    isSelectEnabled = false
-                }
-            },
-            dismissButton = { DismissButton { showRemoveMultipleItemsDialog = false } },
-        )
+        ) {
+            DownitSwitchRow(
+                title = stringResource(R.string.delete_file),
+                description = selectedFileSizeSum.toFileSizeText(),
+                checked = deleteFile,
+                onCheckedChange = { deleteFile = it },
+            )
+        }
     }
 
     var backupString by remember { mutableStateOf("") }

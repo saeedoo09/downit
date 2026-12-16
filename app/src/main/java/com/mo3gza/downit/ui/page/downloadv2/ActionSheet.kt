@@ -1,5 +1,12 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.ui.component.KeptActionTile
+import com.mo3gza.downit.ui.theme.downitCard
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+
 import com.mo3gza.downit.ui.icon.DownitIcons
 
 import android.content.res.Configuration
@@ -50,7 +57,6 @@ import com.mo3gza.downit.download.Task.DownloadState.ReadyWithInfo
 import com.mo3gza.downit.download.Task.DownloadState.Running
 import com.mo3gza.downit.ui.common.LocalFixedColorRoles
 import com.mo3gza.downit.ui.component.ActionSheetItem
-import com.mo3gza.downit.ui.component.ActionSheetPrimaryButton
 import com.mo3gza.downit.ui.component.DownitModalBottomSheet
 import com.mo3gza.downit.ui.page.downloadv2.configure.PreferencesMock
 import com.mo3gza.downit.ui.theme.ErrorTonalPalettes
@@ -65,157 +71,135 @@ import kotlinx.coroutines.launch
 
 @Composable
 private fun ShareButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = LocalFixedColorRoles.current.secondaryFixed,
-        contentColor = LocalFixedColorRoles.current.onSecondaryFixedVariant,
-        imageVector = DownitIcons.Share,
+        icon = DownitIcons.Share,
         text = stringResource(R.string.share),
+        danger = false,
         onClick = onClick,
     )
 }
 
 @Composable
 private fun PlayButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = LocalFixedColorRoles.current.primaryFixed,
-        contentColor = LocalFixedColorRoles.current.onPrimaryFixedVariant,
-        imageVector = DownitIcons.PlayArrow,
+        icon = DownitIcons.PlayArrow,
         text = stringResource(R.string.open_file),
+        danger = false,
         onClick = onClick,
     )
 }
 
 @Composable
 private fun ResumeButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = LocalFixedColorRoles.current.tertiaryFixed,
-        contentColor = LocalFixedColorRoles.current.onTertiaryFixedVariant,
-        imageVector = DownitIcons.RestartAlt,
+        icon = DownitIcons.RestartAlt,
         text = stringResource(R.string.resume),
+        danger = false,
         onClick = onClick,
     )
 }
 
 @Composable
 private fun ErrorReportButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = ErrorTonalPalettes.accent1(80.0),
-        contentColor = ErrorTonalPalettes.accent1(10.0),
-        imageVector = DownitIcons.ErrorOutline,
+        icon = DownitIcons.ErrorOutline,
         text = stringResource(R.string.copy_error_report),
+        danger = true,
         onClick = onClick,
     )
 }
 
 @Composable
 private fun DeleteButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        imageVector = DownitIcons.Delete,
-        outlineColor = MaterialTheme.colorScheme.outlineVariant,
+        icon = DownitIcons.Delete,
         text = stringResource(R.string.delete),
+        danger = true,
         onClick = onClick,
     )
 }
 
 @Composable
 private fun CancelButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        imageVector = DownitIcons.Cancel,
+        icon = DownitIcons.Cancel,
         text = stringResource(R.string.cancel),
+        danger = false,
         onClick = onClick,
     )
 }
 
 @Composable
 private fun DownloadLogButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = LocalFixedColorRoles.current.secondaryFixed,
-        contentColor = LocalFixedColorRoles.current.onSecondaryFixedVariant,
-        imageVector = DownitIcons.TextSnippet,
+        icon = DownitIcons.TextSnippet,
         text = stringResource(R.string.show_logs),
+        danger = false,
         onClick = onClick,
     )
 }
 
 @Composable
 private fun CopyURLButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        outlineColor = MaterialTheme.colorScheme.outlineVariant,
-        imageVector = DownitIcons.ContentCopy,
+        icon = DownitIcons.ContentCopy,
         text = stringResource(R.string.copy_link),
+        danger = false,
         onClick = onClick,
     )
 }
 
 @Composable
 private fun OpenVideoURLButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        outlineColor = MaterialTheme.colorScheme.outlineVariant,
-        imageVector = DownitIcons.OpenInNew,
+        icon = DownitIcons.OpenInNew,
         text = stringResource(R.string.open_url),
+        danger = false,
         onClick = onClick,
     )
 }
 
 @Composable
 private fun OpenThumbnailURLButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionSheetPrimaryButton(
+    KeptActionTile(
         modifier = modifier,
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        outlineColor = MaterialTheme.colorScheme.outlineVariant,
-        imageVector = DownitIcons.Image,
+        icon = DownitIcons.Image,
         text = stringResource(R.string.thumbnail),
+        danger = false,
         onClick = onClick,
     )
 }
 
 @Composable
 fun Title(imageModel: Any?, title: String, author: String, downloadState: DownloadState) {
-
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        /*        AsyncImageImpl(
-            model = imageModel,
-            modifier =
-                Modifier.height(64.dp).aspectRatio(16f / 9f, matchHeightConstraintsFirst = true),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-        )*/
-        //        Spacer(Modifier.width(12.dp))
-
-        Column(modifier = Modifier.height(IntrinsicSize.Min)) {
-            Column(Modifier) {
-                Text(text = title, style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(2.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (author.isNotEmpty() && author != "null")
                 Text(
                     text = author,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Spacer(Modifier.height(8.dp))
-
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
             ListItemStateText(downloadState = downloadState)
         }
     }
@@ -242,8 +226,9 @@ fun SheetContent(
 
         item {
             LazyRow(
-                modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp),
+                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 ActionButtons(
                     task = task,
@@ -415,90 +400,41 @@ private fun SheetPreview() {
     }
 }
 
+/** Download details as a Kept info card: label in `sub`, value in SemiBold, rows split by `line`. */
 @Composable
 fun ActionSheetInfo(modifier: Modifier = Modifier, task: Task, viewState: ViewState) {
     with(viewState) {
-        Column(modifier = modifier) {
-            HorizontalDivider()
-            Text(
-                stringResource(R.string.media_info),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 8.dp),
-            )
-            ActionSheetItem(
-                text = {
-                    Text(
-                        task.timeCreated.toLocalizedString(),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        "${duration.toDurationText()} · ${fileSizeApprox.toFileSizeText()}",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                },
-                leadingIcon = {
-                    Icon(imageVector = DownitIcons.FileDownload, contentDescription = null)
-                },
-            )
-
-            videoFormats?.forEachIndexed { _index, fmt ->
-                val index = _index + 1
-                val fileSizeText = (fmt.fileSize ?: fmt.fileSizeApprox).toFileSizeText()
-                val bitRateText = fmt.vbr.toBitrateText()
-                val codecText = fmt.vcodec?.substringBefore(delimiter = ".") ?: ""
-
-                val title = "${stringResource(R.string.video)} #$index: ${fmt.formatNote}"
-                val details =
-                    listOf(codecText, fmt.resolution, bitRateText, fileSizeText)
-                        .filterNot { it.isNullOrBlank() }
-                        .joinToString(separator = " · ")
-
-                ActionSheetItem(
-                    text = {
-                        Text(title, style = MaterialTheme.typography.titleSmall)
-                        Text(details, style = MaterialTheme.typography.bodySmall)
-                    },
-                    leadingIcon = {
-                        Icon(imageVector = DownitIcons.VideoFile, contentDescription = null)
-                    },
-                )
+        Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            com.mo3gza.downit.ui.component.DownitSectionHeader(stringResource(R.string.media_info))
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.fillMaxWidth().downitCard().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                val rows = buildList {
+                    add(stringResource(R.string.date_added) to task.timeCreated.toLocalizedString())
+                    if (duration > 0) add(stringResource(R.string.duration) to duration.toDurationText())
+                    if (fileSizeApprox > 0) add(stringResource(R.string.size) to fileSizeApprox.toFileSizeText())
+                    videoFormats?.firstOrNull()?.let { fmt ->
+                        add(
+                            stringResource(R.string.video) to
+                                listOf(fmt.resolution, fmt.vcodec?.substringBefore("."), fmt.vbr.toBitrateText())
+                                    .filterNot { it.isNullOrBlank() }
+                                    .joinToString(" · ")
+                        )
+                    }
+                    (audioOnlyFormats?.firstOrNull() ?: videoFormats?.firstOrNull { it.containsAudio() })?.let { fmt ->
+                        add(
+                            stringResource(R.string.audio) to
+                                listOf(fmt.acodec?.substringBefore("."), fmt.abr.toBitrateText())
+                                    .filterNot { it.isNullOrBlank() }
+                                    .joinToString(" · ")
+                        )
+                    }
+                    if (extractorKey.isNotEmpty()) add(stringResource(R.string.site) to extractorKey)
+                    add(stringResource(R.string.download_page) to url)
+                }
+                rows.forEachIndexed { index, (label, value) ->
+                    com.mo3gza.downit.ui.component.KeptInfoRow(label = label, value = value, showDivider = index < rows.lastIndex)
+                }
             }
-
-            val audioFormats: List<Format> = buildList {
-                videoFormats?.filter { it.containsAudio() }?.let { addAll(it) }
-                audioOnlyFormats?.let { addAll(it) }
-            }
-
-            audioFormats.forEachIndexed { _index, fmt ->
-                val index = _index + 1
-                val fileSizeText = (fmt.fileSize ?: fmt.fileSizeApprox).toFileSizeText()
-                val bitRateText = fmt.abr.toBitrateText()
-                val codecText = fmt.acodec?.substringBefore(delimiter = ".") ?: ""
-
-                val title = "${stringResource(R.string.audio)} #$index: ${fmt.formatNote}"
-                val details =
-                    listOf(codecText, bitRateText, fileSizeText)
-                        .filterNot { it.isBlank() }
-                        .joinToString(separator = " · ")
-
-                ActionSheetItem(
-                    text = {
-                        Text(title, style = MaterialTheme.typography.titleSmall)
-                        Text(details, style = MaterialTheme.typography.bodySmall)
-                    },
-                    leadingIcon = {
-                        Icon(imageVector = DownitIcons.AudioFile, contentDescription = null)
-                    },
-                )
-            }
-
-            ActionSheetItem(
-                text = {
-                    Text(text = extractorKey, style = MaterialTheme.typography.titleSmall)
-                    Text(text = url, style = MaterialTheme.typography.bodySmall)
-                },
-                leadingIcon = { Icon(imageVector = DownitIcons.Link, contentDescription = null) },
-            )
         }
     }
 }

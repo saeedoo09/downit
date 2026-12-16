@@ -32,6 +32,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mo3gza.downit.R
 import com.mo3gza.downit.download.DownloaderV2
 import com.mo3gza.downit.download.Task
@@ -110,15 +111,12 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
 
     if (sorted.isNotEmpty() || scheduled.isNotEmpty()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
+            com.mo3gza.downit.ui.component.DownitSectionHeader(
                 text = stringResource(R.string.section_now),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 6.dp, bottom = 2.dp),
+                modifier = Modifier.padding(bottom = 0.dp),
             )
             scheduled.toList().forEach { item ->
                 key(item.id) {
@@ -229,43 +227,45 @@ private fun ScheduledRow(
                 )
             else -> stringResource(R.string.scheduled)
         }
-    androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth()
-            .downitCard()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    com.mo3gza.downit.ui.component.KeptCard(
+        modifier = Modifier.fillMaxWidth(),
+        padding = androidx.compose.foundation.layout.PaddingValues(14.dp),
     ) {
         androidx.compose.foundation.layout.Row(
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            androidx.compose.material3.Icon(
-                imageVector = com.mo3gza.downit.ui.icon.DownitIcons.Schedule,
-                contentDescription = stringResource(R.string.scheduled),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Column(Modifier.weight(1f)) {
+            com.mo3gza.downit.ui.component.DownitIconTile(com.mo3gza.downit.ui.icon.DownitIcons.Schedule)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = whenText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
                     maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = whenText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
             }
         }
-        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            androidx.compose.material3.TextButton(onClick = onStart) {
-                Text(stringResource(R.string.start_now))
-            }
-            androidx.compose.material3.TextButton(onClick = onCancel) {
-                Text(stringResource(R.string.cancel_schedule))
-            }
+        androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.mo3gza.downit.ui.component.DownitPillButton(
+                text = stringResource(R.string.start_now),
+                icon = com.mo3gza.downit.ui.icon.DownitIcons.PlayArrow,
+                filled = true,
+                height = 44.dp,
+                modifier = Modifier.weight(1f),
+                onClick = onStart,
+            )
+            com.mo3gza.downit.ui.component.DownitPillButton(
+                text = stringResource(R.string.cancel_schedule),
+                height = 44.dp,
+                modifier = Modifier.weight(1f),
+                onClick = onCancel,
+            )
         }
     }
 }

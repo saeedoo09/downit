@@ -3,6 +3,7 @@ package com.mo3gza.downit.ui.page.settings
 import com.mo3gza.downit.ui.icon.DownitIcons
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -120,32 +121,41 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
             Modifier.fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.statusBars),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = FloatingNavReservedHeight + 16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = FloatingNavReservedHeight + 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            Text(
-                text = stringResource(id = R.string.settings),
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 26.sp,
-                    letterSpacing = (-0.4).sp,
-                ),
-            )
-        }
+        item { com.mo3gza.downit.ui.component.DownitTitleBar(title = stringResource(id = R.string.settings)) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             item {
                 AnimatedVisibility(
                     visible = showBatteryHint && isActivityAvailable,
                     exit = shrinkVertically() + fadeOut(),
                 ) {
-                    PreferencesHintCard(
-                        title = stringResource(R.string.battery_configuration),
-                        icon = DownitIcons.EnergySavingsLeaf,
-                        description = stringResource(R.string.battery_configuration_desc),
-                    ) {
-                        launcher.launch(intent)
-                        showBatteryHint = !pm.isIgnoringBatteryOptimizations(context.packageName)
+                    com.mo3gza.downit.ui.component.KeptCard(modifier = Modifier.fillMaxWidth()) {
+                        androidx.compose.foundation.layout.Row(
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            com.mo3gza.downit.ui.component.DownitIconTile(DownitIcons.EnergySavingsLeaf)
+                            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.battery_configuration), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    stringResource(R.string.battery_configuration_desc),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+                        com.mo3gza.downit.ui.component.DownitPillButton(
+                            text = stringResource(R.string.allow),
+                            icon = DownitIcons.Bolt,
+                            filled = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            launcher.launch(intent)
+                            showBatteryHint = !pm.isIgnoringBatteryOptimizations(context.packageName)
+                        }
                     }
                 }
             }
@@ -211,7 +221,7 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                     description = stringResource(R.string.version_name, App.packageInfo.versionName.orEmpty()) +
                         " · " + stringResource(R.string.check_for_updates),
                     onClick = { onNavigateTo(Route.ABOUT) },
-                    leading = { DownitBrandMark(size = 36.dp) },
+                    leading = { DownitBrandMark(size = 42.dp) },
                 ) {
                     Icon(
                         imageVector = DownitIcons.ChevronRight,

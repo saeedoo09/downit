@@ -44,25 +44,19 @@ fun AppearancePreferences(onNavigateBack: () -> Unit, onNavigateTo: (String) -> 
             }
         }
         item {
-            val mode = com.mo3gza.downit.ui.component.NavStyle.mode
-            DownitSection(title = stringResource(R.string.nav_style)) {
+            val font = com.mo3gza.downit.ui.theme.AppFont.choice
+            DownitSection(title = stringResource(R.string.app_font)) {
                 listOf(
-                    com.mo3gza.downit.ui.component.NavStyle.FULL to R.string.nav_style_full,
-                    com.mo3gza.downit.ui.component.NavStyle.BLUR to R.string.nav_style_blur,
-                    com.mo3gza.downit.ui.component.NavStyle.SIMPLE to R.string.nav_style_simple,
-                ).forEachIndexed { i, (value, label) ->
-                    if (i > 0) com.mo3gza.downit.ui.component.DownitRowDivider()
-                    com.mo3gza.downit.ui.component.DownitRow(
+                    Triple(com.mo3gza.downit.ui.theme.AppFont.SYSTEM, R.string.font_system, R.string.font_system_desc),
+                    Triple(com.mo3gza.downit.ui.theme.AppFont.PLEX, R.string.font_plex, R.string.font_plex_desc),
+                ).forEach { (value, label, desc) ->
+                    com.mo3gza.downit.ui.component.DownitChoiceRow(
                         title = stringResource(label),
-                        onClick = { com.mo3gza.downit.ui.component.NavStyle.set(value) },
-                    ) {
-                        if (mode == value)
-                            androidx.compose.material3.Icon(
-                                imageVector = DownitIcons.Check,
-                                contentDescription = null,
-                                tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                            )
-                    }
+                        description = stringResource(desc),
+                        icon = DownitIcons.TextFields,
+                        selected = font == value,
+                        onClick = { com.mo3gza.downit.ui.theme.AppFont.set(value) },
+                    )
                 }
             }
         }

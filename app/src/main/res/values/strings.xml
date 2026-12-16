@@ -42,7 +42,7 @@
     <string name="link_copied">Link copied to clipboard</string>
     <string name="open_url">Open link</string>
     <string name="remove">Remove</string>
-    <string name="delete_file">Delete file</string>
+    <string name="delete_file">Also delete the file</string>
     <string name="about">About</string>
     <string name="back">Back</string>
     <string name="release_desc">Look for changelogs and new versions</string>
@@ -54,7 +54,7 @@
     <string name="advanced_settings">Advanced</string>
     <string name="display_settings">Dark theme, dynamic color, languages</string>
     <string name="dark_theme">Dark theme</string>
-    <string name="follow_system">System</string>
+    <string name="follow_system">Follow phone</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="cancel">Cancel</string>
@@ -198,7 +198,7 @@
     <string name="clear_all_cookies">Clear all cookies</string>
     <string name="clear_all_cookies_desc">Delete all the cookies stored in the app for good?</string>
     <string name="audio_format">Audio format</string>
-    <string name="no_downloaded_media">No downloaded media</string>
+    <string name="no_downloaded_media">No downloads yet</string>
     <string name="auto_update_disabled_msg">Auto-update is not available for %1$s builds. If you don\'t have %1$s installed on your device, or would like to preview upcoming new features in Downit, please consider %2$s.</string>
     <string name="switch_to_github_builds">switching to GitHub builds</string>
     <string name="okay">Okay</string>
@@ -378,4 +378,18 @@
     <string name="nav_style_blur">Blur · stronger blur</string>
     <string name="nav_style_simple">Simple · flat</string>
     <string name="schedule_added">Added to Downloads (scheduled)</string>
+    <string name="filter_all">All</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="no_downloads_desc">Paste a link on Home, or share one from any app, and it shows up here.</string>
+    <string name="app_font">Font</string>
+    <string name="font_system">System font</string>
+    <string name="font_system_desc">Your phone\'s own font</string>
+    <string name="font_plex">IBM Plex Sans Arabic</string>
+    <string name="font_plex_desc">Clear Arabic and Latin, built into the app</string>
+    <string name="date_added">Date added</string>
+    <string name="duration">Duration</string>
+    <string name="size">Size</string>
+    <string name="site">Site</string>
+    <string name="download_page">Download page</string>
+    <string name="allow">Allow</string>
 </resources>

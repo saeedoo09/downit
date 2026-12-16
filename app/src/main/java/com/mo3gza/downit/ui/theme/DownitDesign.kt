@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Downit design tokens = Kept's design language, value for value
- * (design-preview v0.6.1): flat blue accent, neutral surfaces, alpha lines,
- * 72/76% glass, 12dp cards, 18dp floating bar, system type scale.
+ * Downit design tokens = Kept 0.7.9's design language, value for value
+ * (docs/KEPT-DESIGN.md): flat blue accent, neutral surfaces, alpha lines,
+ * 72/76% glass, 20dp cards, 14dp rows and tiles, 64dp capsule bar.
  */
 object DownitColors {
     // Light theme
@@ -110,28 +110,42 @@ object DownitColors {
 }
 
 object DownitShapes {
-    /** Kept: 12dp cards, rows and tiles. */
-    val Radius = 12.dp
-    /** Kept: 18dp floating bar. */
-    val NavRadius = 18.dp
+    /** Kept 0.7.9 KCard / list item card: 20dp on all four corners. */
+    val Radius = 20.dp
+    /** Kept setting row clip and icon tile: 14dp. */
+    val RowRadius = 14.dp
+    /** Kept pill button: 16dp. */
+    val PillRadius = 16.dp
+    val NavRadius = 20.dp
     private val shape = RoundedCornerShape(Radius)
 
     val capsule = RoundedCornerShape(percent = 50)
     val capsuleSmall = capsule
-    val row = shape
+    val row = RoundedCornerShape(RowRadius)
     val card = shape
     val cardLarge = shape
-    val iconTile = shape
-    val thumb = shape
-    /** Kept 0.7.4: full capsule bar (32dp) with a 28dp bubble. */
+    val iconTile = RoundedCornerShape(RowRadius)
+    val thumb = RoundedCornerShape(RowRadius)
+    val pill = RoundedCornerShape(PillRadius)
+    /** Kept: full capsule bar (32dp = half of 64) with a 28dp bubble. */
     val navBar = RoundedCornerShape(32.dp)
     val navItem = RoundedCornerShape(28.dp)
     /** Kept icon button: 14dp corners. */
-    val iconButton = RoundedCornerShape(14.dp)
-    val sheet = RoundedCornerShape(topStart = NavRadius, topEnd = NavRadius)
+    val iconButton = RoundedCornerShape(RowRadius)
+    val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
     /** Nested corner: [Radius] minus the padding between the two surfaces. */
     fun inner(padding: Dp) = RoundedCornerShape((Radius - padding).coerceAtLeast(6.dp))
+}
+
+/** Kept motion values (docs/KEPT-DESIGN.md §4). */
+object KeptMotion {
+    const val Fast = 150
+    const val Medium = 200
+    const val Select = 180
+    const val Slow = 300
+    const val CardPress = 0.98f
+    const val PillPress = 0.97f
 }
 
 /** True when the current scheme is the dark one. */
@@ -207,7 +221,7 @@ val cardSurface: Color
 fun Modifier.glassCapsule(shape: RoundedCornerShape = DownitShapes.capsule): Modifier =
     this.clip(shape).background(glassFill).border(1.dp, glassBorder, shape)
 
-/** Kept card: 12dp, 1dp `line` border, no shadow. */
+/** Kept KCard: 20dp, 1dp `line` border, no shadow. */
 @Composable
 fun Modifier.downitCard(shape: RoundedCornerShape = DownitShapes.card): Modifier =
     this.clip(shape).background(cardSurface).border(1.dp, hairline, shape)

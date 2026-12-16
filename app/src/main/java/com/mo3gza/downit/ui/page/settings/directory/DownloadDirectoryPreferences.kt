@@ -2,6 +2,8 @@
 
 package com.mo3gza.downit.ui.page.settings.directory
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import com.mo3gza.downit.ui.icon.DownitIcons
 
 import android.Manifest
@@ -220,193 +222,163 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
         else storagePermission.launchPermissionRequest()
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        snackbarHost = {
-            SnackbarHost(modifier = Modifier.systemBarsPadding(), hostState = snackbarHostState)
-        },
-        topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(
-                        modifier = Modifier,
-                        text = stringResource(id = R.string.download_directory),
+    Box(Modifier.fillMaxSize()) {
+        com.mo3gza.downit.ui.component.DownitPage(
+            title = stringResource(id = R.string.download_directory),
+            onNavigateBack = onNavigateBack,
+        ) {
+            if (isCustomCommandEnabled || showDirectoryAlert)
+                item {
+                    com.mo3gza.downit.ui.component.DownitSection(title = null) {
+                        if (isCustomCommandEnabled)
+                            com.mo3gza.downit.ui.component.DownitRow(
+                                title = stringResource(id = R.string.custom_command_enabled_hint),
+                                icon = DownitIcons.Info,
+                            )
+                        if (showDirectoryAlert)
+                            com.mo3gza.downit.ui.component.DownitRow(
+                                title = stringResource(R.string.permission_issue),
+                                description = stringResource(R.string.permission_issue_desc),
+                                icon = DownitIcons.SdCardAlert,
+                                danger = true,
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) {
+                                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                            data = Uri.parse("package:" + context.packageName)
+                                            if (resolveActivity(context.packageManager) != null)
+                                                context.startActivity(this)
+                                        }
+                                    }
+                                },
+                            )
+                    }
+                }
+            item {
+                com.mo3gza.downit.ui.component.DownitSection(title = stringResource(R.string.general_settings)) {
+                    if (!isCustomCommandEnabled) {
+                        com.mo3gza.downit.ui.component.DownitRow(
+                            title = stringResource(id = R.string.video_directory),
+                            description = videoDirectoryText,
+                            enabled = !isPrivateDirectoryEnabled && !sdcardDownload,
+                            icon = DownitIcons.VideoLibrary,
+                            onClick = { openDirectoryChooser(directory = Directory.VIDEO) },
+                        )
+                        com.mo3gza.downit.ui.component.DownitRow(
+                            title = stringResource(id = R.string.audio_directory),
+                            description = audioDirectoryText,
+                            enabled = !isPrivateDirectoryEnabled && !sdcardDownload,
+                            icon = DownitIcons.LibraryMusic,
+                            onClick = { openDirectoryChooser(directory = Directory.AUDIO) },
+                        )
+                    }
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = stringResource(id = R.string.custom_command_directory),
+                        description = customCommandDirectory.ifEmpty { stringResource(id = R.string.set_directory_desc) },
+                        icon = DownitIcons.Folder,
+                        onClick = { showCustomCommandDirectoryDialog = true },
                     )
-                },
-                navigationIcon = { BackButton { onNavigateBack() } },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) {
-        LazyColumn(modifier = Modifier, contentPadding = it) {
-            if (isCustomCommandEnabled)
-                item {
-                    PreferenceInfo(text = stringResource(id = R.string.custom_command_enabled_hint))
-                }
-
-            if (showDirectoryAlert)
-                item {
-                    PreferencesHintCard(
-                        title = stringResource(R.string.permission_issue),
-                        description = stringResource(R.string.permission_issue_desc),
-                        icon = DownitIcons.SdCardAlert,
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = stringResource(id = R.string.sdcard_directory),
+                        description = sdcardUri.ifEmpty { stringResource(id = R.string.set_directory_desc) },
+                        icon = DownitIcons.SdCard,
+                        enabled = !isCustomCommandEnabled,
+                        onClick = { openDirectoryChooser(Directory.SDCARD) },
                     ) {
-                        if (
-                            Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()
-                        ) {
-                            Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                data = Uri.parse("package:" + context.packageName)
-                                if (resolveActivity(context.packageManager) != null)
-                                    context.startActivity(this)
+                        Box(
+                            Modifier.clickable(enabled = !isCustomCommandEnabled) {
+                                if (sdcardUri.isNotEmpty()) {
+                                    sdcardDownload = !sdcardDownload
+                                    PreferenceUtil.updateValue(SDCARD_DOWNLOAD, sdcardDownload)
+                                } else {
+                                    openDirectoryChooser(Directory.SDCARD)
+                                }
                             }
+                        ) {
+                            com.mo3gza.downit.ui.component.DownitSwitch(checked = sdcardDownload, enabled = !isCustomCommandEnabled)
                         }
                     }
-                }
-            item { PreferenceSubtitle(text = stringResource(R.string.general_settings)) }
-            if (!isCustomCommandEnabled) {
-                item {
-                    PreferenceItem(
-                        title = stringResource(id = R.string.video_directory),
-                        description = videoDirectoryText,
-                        enabled = !isPrivateDirectoryEnabled && !sdcardDownload,
-                        icon = DownitIcons.VideoLibrary,
-                    ) {
-                        openDirectoryChooser(directory = Directory.VIDEO)
-                    }
-                }
-                item {
-                    PreferenceItem(
-                        title = stringResource(id = R.string.audio_directory),
-                        description = audioDirectoryText,
-                        enabled = !isPrivateDirectoryEnabled && !sdcardDownload,
-                        icon = DownitIcons.LibraryMusic,
-                    ) {
-                        openDirectoryChooser(directory = Directory.AUDIO)
-                    }
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = stringResource(id = R.string.subdirectory),
+                        description = stringResource(id = R.string.subdirectory_desc),
+                        icon = DownitIcons.SnippetFolder,
+                        enabled = !isCustomCommandEnabled && !sdcardDownload,
+                        onClick = { showSubdirectoryDialog = true },
+                    )
                 }
             }
             item {
-                PreferenceItem(
-                    title = stringResource(id = R.string.custom_command_directory),
-                    description =
-                        customCommandDirectory.ifEmpty {
-                            stringResource(id = R.string.set_directory_desc)
+                com.mo3gza.downit.ui.component.DownitSection(title = stringResource(R.string.privacy)) {
+                    com.mo3gza.downit.ui.component.DownitSwitchRow(
+                        title = stringResource(id = R.string.private_directory),
+                        description = stringResource(R.string.private_directory_desc),
+                        icon = DownitIcons.TabUnselected,
+                        enabled = !showDirectoryAlert && !sdcardDownload && !isCustomCommandEnabled,
+                        checked = isPrivateDirectoryEnabled,
+                        onCheckedChange = {
+                            isPrivateDirectoryEnabled = it
+                            PreferenceUtil.updateValue(PRIVATE_DIRECTORY, isPrivateDirectoryEnabled)
                         },
-                    icon = DownitIcons.Folder,
-                ) {
-                    showCustomCommandDirectoryDialog = true
+                    )
                 }
-            }
-            item {
-                PreferenceSwitchWithDivider(
-                    title = stringResource(id = R.string.sdcard_directory),
-                    description =
-                        sdcardUri.ifEmpty { stringResource(id = R.string.set_directory_desc) },
-                    isChecked = sdcardDownload,
-                    enabled = !isCustomCommandEnabled,
-                    isSwitchEnabled = !isCustomCommandEnabled,
-                    onChecked = {
-                        if (sdcardUri.isNotEmpty()) {
-                            sdcardDownload = !sdcardDownload
-                            PreferenceUtil.updateValue(SDCARD_DOWNLOAD, sdcardDownload)
-                        } else {
-                            openDirectoryChooser(Directory.SDCARD)
-                        }
-                    },
-                    icon = DownitIcons.SdCard,
-                    onClick = { openDirectoryChooser(Directory.SDCARD) },
-                )
-            }
-            item {
-                PreferenceItem(
-                    title = stringResource(id = R.string.subdirectory),
-                    description = stringResource(id = R.string.subdirectory_desc),
-                    icon = DownitIcons.SnippetFolder,
-                    enabled = !isCustomCommandEnabled && !sdcardDownload,
-                ) {
-                    showSubdirectoryDialog = true
-                }
-            }
-            item { PreferenceSubtitle(text = stringResource(R.string.privacy)) }
-            item {
-                PreferenceSwitch(
-                    title = stringResource(id = R.string.private_directory),
-                    description = stringResource(R.string.private_directory_desc),
-                    icon = DownitIcons.TabUnselected,
-                    enabled = !showDirectoryAlert && !sdcardDownload && !isCustomCommandEnabled,
-                    isChecked = isPrivateDirectoryEnabled,
-                    onClick = {
-                        isPrivateDirectoryEnabled = !isPrivateDirectoryEnabled
-                        PreferenceUtil.updateValue(PRIVATE_DIRECTORY, isPrivateDirectoryEnabled)
-                    },
-                )
-            }
-            item { PreferenceSubtitle(text = stringResource(R.string.advanced_settings)) }
-            item {
-                PreferenceItem(
-                    title = stringResource(R.string.output_template),
-                    description = stringResource(id = R.string.output_template_desc),
-                    icon = DownitIcons.FolderSpecial,
-                    enabled = !isCustomCommandEnabled && !sdcardDownload,
-                    onClick = { showOutputTemplateDialog = true },
-                )
             }
             item {
                 var restrictFilenames by RESTRICT_FILENAMES.booleanState
-                PreferenceSwitch(
-                    title = stringResource(id = R.string.restrict_filenames),
-                    icon = DownitIcons.Spellcheck,
-                    description = stringResource(id = R.string.restrict_filenames_desc),
-                    isChecked = restrictFilenames,
-                ) {
-                    restrictFilenames = !restrictFilenames
-                    RESTRICT_FILENAMES.updateBoolean(restrictFilenames)
+                com.mo3gza.downit.ui.component.DownitSection(title = stringResource(R.string.advanced_settings)) {
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = stringResource(R.string.output_template),
+                        description = stringResource(id = R.string.output_template_desc),
+                        icon = DownitIcons.FolderSpecial,
+                        enabled = !isCustomCommandEnabled && !sdcardDownload,
+                        onClick = { showOutputTemplateDialog = true },
+                    )
+                    com.mo3gza.downit.ui.component.DownitSwitchRow(
+                        title = stringResource(id = R.string.restrict_filenames),
+                        description = stringResource(id = R.string.restrict_filenames_desc),
+                        icon = DownitIcons.Spellcheck,
+                        checked = restrictFilenames,
+                        onCheckedChange = {
+                            restrictFilenames = it
+                            RESTRICT_FILENAMES.updateBoolean(it)
+                        },
+                    )
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = stringResource(R.string.clear_temp_files),
+                        description = stringResource(R.string.clear_temp_files_desc),
+                        icon = DownitIcons.FolderDelete,
+                        onClick = { showClearTempDialog = true },
+                    )
                 }
             }
-            item {
-                PreferenceItem(
-                    title = stringResource(R.string.clear_temp_files),
-                    description = stringResource(R.string.clear_temp_files_desc),
-                    icon = DownitIcons.FolderDelete,
-                    onClick = { showClearTempDialog = true },
-                )
-            }
         }
+        SnackbarHost(
+            modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding(),
+            hostState = snackbarHostState,
+        )
     }
 
     if (showClearTempDialog) {
-        AlertDialog(
+        com.mo3gza.downit.ui.component.KeptDialog(
+            title = stringResource(id = R.string.clear_temp_files),
+            text = stringResource(R.string.clear_temp_files_info, getExternalTempDir().absolutePath),
+            icon = DownitIcons.FolderDelete,
+            danger = true,
+            confirmText = stringResource(R.string.clear),
             onDismissRequest = { showClearTempDialog = false },
-            icon = { Icon(DownitIcons.FolderDelete, null) },
-            title = { Text(stringResource(id = R.string.clear_temp_files)) },
-            dismissButton = { DismissButton { showClearTempDialog = false } },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.clear_temp_files_info,
-                        getExternalTempDir().absolutePath,
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-            confirmButton = {
-                ConfirmButton {
-                    showClearTempDialog = false
-                    scope.launch(Dispatchers.IO) {
-                        FileUtil.clearTempFiles(context.getConfigDirectory())
-                        val count =
-                            FileUtil.run {
-                                clearTempFiles(getExternalTempDir()) +
-                                    clearTempFiles(context.getSdcardTempDir(null)) +
-                                    clearTempFiles(context.getInternalTempDir())
-                            }
-
-                        withContext(Dispatchers.Main) {
-                            snackbarHostState.showSnackbar(
-                                context.getString(R.string.clear_temp_files_count).format(count)
-                            )
+            onConfirm = {
+                showClearTempDialog = false
+                scope.launch(Dispatchers.IO) {
+                    FileUtil.clearTempFiles(context.getConfigDirectory())
+                    val count =
+                        FileUtil.run {
+                            clearTempFiles(getExternalTempDir()) +
+                                clearTempFiles(context.getSdcardTempDir(null)) +
+                                clearTempFiles(context.getInternalTempDir())
                         }
+                    withContext(Dispatchers.Main) {
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.clear_temp_files_count).format(count)
+                        )
                     }
                 }
             },
