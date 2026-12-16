@@ -1,99 +1,124 @@
 package com.mo3gza.downit
 
 import android.content.Intent
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mo3gza.downit.download.DownloaderV2
+import com.mo3gza.downit.download.ScheduleChoice
+import com.mo3gza.downit.download.ScheduledDownloads
+import com.mo3gza.downit.download.Task
 import com.mo3gza.downit.ui.common.LocalDarkTheme
 import com.mo3gza.downit.ui.common.SettingsProvider
-import com.mo3gza.downit.ui.page.downloadv2.configure.Config
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialog
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
-import com.mo3gza.downit.ui.page.downloadv2.configure.FormatPage
-import com.mo3gza.downit.ui.page.downloadv2.configure.PlaylistSelectionPage
+import com.mo3gza.downit.ui.component.DownitBrandMark
+import com.mo3gza.downit.ui.component.DownitCircleButton
+import com.mo3gza.downit.ui.component.DownitDownloadButton
+import com.mo3gza.downit.ui.component.pageStartAlign
+import com.mo3gza.downit.ui.icon.DownitIcons
+import com.mo3gza.downit.ui.page.downloadv2.ErrorCard
+import com.mo3gza.downit.ui.page.downloadv2.HomeActions
+import com.mo3gza.downit.ui.page.downloadv2.HomeUiState
+import com.mo3gza.downit.ui.page.downloadv2.HomeViewModel
+import com.mo3gza.downit.ui.page.downloadv2.QualityList
+import com.mo3gza.downit.ui.page.downloadv2.VideoCard
+import com.mo3gza.downit.ui.page.downloadv2.VideoSkeleton
+import com.mo3gza.downit.ui.page.downloadv2.homeDownloadPreferences
 import com.mo3gza.downit.ui.theme.DownitTheme
-import com.mo3gza.downit.util.DownloadUtil
+import com.mo3gza.downit.ui.theme.hairline
 import com.mo3gza.downit.util.PreferenceUtil
 import com.mo3gza.downit.util.matchUrlFromSharedText
 import com.mo3gza.downit.util.setLanguage
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import org.koin.androidx.viewmodel.ext.android.getViewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
-private const val TAG = "QuickDownloadActivity"
-
+/**
+ * The share target: a small card that slides up over the app the link came
+ * from (the browser, YouTube...). It reads the link, shows the video and its
+ * qualities, and starts the download without opening the full app.
+ */
 class QuickDownloadActivity : ComponentActivity() {
-    private var sharedUrlCached: String = ""
+    private val homeViewModel: HomeViewModel by viewModel()
+    private val downloader: DownloaderV2 by inject()
 
-    private fun Intent.getSharedURL(): String? {
-        val intent = this
+    /** The link in a SEND (shared text) or VIEW (opened link) intent, or null. */
+    private fun Intent.sharedUrl(): String? =
+        when (action) {
+            Intent.ACTION_VIEW -> dataString
+            Intent.ACTION_SEND -> getStringExtra(Intent.EXTRA_TEXT)?.let { matchUrlFromSharedText(it) }
+            else -> null
+        }?.takeIf { it.isNotBlank() }
 
-        return when (intent.action) {
-            Intent.ACTION_VIEW -> {
-                intent.dataString
-            }
-
-            Intent.ACTION_SEND -> {
-                intent.getStringExtra(Intent.EXTRA_TEXT)?.let { sharedContent ->
-                    intent.removeExtra(Intent.EXTRA_TEXT)
-                    matchUrlFromSharedText(sharedContent)
-                }
-            }
-
-            else -> {
-                null
-            }
+    /** Loads the link from [intent]; returns false (and closes) when there is none. */
+    private fun take(intent: Intent?): Boolean {
+        val url = intent?.sharedUrl()
+        if (url == null) {
+            Toast.makeText(this, R.string.share_no_link, Toast.LENGTH_SHORT).show()
+            finish()
+            return false
         }
+        homeViewModel.onUrlChange(url)
+        return true
     }
 
-    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3Api::class)
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        intent.getSharedURL()?.let { sharedUrlCached = it }
-
-        if (sharedUrlCached.isEmpty()) {
-            finish()
-        }
-
-        App.startService()
-
-        enableEdgeToEdge()
-
-        window.run {
-            setBackgroundDrawable(ColorDrawable(0))
-            setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-            )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-            } else {
-                setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT)
-            }
-        }
-
         if (Build.VERSION.SDK_INT < 33) {
             runBlocking { setLanguage(PreferenceUtil.getLocaleFromPreference()) }
         }
-
-        val viewModel: DownloadDialogViewModel = getViewModel()
-        viewModel.postAction(Action.ShowSheet(listOf(sharedUrlCached)))
+        // Only on a fresh start: after rotation the view model still holds the link.
+        if (savedInstanceState == null && !take(intent)) return
+        App.startService()
+        enableEdgeToEdge()
 
         setContent {
             SettingsProvider(calculateWindowSizeClass(this).widthSizeClass) {
@@ -101,69 +126,187 @@ class QuickDownloadActivity : ComponentActivity() {
                     darkTheme = LocalDarkTheme.current.isDarkTheme(),
                     isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
                 ) {
-                    var preferences by remember {
-                        mutableStateOf(DownloadUtil.DownloadPreferences.createFromPreferences())
-                    }
-
-                    val sheetValue = viewModel.sheetValueFlow.collectAsStateWithLifecycle().value
-
-                    val state = viewModel.sheetStateFlow.collectAsStateWithLifecycle().value
-
-                    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-                    val selectionState =
-                        viewModel.selectionStateFlow.collectAsStateWithLifecycle().value
-
-                    var showDialog by remember { mutableStateOf(false) }
-
-                    LaunchedEffect(sheetValue, selectionState) {
-                        if (sheetValue == DownloadDialogViewModel.SheetValue.Expanded) {
-                            showDialog = true
-                        } else if (sheetValue == DownloadDialogViewModel.SheetValue.Hidden) {
-                            launch { sheetState.hide() }
-                                .invokeOnCompletion {
-                                    showDialog = false
-                                    if (selectionState == SelectionState.Idle) {
-                                        this@QuickDownloadActivity.finish()
-                                    }
-                                }
-                        }
-                    }
-
-                    if (showDialog) {
-                        DownloadDialog(
-                            state = state,
-                            sheetState = sheetState,
-                            config = Config(),
-                            preferences = preferences,
-                            onPreferencesUpdate = { preferences = it },
-                            onActionPost = { viewModel.postAction(it) },
-                        )
-                    }
-
-                    when (selectionState) {
-                        is SelectionState.FormatSelection ->
-                            FormatPage(
-                                state = selectionState,
-                                onDismissRequest = {
-                                    viewModel.postAction(Action.Reset)
-                                    this.finish()
-                                },
-                            )
-
-                        SelectionState.Idle -> {}
-                        is SelectionState.PlaylistSelection -> {
-                            PlaylistSelectionPage(
-                                state = selectionState,
-                                onDismissRequest = {
-                                    viewModel.postAction(Action.Reset)
-                                    this.finish()
-                                },
-                            )
-                        }
-                    }
+                    ShareWindow()
                 }
             }
+        }
+    }
+
+    /** A second share while the window is open replaces the link. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        take(intent)
+    }
+
+    @Composable
+    private fun ShareWindow() {
+        val url by homeViewModel.url.collectAsStateWithLifecycle()
+        val state by homeViewModel.state.collectAsStateWithLifecycle()
+        val selectedHeight by homeViewModel.selectedHeight.collectAsStateWithLifecycle()
+        val favoriteHeight by homeViewModel.favoriteHeight.collectAsStateWithLifecycle()
+        var subtitles by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        val visible = remember { MutableTransitionState(false).apply { targetState = true } }
+
+        fun close() {
+            visible.targetState = false
+            scope.launch {
+                delay(220)
+                finish()
+            }
+        }
+        BackHandler { close() }
+
+        fun start(choice: ScheduleChoice?) {
+            val ready = state as? HomeUiState.Ready ?: return
+            val prefs = homeDownloadPreferences(selectedHeight, subtitles)
+            if (choice == null) {
+                downloader.enqueue(Task(url = ready.url, preferences = prefs))
+                Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show()
+            } else {
+                ScheduledDownloads.schedule(
+                    context = applicationContext,
+                    url = ready.url,
+                    title = ready.info.title,
+                    preferences = prefs,
+                    choice = choice,
+                )
+                Toast.makeText(this, R.string.schedule_added, Toast.LENGTH_SHORT).show()
+            }
+            close()
+        }
+
+        val actions =
+            HomeActions(
+                onUrlChange = homeViewModel::onUrlChange,
+                onPaste = {},
+                onClear = { close() },
+                onRetry = homeViewModel::retry,
+                onSelect = homeViewModel::select,
+                onToggleFavorite = homeViewModel::toggleFavorite,
+                onSubtitlesChange = { subtitles = it },
+                onDownload = { start(null) },
+                onSchedule = { start(it) },
+                onMoreFormats = {
+                    // Every format and option lives in the app: open it with this link.
+                    com.mo3gza.downit.ui.page.downloadv2.PendingLink.url.value = url
+                    startActivity(
+                        Intent(this, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    )
+                    finish()
+                },
+            )
+
+        // Dimmed backdrop over the source app; a tap outside closes the window.
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = if (visible.targetState) 0.38f else 0f))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() },
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            AnimatedVisibility(
+                visibleState = visible,
+                enter = slideInVertically { it / 2 } + fadeIn(),
+                exit = slideOutVertically { it / 2 } + fadeOut(),
+            ) {
+                Column(
+                    modifier =
+                        Modifier.statusBarsPadding()
+                            .padding(top = 48.dp)
+                            .fillMaxWidth()
+                            .background(
+                                MaterialTheme.colorScheme.background,
+                                RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                            )
+                            // Swallow taps so they don't reach the backdrop.
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 10.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        Modifier.align(Alignment.CenterHorizontally)
+                            .padding(bottom = 2.dp)
+                            .background(hairline, RoundedCornerShape(50))
+                            .padding(horizontal = 18.dp, vertical = 2.5.dp)
+                    )
+                    Header(url = url, onClose = { close() })
+                    Column(
+                        modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        when (val s = state) {
+                            is HomeUiState.Ready -> {
+                                VideoCard(state = s)
+                                QualityList(
+                                    ready = s,
+                                    selectedHeight = selectedHeight,
+                                    favoriteHeight = favoriteHeight,
+                                    subtitles = subtitles,
+                                    actions = actions,
+                                )
+                            }
+                            is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry)
+                            else -> VideoSkeleton()
+                        }
+                    }
+                    if (state is HomeUiState.Ready)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            DownitCircleButton(
+                                icon = DownitIcons.Schedule,
+                                contentDescription = stringResource(R.string.schedule),
+                                tint = MaterialTheme.colorScheme.primary,
+                                onClick = { start(ScheduleChoice.NoTime) },
+                            )
+                            DownitDownloadButton(
+                                modifier = Modifier.weight(1f),
+                                text = stringResource(R.string.download),
+                                onClick = { start(null) },
+                            )
+                        }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Header(url: String, onClose: () -> Unit) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            DownitBrandMark(size = 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                    textAlign = pageStartAlign(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = android.net.Uri.parse(url).host?.removePrefix("www.").orEmpty().ifEmpty { url },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = pageStartAlign(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            DownitCircleButton(
+                icon = DownitIcons.Close,
+                contentDescription = stringResource(R.string.close),
+                size = 44.dp,
+                onClick = onClose,
+            )
         }
     }
 }

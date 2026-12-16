@@ -231,12 +231,24 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                 state.downloadState == ReadyWithInfo || state.downloadState == Idle
             }
             ?.let { (task, state) ->
-                when (state.downloadState) {
-                    Idle -> task.prepare()
-                    ReadyWithInfo -> task.download()
-                    else -> {
-                        throw IllegalStateException()
+                // One bad task must never stop the queue: mark it failed and move on.
+                runCatching {
+                    when (state.downloadState) {
+                        Idle -> task.prepare()
+                        ReadyWithInfo ->
+                            // Restored from a backup without its info: fetch it again first.
+                            if (state.videoInfo == null && task.type !is TypeInfo.CustomCommand) task.downloadState = Idle
+                            else task.download()
+                        else -> Unit
                     }
+                }.onFailure {
+                    android.util.Log.e("DownloaderV2", "task ${task.id} could not start", it)
+                    if (taskStateMap.contains(task))
+                        task.downloadState =
+                            Error(
+                                throwable = it,
+                                action = if (state.downloadState == Idle) FetchInfo else Download,
+                            )
                 }
             }
     }
@@ -313,7 +325,17 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         runCatching {
             App.connectivityManager.registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
+                    // Called on a binder thread: hop to the main thread before touching the
+                    // snapshot state map the UI and the queue read.
                     override fun onAvailable(network: Network) {
+                        scope.launch(Dispatchers.Main) { resumeAfterReconnect(resumes) }
+                    }
+                }
+            )
+        }
+    }
+
+    private fun resumeAfterReconnect(resumes: MutableMap<String, Int>) {
                         taskStateMap.entries.toList().forEach { (task, state) ->
                             val ds = state.downloadState
                             if (ds is Error) {
@@ -325,10 +347,6 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                                 }
                             }
                         }
-                    }
-                }
-            )
-        }
     }
 
     private fun Task.download() {
@@ -440,9 +458,8 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                         FetchInfo -> Idle
                     }
             }
-            else -> {
-                throw IllegalStateException()
-            }
+            // Already running or finished: nothing to restart.
+            else -> Unit
         }
     }
 

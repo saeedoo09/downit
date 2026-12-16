@@ -164,7 +164,7 @@
     <string name="download_subtitles">تنزيل الترجمات</string>
     <string name="sdcard_directory">مجلد ذاكرة SD</string>
     <string name="auto_subtitle">الترجمة التلقائية</string>
-    <string name="title_activity_share">تنزيل سريع</string>
+    <string name="title_activity_share">Downit</string>
     <string name="video_title_sample_text">نص نموذجي لعنوان الفيديو</string>
     <string name="subtitle_language">لغات الترجمة</string>
     <string name="copy_log">نسخ السجل</string>
@@ -396,4 +396,9 @@
     <string name="allow">سماح</string>
     <string name="fail_network">النت فصل، دوس إعادة المحاولة</string>
     <string name="fail_generic">التنزيل فشل</string>
+    <string name="download_started">التنزيل بدأ</string>
+    <string name="share_no_link">مفيش لينك في اللي اتبعت</string>
+    <string name="open_in_app">افتح في Downit</string>
+    <string name="copied_link_title">تنزّل اللينك اللي نسخته؟</string>
+    <string name="use_link">استخدمه</string>
 </resources>

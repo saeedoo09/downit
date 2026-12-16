@@ -34,6 +34,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
         context = this.baseContext
+        if (savedInstanceState == null) handleLink(intent)
         setContent {
             KoinContext {
                 val windowSizeClass = calculateWindowSizeClass(this)
@@ -49,41 +50,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Shares go to the small share window (QuickDownloadActivity). The app itself only takes a
+     * link handed over from inside Downit, and puts it in the Home link box.
+     */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val url = intent.getSharedURL()
-        if (url != null) {
-            dialogViewModel.postAction(DownloadDialogViewModel.Action.ShowSheet(listOf(url)))
-        }
+        handleLink(intent)
     }
 
-    private fun Intent.getSharedURL(): String? {
-        val intent = this
-
-        return when (intent.action) {
-            Intent.ACTION_VIEW -> {
-                intent.dataString
+    private fun handleLink(intent: Intent?) {
+        val url =
+            when (intent?.action) {
+                Intent.ACTION_VIEW -> intent.dataString
+                Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { matchUrlFromSharedText(it) }
+                else -> null
             }
-
-            Intent.ACTION_SEND -> {
-                intent.getStringExtra(Intent.EXTRA_TEXT)?.let { sharedContent ->
-                    intent.removeExtra(Intent.EXTRA_TEXT)
-                    matchUrlFromSharedText(sharedContent).also { matchedUrl ->
-                        if (sharedUrlCached != matchedUrl) {
-                            sharedUrlCached = matchedUrl
-                        }
-                    }
-                }
-            }
-
-            else -> {
-                null
-            }
-        }
+        if (!url.isNullOrBlank()) com.mo3gza.downit.ui.page.downloadv2.PendingLink.url.value = url
     }
 
     companion object {
         private const val TAG = "MainActivity"
-        private var sharedUrlCached = ""
     }
 }

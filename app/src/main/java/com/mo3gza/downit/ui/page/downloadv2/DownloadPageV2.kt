@@ -54,6 +54,22 @@ sealed interface UiAction {
     data class CopyErrorReport(val throwable: Throwable) : UiAction
 }
 
+/** A link handed over from outside the Home screen (the share window's "More options"). */
+object PendingLink {
+    val url = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+}
+
+/** Download settings for what Home (or the share window) has picked: a height, or 0 for audio only. */
+fun homeDownloadPreferences(selectedHeight: Int, subtitles: Boolean): DownloadUtil.DownloadPreferences {
+    val audio = selectedHeight == 0
+    return DownloadUtil.DownloadPreferences.createFromPreferences()
+        .copy(
+            extractAudio = audio,
+            formatIdString = if (audio) "" else formatForHeight(selectedHeight),
+            downloadSubtitle = subtitles,
+        )
+}
+
 /** The yt-dlp format string for "best video up to [height]p plus best audio". */
 internal fun formatForHeight(height: Int): String =
     "bv*[height<=$height]+ba/b[height<=$height]/bv*+ba/b"
@@ -75,6 +91,14 @@ fun DownloadPageV2(
     val favoriteHeight by homeViewModel.favoriteHeight.collectAsStateWithLifecycle()
     var subtitles by rememberSaveable { mutableStateOf(false) }
 
+    val pending by PendingLink.url.collectAsStateWithLifecycle()
+    LaunchedEffect(pending) {
+        pending?.let {
+            homeViewModel.onUrlChange(it)
+            PendingLink.url.value = null
+        }
+    }
+
     val running =
         downloader
             .getTaskStateMap()
@@ -88,7 +112,12 @@ fun DownloadPageV2(
             onUrlChange = homeViewModel::onUrlChange,
             onPaste = {
                 view.slightHapticFeedback()
-                clipboardManager.getText()?.let { homeViewModel.onUrlChange(it.toString()) }
+                clipboardManager.getText()?.let {
+                    homeViewModel.onUrlChange(it.toString())
+                    val link = com.mo3gza.downit.util.matchUrlFromString(it.toString())
+                    if (link.isNotEmpty())
+                        com.mo3gza.downit.util.PreferenceUtil.run { com.mo3gza.downit.util.LAST_CLIP.updateString(link.hashCode().toString()) }
+                }
             },
             onClear = homeViewModel::clear,
             onRetry = homeViewModel::retry,
@@ -105,14 +134,7 @@ fun DownloadPageV2(
                 view.slightHapticFeedback()
                 val ready = state as? HomeUiState.Ready
                 if (ready != null) {
-                    val audio = selectedHeight == 0
-                    val prefs =
-                        DownloadUtil.DownloadPreferences.createFromPreferences()
-                            .copy(
-                                extractAudio = audio,
-                                formatIdString = if (audio) "" else formatForHeight(selectedHeight),
-                                downloadSubtitle = subtitles,
-                            )
+                    val prefs = homeDownloadPreferences(selectedHeight, subtitles)
                     dialogViewModel.postAction(
                         Action.DownloadWithPreset(urlList = listOf(ready.url), preferences = prefs)
                     )
@@ -123,14 +145,7 @@ fun DownloadPageV2(
                 view.slightHapticFeedback()
                 val ready = state as? HomeUiState.Ready
                 if (ready != null) {
-                    val audio = selectedHeight == 0
-                    val prefs =
-                        DownloadUtil.DownloadPreferences.createFromPreferences()
-                            .copy(
-                                extractAudio = audio,
-                                formatIdString = if (audio) "" else formatForHeight(selectedHeight),
-                                downloadSubtitle = subtitles,
-                            )
+                    val prefs = homeDownloadPreferences(selectedHeight, subtitles)
                     com.mo3gza.downit.download.ScheduledDownloads.schedule(
                         context = view.context.applicationContext,
                         url = ready.url,
@@ -156,6 +171,35 @@ fun DownloadPageV2(
             },
         )
 
+    // Catch a link copied in another app: checked each time Home comes back to the front.
+    // Android 10+ only lets the focused app read the clipboard, so wait a beat after resume.
+    var clipUrl by remember { mutableStateOf<String?>(null) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val observer =
+            androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME)
+                    view.postDelayed(
+                        {
+                            val text = runCatching { clipboardManager.getText()?.text }.getOrNull().orEmpty()
+                            val link = com.mo3gza.downit.util.matchUrlFromString(text)
+                            val seen = com.mo3gza.downit.util.PreferenceUtil.run { com.mo3gza.downit.util.LAST_CLIP.getString() }
+                            clipUrl =
+                                link.takeIf {
+                                    it.isNotEmpty() && it.hashCode().toString() != seen && homeViewModel.url.value.isEmpty()
+                                }
+                        },
+                        400,
+                    )
+            }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    fun markClipSeen() {
+        clipUrl?.let { com.mo3gza.downit.util.PreferenceUtil.run { com.mo3gza.downit.util.LAST_CLIP.updateString(it.hashCode().toString()) } }
+        clipUrl = null
+    }
+
     Box(modifier = modifier.fillMaxSize().statusBarsPadding()) {
         val metered = rememberIsMetered()
         var dataAllowed by remember { mutableStateOf(CELLULAR_DOWNLOAD.getBoolean()) }
@@ -172,6 +216,14 @@ fun DownloadPageV2(
             favoriteHeight = favoriteHeight,
             subtitles = subtitles,
             actions = actions,
+            clipUrl = clipUrl,
+            onUseClip = {
+                view.slightHapticFeedback()
+                val link = clipUrl
+                markClipSeen()
+                link?.let { homeViewModel.onUrlChange(it) }
+            },
+            onDismissClip = { markClipSeen() },
             runningProgress = running?.progress,
             runningText = running?.progressText ?: "",
         )

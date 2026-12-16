@@ -138,6 +138,9 @@ fun DownitHomeContent(
     showDataSwitch: Boolean = false,
     dataAllowed: Boolean = false,
     onDataAllowedChange: (Boolean) -> Unit = {},
+    clipUrl: String? = null,
+    onUseClip: () -> Unit = {},
+    onDismissClip: () -> Unit = {},
 ) {
     val idle = state is HomeUiState.Idle
 
@@ -159,6 +162,18 @@ fun DownitHomeContent(
                     visible = showDataSwitch,
                     checked = dataAllowed,
                     onCheckedChange = onDataAllowedChange,
+                )
+            }
+            AnimatedVisibility(
+                visible = idle && clipUrl != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                CopiedLinkBar(
+                    url = clipUrl.orEmpty(),
+                    onUse = onUseClip,
+                    onDismiss = onDismissClip,
+                    modifier = Modifier.padding(bottom = 12.dp),
                 )
             }
             LinkBox(
@@ -297,7 +312,7 @@ private fun LinkBox(
 }
 
 @Composable
-private fun VideoCard(state: HomeUiState.Ready) {
+internal fun VideoCard(state: HomeUiState.Ready) {
     val info = state.info
     Column(modifier = Modifier.fillMaxWidth().downitCard().padding(8.dp)) {
         Box(
@@ -358,7 +373,7 @@ private fun VideoCard(state: HomeUiState.Ready) {
 }
 
 @Composable
-private fun VideoSkeleton() {
+internal fun VideoSkeleton() {
     val transition = rememberInfiniteTransition(label = "skeleton")
     val alpha by
         transition.animateFloat(
@@ -382,7 +397,7 @@ private fun VideoSkeleton() {
 }
 
 @Composable
-private fun ErrorCard(onRetry: () -> Unit) {
+internal fun ErrorCard(onRetry: () -> Unit) {
     Column(Modifier.fillMaxWidth().downitCard()) {
         com.mo3gza.downit.ui.component.KeptEmptyState(
             icon = DownitIcons.ErrorOutline,
@@ -400,7 +415,7 @@ private fun ErrorCard(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun QualityList(
+internal fun QualityList(
     ready: HomeUiState.Ready,
     selectedHeight: Int,
     favoriteHeight: Int,
@@ -681,4 +696,45 @@ private fun Badge(task: HomeTaskRow) {
                 .background(color.copy(alpha = if (isDownitDark) 0.16f else 0.10f))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
     )
+}
+
+
+/** "Download the link you copied?": offered once per new link on the clipboard. */
+@Composable
+private fun CopiedLinkBar(url: String, onUse: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    com.mo3gza.downit.ui.component.KeptCard(
+        modifier = modifier.fillMaxWidth(),
+        padding = androidx.compose.foundation.layout.PaddingValues(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+        onClick = onUse,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.mo3gza.downit.ui.component.DownitIconTile(DownitIcons.ContentPaste)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.copied_link_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = android.net.Uri.parse(url).let { (it.host?.removePrefix("www.") ?: "") + (it.path ?: "") }.ifEmpty { url },
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            com.mo3gza.downit.ui.component.DownitPillButton(
+                text = stringResource(R.string.use_link),
+                filled = true,
+                height = 36.dp,
+                onClick = onUse,
+            )
+            com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                icon = DownitIcons.Close,
+                contentDescription = stringResource(R.string.close),
+                onClick = onDismiss,
+            )
+        }
+    }
 }

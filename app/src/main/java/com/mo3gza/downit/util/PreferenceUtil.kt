@@ -50,6 +50,8 @@ const val VIDEO_QUALITY = "quality"
 
 /** Favourite download height (0 = none), picked from the Home quality list. */
 const val FAVORITE_QUALITY = "favorite_quality"
+/** Hash of the last clipboard link we offered, so the same copy isn't offered twice. */
+const val LAST_CLIP = "last_clip"
 
 const val FORMAT_SORTING = "format_sorting"
 const val SORTING_FIELDS = "sorting_fields"

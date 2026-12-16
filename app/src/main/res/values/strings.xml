@@ -167,7 +167,7 @@
     <string name="cookies_usage_msg">Downloading from some sites requires account authentication information. Click \"Generate new cookies\", enter the URL of the website and then log in with your account in the browser page, the app will generate it for you.</string>
     <string name="sdcard_directory">SD card folder</string>
     <string name="auto_subtitle">Automatic captions</string>
-    <string name="title_activity_share">Quick download</string>
+    <string name="title_activity_share">Downit</string>
     <string name="abs_hint">Most video streaming platforms deliver audio and video separately, you can select and merge an audio-only format with a video-only format to a single video.</string>
     <string name="video_title_sample_text">Video title sample text</string>
     <string name="video_creator_sample_text">Video creator sample text</string>
@@ -394,4 +394,9 @@
     <string name="allow">Allow</string>
     <string name="fail_network">Connection dropped, tap Retry</string>
     <string name="fail_generic">Download failed</string>
+    <string name="download_started">Download started</string>
+    <string name="share_no_link">No link found in what you shared</string>
+    <string name="open_in_app">Open in Downit</string>
+    <string name="copied_link_title">Download the link you copied?</string>
+    <string name="use_link">Use</string>
 </resources>
