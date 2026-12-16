@@ -18,6 +18,8 @@ import com.mo3gza.downit.NotificationActionReceiver
 import com.mo3gza.downit.NotificationActionReceiver.Companion.ACTION_CANCEL_TASK
 import com.mo3gza.downit.NotificationActionReceiver.Companion.ACTION_ERROR_REPORT
 import com.mo3gza.downit.NotificationActionReceiver.Companion.ACTION_KEY
+import com.mo3gza.downit.NotificationActionReceiver.Companion.ACTION_PAUSE_TASK
+import com.mo3gza.downit.NotificationActionReceiver.Companion.ACTION_RESUME_TASK
 import com.mo3gza.downit.NotificationActionReceiver.Companion.ERROR_REPORT_KEY
 import com.mo3gza.downit.NotificationActionReceiver.Companion.NOTIFICATION_ID_KEY
 import com.mo3gza.downit.NotificationActionReceiver.Companion.TASK_ID_KEY
@@ -66,44 +68,104 @@ object NotificationUtil {
         notificationManager.createNotificationChannel(serviceChannel)
     }
 
+    private fun taskAction(taskId: String, notificationId: Int, action: Int): PendingIntent =
+        Intent(context.applicationContext, NotificationActionReceiver::class.java)
+            .putExtra(TASK_ID_KEY, taskId)
+            .putExtra(NOTIFICATION_ID_KEY, notificationId)
+            .putExtra(ACTION_KEY, action)
+            .run {
+                PendingIntent.getBroadcast(
+                    context.applicationContext,
+                    // One request code per (task, action) so the buttons don't overwrite each other.
+                    notificationId * 4 + action,
+                    this,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+            }
+
+    private fun openAppIntent(): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, com.mo3gza.downit.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    /** A running download: progress bar, "45% · 2.1 MB/s · 0:30 left", Pause and Cancel. */
     fun notifyProgress(
         title: String,
         notificationId: Int = DEFAULT_NOTIFICATION_ID,
         progress: Int = PROGRESS_INITIAL,
         taskId: String? = null,
         text: String? = null,
+        canPause: Boolean = true,
     ) {
         if (!NOTIFICATION.getBoolean()) return
-        val pendingIntent =
-            taskId?.let {
-                Intent(context.applicationContext, NotificationActionReceiver::class.java)
-                    .putExtra(TASK_ID_KEY, taskId)
-                    .putExtra(NOTIFICATION_ID_KEY, notificationId)
-                    .putExtra(ACTION_KEY, ACTION_CANCEL_TASK)
-                    .run {
-                        PendingIntent.getBroadcast(
-                            context.applicationContext,
-                            notificationId,
-                            this,
-                            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
-                        )
-                    }
-            }
-
         NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_downit)
             .setContentTitle(title)
-            .setProgress(PROGRESS_MAX, progress, progress <= 0)
+            .setContentText(text)
+            .setProgress(PROGRESS_MAX, progress.coerceAtLeast(0), progress <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setSilent(true)
+            .setContentIntent(openAppIntent())
             .run {
-                pendingIntent?.let {
-                    addAction(R.drawable.outline_cancel_24, context.getString(R.string.cancel), it)
+                if (taskId != null) {
+                    if (canPause)
+                        addAction(
+                            R.drawable.outline_pause_24,
+                            context.getString(R.string.pause),
+                            taskAction(taskId, notificationId, ACTION_PAUSE_TASK),
+                        )
+                    addAction(
+                        R.drawable.outline_cancel_24,
+                        context.getString(R.string.cancel),
+                        taskAction(taskId, notificationId, ACTION_CANCEL_TASK),
+                    )
                 }
                 notificationManager.notify(notificationId, build())
             }
     }
+
+    /** A paused download stays in the shade with Resume and Cancel. */
+    fun notifyPaused(title: String, notificationId: Int, taskId: String, progress: Int, text: String?) {
+        if (!NOTIFICATION.getBoolean()) return
+        NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_downit)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setProgress(PROGRESS_MAX, progress.coerceAtLeast(0), false)
+            .setOngoing(false)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setContentIntent(openAppIntent())
+            .addAction(
+                R.drawable.outline_play_arrow_24,
+                context.getString(R.string.resume),
+                taskAction(taskId, notificationId, ACTION_RESUME_TASK),
+            )
+            .addAction(
+                R.drawable.outline_cancel_24,
+                context.getString(R.string.cancel),
+                taskAction(taskId, notificationId, ACTION_CANCEL_TASK),
+            )
+            .run { notificationManager.notify(notificationId, build()) }
+    }
+
+    /** "Finished 5 files · 1.2 GB · 1 failed", shown once when the queue empties. */
+    fun notifySummary(title: String, text: String) {
+        if (!NOTIFICATION.getBoolean()) return
+        NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_downit)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent())
+            .run { notificationManager.notify(SUMMARY_NOTIFICATION_ID, build()) }
+    }
+
+    const val SUMMARY_NOTIFICATION_ID = 124
 
     fun finishNotification(
         notificationId: Int = DEFAULT_NOTIFICATION_ID,

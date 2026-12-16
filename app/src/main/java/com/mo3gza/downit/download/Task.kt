@@ -18,6 +18,7 @@ private val TypeInfo.id: String
             is TypeInfo.CustomCommand -> "${template.id}_${template.name}"
             is TypeInfo.Playlist -> "$index"
             TypeInfo.URL -> ""
+            is TypeInfo.DirectFile -> "direct"
         }
 
 private fun makeId(url: String, type: TypeInfo, preferences: DownloadUtil.DownloadPreferences): String =
@@ -45,6 +46,14 @@ data class Task(
         @Serializable data class CustomCommand(val template: CommandTemplate) : TypeInfo
 
         @Serializable data object URL : TypeInfo
+
+        /** A plain file link (zip, apk, pdf...) fetched by [DirectDownloader], not yt-dlp. */
+        @Serializable
+        data class DirectFile(
+            val fileName: String,
+            val size: Long = -1,
+            val mime: String = "",
+        ) : TypeInfo
     }
 
     @Serializable
@@ -52,7 +61,41 @@ data class Task(
         val downloadState: DownloadState,
         val videoInfo: VideoInfo?,
         val viewState: ViewState,
+        val meta: Meta = Meta(),
     )
+
+    /** What the Properties sheet, the queue order and auto-retry need to remember about a task. */
+    @Serializable
+    data class Meta(
+        val addedAt: Long = System.currentTimeMillis(),
+        /** 1 high, 0 normal, -1 low. Higher runs first, then the older one. */
+        val priority: Int = 0,
+        /** Auto-retries spent since the last real progress. */
+        val attempts: Int = 0,
+        /** Bytes on disk when the current attempt began, to tell real progress from a stall. */
+        val attemptStartBytes: Long = 0,
+        /** Whether an expired link was already refreshed once for this attempt. */
+        val renewed: Boolean = false,
+        val downloadedBytes: Long = 0,
+        val totalBytes: Long = 0,
+        /** Time actually spent downloading, for the average speed. */
+        val activeMillis: Long = 0,
+        val finishedAt: Long = 0,
+        /** The final address after redirects (direct files), shown as "Download link". */
+        val finalUrl: String = "",
+        val filePath: String = "",
+        val parts: Int = 1,
+        /** False when the server can't resume, so a pause starts over. */
+        val resumable: Boolean = true,
+        /** Paused by the user: never auto-resumed. */
+        val userPaused: Boolean = false,
+        val failureReason: String = "",
+        /** When the next automatic retry runs (wall clock), 0 when none is planned. */
+        val retryAt: Long = 0,
+    ) {
+        val averageSpeed: Long
+            get() = if (activeMillis > 1000) downloadedBytes * 1000 / activeMillis else 0
+    }
 
     @Serializable
     sealed interface DownloadState : Comparable<DownloadState> {
@@ -85,9 +128,23 @@ data class Task(
             override val taskId: String,
             val progress: Float = PROGRESS_INDETERMINATE,
             val progressText: String = "",
+            /** Bytes per second, 0 when unknown. */
+            val speed: Long = 0,
+            /** Seconds left, -1 when unknown. */
+            val eta: Long = -1,
+            val downloaded: Long = 0,
+            val total: Long = 0,
+            /** "Part x of y": fragments for streams, connections for direct files. */
+            val part: Int = 0,
+            val partCount: Int = 0,
         ) : DownloadState, Cancelable {
             override val action: RestartableAction = RestartableAction.Download
         }
+
+        /** Stopped by the user; files on disk are kept so resuming continues where it stopped. */
+        @Serializable
+        data class Paused(override val action: RestartableAction, val progress: Float? = null) :
+            DownloadState, Restartable
 
         @Serializable
         data class Canceled(override val action: RestartableAction, val progress: Float? = null) :
@@ -108,6 +165,7 @@ data class Task(
         private val ordinal: Int
             get() =
                 when (this) {
+                    is Paused -> 4
                     is Canceled -> 4
                     is Error -> 5
                     is Completed -> 6

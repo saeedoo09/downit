@@ -404,6 +404,7 @@ fun ListItemStateText(
         val text =
             when (downloadState) {
                 is Canceled -> stringResource(R.string.status_canceled)
+                is Task.DownloadState.Paused -> stringResource(R.string.status_paused)
                 is Completed -> stringResource(R.string.status_downloaded)
                 is Error -> stringResource(R.string.status_error)
                 is FetchingInfo -> stringResource(R.string.status_fetching_video_info)
@@ -420,6 +421,14 @@ fun ListItemStateText(
             }
         Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
             when (downloadState) {
+                is Task.DownloadState.Paused -> {
+                    Icon(
+                        imageVector = DownitIcons.Pause,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = sizeModifier,
+                    )
+                }
                 is Canceled -> {
                     Icon(
                         imageVector = DownitIcons.Cancel,
@@ -484,6 +493,7 @@ private fun CardItemStateText(modifier: Modifier = Modifier, downloadState: Task
     val text =
         when (downloadState) {
             is Canceled -> R.string.status_canceled
+            is Task.DownloadState.Paused -> R.string.status_paused
             is Completed -> R.string.status_downloaded
             is Error -> R.string.status_error
             is FetchingInfo -> R.string.status_fetching_video_info
@@ -519,6 +529,11 @@ fun ActionButton(
     when (downloadState) {
         is Error -> {
             RestartButton(modifier = modifier) { onActionPost(UiAction.Resume) }
+        }
+        is Task.DownloadState.Paused -> {
+            ResumeButton(modifier = modifier, downloadState.progress) {
+                onActionPost(UiAction.Resume)
+            }
         }
         is Canceled -> {
             ResumeButton(modifier = modifier, downloadState.progress) {

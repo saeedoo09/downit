@@ -100,6 +100,13 @@ data class HomeTaskRow(
     val isAudio: Boolean = false,
     /** Why it failed, shown in red under the name instead of the meta line. */
     val error: String? = null,
+    /** Picks the tile icon; falls back to video/audio. */
+    val kind: com.mo3gza.downit.util.FileKind? = null,
+    /** Running: show a pause button. Paused: show a resume button. */
+    val canPause: Boolean = false,
+    val paused: Boolean = false,
+    /** "Part 3 of 8" marks on the progress bar. */
+    val parts: Int = 0,
 )
 
 
@@ -623,15 +630,30 @@ private fun ProgressCard(progress: Float, text: String) {
  * track while it runs.
  */
 @Composable
-internal fun TaskRow(task: HomeTaskRow, onClick: () -> Unit, onRetry: (() -> Unit)? = null) {
+internal fun TaskRow(
+    task: HomeTaskRow,
+    onClick: () -> Unit,
+    onRetry: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    onPauseToggle: (() -> Unit)? = null,
+    selected: Boolean = false,
+) {
     com.mo3gza.downit.ui.component.KeptCard(
         modifier = Modifier.fillMaxWidth(),
+        selected = selected,
         padding = androidx.compose.foundation.layout.PaddingValues(14.dp),
         onClick = onClick,
+        onLongClick = onLongClick,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.mo3gza.downit.ui.component.DownitIconTile(
-                icon = if (task.isAudio) DownitIcons.MusicNote else DownitIcons.Movie,
+                icon =
+                    when {
+                        selected -> DownitIcons.CheckBox
+                        task.kind != null -> task.kind.icon
+                        task.isAudio -> DownitIcons.MusicNote
+                        else -> DownitIcons.Movie
+                    },
                 danger = task.badge == TaskBadge.Error,
             )
             Spacer(Modifier.size(12.dp))
@@ -655,19 +677,30 @@ internal fun TaskRow(task: HomeTaskRow, onClick: () -> Unit, onRetry: (() -> Uni
                 }
             }
             Spacer(Modifier.size(8.dp))
-            if (task.badge == TaskBadge.Error && onRetry != null)
-                com.mo3gza.downit.ui.component.KeptSmallIconButton(
-                    icon = DownitIcons.Refresh,
-                    contentDescription = stringResource(R.string.retry),
-                    tint = MaterialTheme.colorScheme.primary,
-                    onClick = onRetry,
-                )
-            else Badge(task = task)
+            when {
+                task.badge == TaskBadge.Error && onRetry != null ->
+                    com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                        icon = DownitIcons.Refresh,
+                        contentDescription = stringResource(R.string.retry),
+                        tint = MaterialTheme.colorScheme.primary,
+                        onClick = onRetry,
+                    )
+                (task.canPause || task.paused) && onPauseToggle != null ->
+                    com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                        icon = if (task.paused) DownitIcons.PlayArrow else DownitIcons.Pause,
+                        contentDescription = stringResource(if (task.paused) R.string.resume else R.string.pause),
+                        tint = MaterialTheme.colorScheme.primary,
+                        onClick = onPauseToggle,
+                    )
+                else -> Badge(task = task)
+            }
         }
-        if (task.badge == TaskBadge.Running || task.badge == TaskBadge.Fetching) {
+        if (task.badge == TaskBadge.Running || task.badge == TaskBadge.Fetching || task.paused) {
             Spacer(Modifier.height(12.dp))
             com.mo3gza.downit.ui.component.KeptProgressBar(
-                progress = task.progress?.takeIf { it >= 0f && task.badge == TaskBadge.Running },
+                progress = task.progress?.takeIf { it >= 0f && task.badge != TaskBadge.Fetching },
+                parts = task.parts,
+                paused = task.paused,
             )
         }
     }

@@ -44,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.File
 import java.util.Locale
 
 object DownloadUtil {
@@ -385,7 +386,7 @@ object DownloadUtil {
                     newTitle = "",
                     userAgentString =
                         USER_AGENT_STRING.run { if (USER_AGENT.getBoolean()) getString() else "" },
-                    outputTemplate = OUTPUT_TEMPLATE.getString(),
+                    outputTemplate = FileNameTemplate.toYtDlp() ?: OUTPUT_TEMPLATE.getString(),
                     useDownloadArchive = DOWNLOAD_ARCHIVE.getBoolean(),
                     embedMetadata = EMBED_METADATA.getBoolean(),
                     restrictFilenames = RESTRICT_FILENAMES.getBoolean(),
@@ -751,6 +752,7 @@ object DownloadUtil {
             val request = YoutubeDLRequest(url)
             val pathBuilder = StringBuilder()
             val outputBuilder = StringBuilder()
+            val pathsFile = File(context.cacheDir, "done-${taskId.hashCode().toUInt()}.txt").also { it.delete() }
 
             request
                 .apply {
@@ -829,7 +831,10 @@ object DownloadUtil {
                         )
                     } else {
                         if (privateDirectory) pathBuilder.append(App.privateDownloadDir)
-                        else pathBuilder.append(videoDownloadDir)
+                        else {
+                            pathBuilder.append(videoDownloadDir)
+                            if (TYPE_FOLDERS.getBoolean()) pathBuilder.append("/").append(FileKind.Video.folder)
+                        }
                         addOptionsForVideoDownloads(downloadPreferences)
                     }
                     if (sponsorBlock) {
@@ -877,6 +882,9 @@ object DownloadUtil {
                         }
 
                     addOption("-o", outputBuilder.append(output).toString())
+                    // Ask yt-dlp where the file really ended up, so any naming pattern is found
+                    // afterwards (the old scan matched the title inside the path).
+                    if (!sdcard) addCommands(listOf("--print-to-file", "after_move:filepath", pathsFile.absolutePath))
 
                     for (s in request.buildCommand()) Log.d(TAG, s)
                 }
@@ -900,6 +908,7 @@ object DownloadUtil {
                             videoInfo = videoInfo,
                             downloadPath = pathBuilder.toString(),
                             sdcardUri = sdcardUri,
+                            pathsFile = pathsFile,
                         )
                     } else Result.failure(th)
                 }
@@ -908,6 +917,7 @@ object DownloadUtil {
                 videoInfo = videoInfo,
                 downloadPath = pathBuilder.toString(),
                 sdcardUri = sdcardUri,
+                pathsFile = pathsFile,
             )
         }
     }
@@ -961,8 +971,17 @@ object DownloadUtil {
         videoInfo: VideoInfo,
         downloadPath: String,
         sdcardUri: String,
+        pathsFile: File? = null,
     ): Result<List<String>> =
         preferences.run {
+            val printed =
+                pathsFile
+                    ?.takeIf { it.exists() }
+                    ?.let { f -> runCatching { f.readLines() }.getOrDefault(emptyList()).also { f.delete() } }
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() && File(it).isFile }
+                    ?.distinct()
+                    .orEmpty()
             val fileName =
                 preferences.newTitle.ifEmpty {
                     videoInfo.filename
@@ -986,10 +1005,13 @@ object DownloadUtil {
                         }
                     }
             } else {
-                FileUtil.scanFileToMediaLibraryPostDownload(
+                (printed.takeIf { it.isNotEmpty() }?.also {
+                        android.media.MediaScannerConnection.scanFile(context, it.toTypedArray(), null, null)
+                    }
+                    ?: FileUtil.scanFileToMediaLibraryPostDownload(
                         title = fileName,
                         downloadDir = downloadPath,
-                    )
+                    ))
                     .run {
                         if (privateMode) Result.success(emptyList())
                         else

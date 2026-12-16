@@ -25,6 +25,9 @@ interface VideoInfoDao {
     @Query("select * from DownloadedVideoInfo")
     suspend fun getDownloadHistory(): List<DownloadedVideoInfo>
 
+    /** History rows only: the files themselves are left alone. */
+    @Query("DELETE FROM DownloadedVideoInfo") suspend fun clearHistory()
+
     @Query("select * from DownloadedVideoInfo where id=:id")
     suspend fun getInfoById(id: Int): DownloadedVideoInfo
 

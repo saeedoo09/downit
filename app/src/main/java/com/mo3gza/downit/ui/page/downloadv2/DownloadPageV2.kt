@@ -1,5 +1,7 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.download.statusLine
+
 import com.mo3gza.downit.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -225,7 +227,7 @@ fun DownloadPageV2(
             },
             onDismissClip = { markClipSeen() },
             runningProgress = running?.progress,
-            runningText = running?.progressText ?: "",
+            runningText = running?.statusLine(androidx.compose.ui.platform.LocalContext.current) ?: "",
         )
     }
 

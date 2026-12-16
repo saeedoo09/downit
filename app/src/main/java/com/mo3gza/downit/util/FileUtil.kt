@@ -82,6 +82,22 @@ object FileUtil {
             clipData = ClipData(null, arrayOf(mimeType), ClipData.Item(data))
         }
 
+    /** One share sheet for several finished files; null when none of them exists anymore. */
+    fun createIntentForSharingFiles(paths: List<String>): Intent? {
+        val uris = paths.mapNotNull { createIntentForFile(it)?.data }
+        if (uris.isEmpty()) return null
+        if (uris.size == 1) return createIntentForSharingFile(paths.first { createIntentForFile(it) != null })
+        return Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            type = "*/*"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            clipData =
+                ClipData(null, arrayOf("*/*"), ClipData.Item(uris.first())).apply {
+                    uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+                }
+        }
+    }
+
     fun Context.getFileProvider() = "$packageName.provider"
 
     fun String.getFileSize(): Long =

@@ -52,6 +52,23 @@ const val VIDEO_QUALITY = "quality"
 const val FAVORITE_QUALITY = "favorite_quality"
 /** Hash of the last clipboard link we offered, so the same copy isn't offered twice. */
 const val LAST_CLIP = "last_clip"
+/** Auto-retries per download before giving up (0-10). */
+const val RETRY_COUNT = "retry_count"
+/** First wait before an auto-retry, in seconds; each next one doubles. */
+const val RETRY_DELAY = "retry_delay"
+/** Longest wait between auto-retries, in seconds. */
+const val RETRY_MAX_DELAY = "retry_max_delay"
+/** Continue unfinished downloads after the app was closed or the phone restarted. */
+const val AUTO_RESUME = "auto_resume"
+/** Downloads running at the same time (1-5). */
+const val MAX_CONCURRENT = "max_concurrent"
+/** Put direct files in Videos/, Music/, Apps/, Archives/... inside the download folder. */
+const val TYPE_FOLDERS = "type_folders"
+/** File name pattern: {title} {quality} {date} {site} {id}; empty = yt-dlp default. */
+const val FILENAME_TEMPLATE = "filename_template"
+const val FILENAME_DATE_FORMAT = "filename_date_format"
+/** One notification when the queue empties, instead of one per file. */
+const val QUEUE_SUMMARY = "queue_summary"
 
 const val FORMAT_SORTING = "format_sorting"
 const val SORTING_FIELDS = "sorting_fields"
@@ -212,6 +229,7 @@ const val STYLE_MONOCHROME = 4
 
 private val StringPreferenceDefaults =
     mapOf(
+        FILENAME_DATE_FORMAT to "yyyy-MM-dd",
         SPONSORBLOCK_CATEGORIES to "default",
         MAX_RATE to "1000",
         SUBTITLE_LANGUAGE to "en.*,.*-orig",
@@ -221,6 +239,9 @@ private val StringPreferenceDefaults =
 
 private val BooleanPreferenceDefaults =
     mapOf(
+        AUTO_RESUME to true,
+        TYPE_FOLDERS to true,
+        QUEUE_SUMMARY to true,
         FORMAT_SELECTION to true,
         CONFIGURE to true,
         CELLULAR_DOWNLOAD to false,
@@ -235,6 +256,10 @@ private val BooleanPreferenceDefaults =
 
 private val IntPreferenceDefaults =
     mapOf(
+        RETRY_COUNT to 3,
+        RETRY_DELAY to 10,
+        RETRY_MAX_DELAY to 300,
+        MAX_CONCURRENT to 3,
         TEMPLATE_ID to 0,
         CONCURRENT to 8,
         LANGUAGE to SYSTEM_DEFAULT,
@@ -449,6 +474,11 @@ object PreferenceUtil {
         runCatching { json.encodeToString<Map<Task, Task.State>>(map) }
             .onSuccess { kv.encode(TASK_LIST, it) }
             .onFailure { it.printStackTrace() }
+
+    fun encodeTasks(map: Map<Task, Task.State>): String = json.encodeToString<Map<Task, Task.State>>(map)
+
+    fun decodeTasks(text: String): Map<Task, Task.State> =
+        runCatching { json.decodeFromString<Map<Task, Task.State>>(text) }.getOrDefault(emptyMap())
 
     fun decodeTaskListBackup(): Map<Task, Task.State> =
         runCatching {

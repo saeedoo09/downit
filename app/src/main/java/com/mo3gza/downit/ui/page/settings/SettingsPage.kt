@@ -183,6 +183,12 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                 }
                 DownitRowDivider()
                 DownitNavRow(
+                    title = stringResource(id = R.string.download_behaviour),
+                    description = stringResource(id = R.string.download_behaviour_desc),
+                    icon = DownitIcons.Tune,
+                ) { onNavigateTo(Route.DOWNLOAD_BEHAVIOUR) }
+                DownitRowDivider()
+                DownitNavRow(
                     title = stringResource(id = R.string.download_directory),
                     description = stringResource(id = R.string.download_directory_desc),
                     icon = DownitIcons.Folder,

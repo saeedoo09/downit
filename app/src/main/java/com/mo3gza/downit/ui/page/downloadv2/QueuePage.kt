@@ -43,6 +43,7 @@ import com.mo3gza.downit.download.Task.DownloadState.Completed
 import com.mo3gza.downit.download.Task.DownloadState.Error
 import com.mo3gza.downit.download.Task.DownloadState.FetchingInfo
 import com.mo3gza.downit.download.Task.DownloadState.Running
+import com.mo3gza.downit.download.Task.DownloadState.Paused
 import com.mo3gza.downit.ui.common.HapticFeedback.slightHapticFeedback
 import com.mo3gza.downit.ui.component.DownitModalBottomSheet
 import com.mo3gza.downit.util.FileUtil
@@ -76,6 +77,14 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
             .sortedBy { (_, state) -> state.downloadState }
 
     var selectedTask by remember { mutableStateOf<Task?>(null) }
+    var propertiesTask by remember { mutableStateOf<Task?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    val selection = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    fun toggle(task: Task) {
+        if (!selection.remove(task.id)) selection.add(task.id)
+        if (selection.isEmpty()) selecting = false
+    }
+    val selectedTasks = { taskMap.keys.filter { it.id in selection } }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
     fun onActionPost(task: Task, action: UiAction) {
@@ -116,10 +125,59 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            com.mo3gza.downit.ui.component.DownitSectionHeader(
-                text = stringResource(R.string.section_now),
-                modifier = Modifier.padding(bottom = 0.dp),
-            )
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                com.mo3gza.downit.ui.component.DownitSectionHeader(
+                    text =
+                        if (selecting) stringResource(R.string.selected_count, selection.size)
+                        else stringResource(R.string.section_now),
+                    modifier = Modifier.padding(bottom = 0.dp).weight(1f),
+                )
+                if (sorted.size > 1 || selecting)
+                    com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                        icon = if (selecting) com.mo3gza.downit.ui.icon.DownitIcons.Close
+                        else com.mo3gza.downit.ui.icon.DownitIcons.CheckBoxOutlineBlank,
+                        contentDescription = stringResource(if (selecting) R.string.cancel else R.string.select),
+                        onClick = {
+                            view.slightHapticFeedback()
+                            selecting = !selecting
+                            selection.clear()
+                        },
+                    )
+            }
+            if (selecting)
+                BulkBar(
+                    allSelected = selection.size == sorted.size,
+                    onSelectAll = {
+                        if (selection.size == sorted.size) selection.clear()
+                        else {
+                            selection.clear()
+                            selection.addAll(sorted.map { it.first.id })
+                        }
+                    },
+                    onPause = { selectedTasks().forEach { downloader.pause(it) } },
+                    onResume = {
+                        selectedTasks().forEach {
+                            val st = taskMap[it]?.downloadState
+                            if (st is Paused || st is Error || st is Canceled) downloader.resume(it)
+                        }
+                    },
+                    onPriority = { p -> selectedTasks().forEach { downloader.setPriority(it, p) } },
+                    onShare = {
+                        val paths =
+                            selectedTasks().mapNotNull { (taskMap[it]?.downloadState as? Completed)?.filePath }
+                        FileUtil.createIntentForSharingFiles(paths)?.let {
+                            context.startActivity(Intent.createChooser(it, context.getString(R.string.share)))
+                        } ?: context.makeToast(R.string.nothing_to_share)
+                    },
+                    onDelete = {
+                        selectedTasks().forEach {
+                            downloader.cancel(it)
+                            downloader.remove(it)
+                        }
+                        selection.clear()
+                        selecting = false
+                    },
+                )
             scheduled.toList().forEach { item ->
                 key(item.id) {
                     ScheduledRow(
@@ -137,46 +195,28 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
             }
             sorted.forEach { (task, state) ->
                 key(task.id) {
+                    val ds = state.downloadState
                     TaskRow(
-                        task =
-                            HomeTaskRow(
-                                id = task.id,
-                                title = state.viewState.title.ifEmpty { task.url },
-                                meta =
-                                    listOfNotNull(
-                                            state.viewState.uploader.takeIf {
-                                                it.isNotEmpty() && it != "null"
-                                            },
-                                            state.viewState.extractorKey.toSiteName().takeIf {
-                                                it.isNotEmpty()
-                                            },
-                                        )
-                                        .joinToString(" · "),
-                                badge =
-                                    when (state.downloadState) {
-                                        is Completed -> TaskBadge.Done
-                                        is Running -> TaskBadge.Running
-                                        is FetchingInfo -> TaskBadge.Fetching
-                                        is Error -> TaskBadge.Error
-                                        is Canceled -> TaskBadge.Canceled
-                                        else -> TaskBadge.Idle
-                                    },
-                                progress = (state.downloadState as? Running)?.progress,
-                                isAudio = task.preferences.extractAudio,
-                                error =
-                                    (state.downloadState as? Error)?.let { err ->
-                                        stringResource(
-                                            com.mo3gza.downit.util.FailureKind.classify(err.throwable)
-                                                .messageRes(fetching = err.action == Task.RestartableAction.FetchInfo)
-                                        )
-                                    },
-                            ),
+                        task = task.toRow(state),
+                        selected = task.id in selection,
                         onRetry = {
                             view.slightHapticFeedback()
-                            downloader.restart(task)
+                            downloader.resume(task)
+                        },
+                        onPauseToggle = {
+                            view.slightHapticFeedback()
+                            if (ds is Paused) downloader.resume(task) else downloader.pause(task)
+                        },
+                        onLongClick = {
+                            view.slightHapticFeedback()
+                            if (selecting) toggle(task) else propertiesTask = task
                         },
                         onClick = {
                             view.slightHapticFeedback()
+                            if (selecting) {
+                                toggle(task)
+                                return@TaskRow
+                            }
                             selectedTask = task
                             scope.launch {
                                 delay(50)
@@ -186,6 +226,28 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                     )
                 }
             }
+        }
+    }
+
+    propertiesTask?.let { task ->
+        val entry = taskMap[task]
+        if (entry == null) {
+            propertiesTask = null
+            return@let
+        }
+        DownitModalBottomSheet(
+            contentPadding = PaddingValues(),
+            onDismissRequest = { propertiesTask = null },
+        ) {
+            PropertiesContent(
+                task = task,
+                state = entry,
+                onPriority = { downloader.setPriority(task, it) },
+                onRefreshLink = {
+                    downloader.refreshLink(task)
+                    propertiesTask = null
+                },
+            )
         }
     }
 
@@ -293,4 +355,75 @@ fun nowHasItems(historyPaths: Set<String>, downloader: DownloaderV2 = koinInject
             val ds = st.downloadState
             ds !is Completed || ds.filePath == null || ds.filePath !in historyPaths
         }
+}
+
+/** Actions for the selected downloads: select all, pause, resume, priority, share, delete. */
+@Composable
+private fun BulkBar(
+    allSelected: Boolean,
+    onSelectAll: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onPriority: (Int) -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    var priorityMenu by remember { mutableStateOf(false) }
+    com.mo3gza.downit.ui.component.KeptCard(
+        modifier = Modifier.fillMaxWidth(),
+        padding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+    ) {
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            val icons = com.mo3gza.downit.ui.icon.DownitIcons
+            com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                icon = if (allSelected) icons.CheckBox else icons.CheckBoxOutlineBlank,
+                contentDescription = stringResource(R.string.select_all),
+                onClick = onSelectAll,
+            )
+            com.mo3gza.downit.ui.component.KeptSmallIconButton(icons.Pause, stringResource(R.string.pause), onClick = onPause)
+            com.mo3gza.downit.ui.component.KeptSmallIconButton(icons.PlayArrow, stringResource(R.string.resume), onClick = onResume)
+            androidx.compose.foundation.layout.Box {
+                com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                    icons.PriorityHigh,
+                    stringResource(R.string.priority),
+                    onClick = { priorityMenu = true },
+                )
+                androidx.compose.material3.DropdownMenu(expanded = priorityMenu, onDismissRequest = { priorityMenu = false }) {
+                    listOf(1 to R.string.priority_high, 0 to R.string.priority_normal, -1 to R.string.priority_low)
+                        .forEach { (p, label) ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(label)) },
+                                onClick = {
+                                    priorityMenu = false
+                                    onPriority(p)
+                                },
+                            )
+                        }
+                }
+            }
+            com.mo3gza.downit.ui.component.KeptSmallIconButton(icons.Share, stringResource(R.string.share), onClick = onShare)
+            com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                icons.Delete,
+                stringResource(R.string.remove),
+                tint = MaterialTheme.colorScheme.error,
+                onClick = { confirmDelete = true },
+            )
+        }
+    }
+    if (confirmDelete)
+        com.mo3gza.downit.ui.component.KeptDialog(
+            title = stringResource(R.string.remove_selected_title),
+            text = stringResource(R.string.remove_selected_text),
+            confirmText = stringResource(R.string.remove),
+            danger = true,
+            onConfirm = {
+                confirmDelete = false
+                onDelete()
+            },
+            onDismissRequest = { confirmDelete = false },
+        )
 }

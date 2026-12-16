@@ -291,7 +291,7 @@ fun LazyListScope.ActionButtons(
     onActionPost: (Task, UiAction) -> Unit,
 ) {
     when (downloadState) {
-        is Canceled -> {
+        is Canceled, is Task.DownloadState.Paused -> {
             item(key = "ResumeButton") {
                 ResumeButton(modifier = Modifier.animateItem()) {
                     onActionPost(task, UiAction.Resume)

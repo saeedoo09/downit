@@ -91,6 +91,10 @@ class App : Application() {
                 Aria2c.init(this@App)
                 DownloadUtil.refreshCookiesFile()
                 UpdateUtil.deleteOutdatedApk()
+                // Downloads left running when the app was killed, the phone restarted or the
+                // app updated: wake the queue now (yt-dlp is ready) instead of waiting for the UI.
+                if (PreferenceUtil.decodeTaskListBackup().isNotEmpty())
+                    org.koin.core.context.GlobalContext.get().get<DownloaderV2>()
             } catch (th: Throwable) {
                 withContext(Dispatchers.Main) { startCrashReportActivity(th) }
             }

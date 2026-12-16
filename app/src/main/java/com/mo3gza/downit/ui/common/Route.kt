@@ -11,6 +11,7 @@ object Route {
     const val APPEARANCE = "appearance"
     const val ABOUT = "about"
     const val DOWNLOAD_DIRECTORY = "download_directory"
+    const val DOWNLOAD_BEHAVIOUR = "download_behaviour"
     const val CREDITS = "credits"
     const val LANGUAGES = "languages"
     const val DARK_THEME = "dark_theme"

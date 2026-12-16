@@ -22,6 +22,8 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
 
         const val ACTION_CANCEL_TASK = 0
         const val ACTION_ERROR_REPORT = 1
+        const val ACTION_PAUSE_TASK = 2
+        const val ACTION_RESUME_TASK = 3
 
         const val ACTION_KEY = PACKAGE_NAME_PREFIX + "action"
         const val TASK_ID_KEY = PACKAGE_NAME_PREFIX + "taskId"
@@ -41,6 +43,9 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                 cancelTask(taskId, notificationId)
             }
 
+            ACTION_PAUSE_TASK -> intent.getStringExtra(TASK_ID_KEY)?.let { id -> downloader.pause(id) }
+            ACTION_RESUME_TASK -> intent.getStringExtra(TASK_ID_KEY)?.let { id -> downloader.resume(id) }
+
             ACTION_ERROR_REPORT -> {
                 val errorReport = intent.getStringExtra(ERROR_REPORT_KEY)
                 if (!errorReport.isNullOrEmpty()) copyErrorReport(errorReport, notificationId)
@@ -51,14 +56,8 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
     private fun cancelTask(taskId: String?, notificationId: Int) {
         if (taskId.isNullOrEmpty()) return
         NotificationUtil.cancelNotification(notificationId)
-        val res = downloader.cancel(taskId)
-        if (res) {
-            Log.d(TAG, "Task (id:$taskId) was killed.")
-        } else {
-            // todo: reserved for custom commands
-            YoutubeDL.destroyProcessById(taskId)
-            Downloader.onProcessCanceled(taskId)
-        }
+        // Custom commands run as DownloaderV2 tasks too, so one path stops everything.
+        if (!downloader.cancel(taskId)) YoutubeDL.destroyProcessById(taskId)
     }
 
     private fun copyErrorReport(error: String, notificationId: Int) {

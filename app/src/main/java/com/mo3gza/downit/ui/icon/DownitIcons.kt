@@ -97,6 +97,11 @@ object DownitIcons {
     val Home: ImageVector get() = Icons.Outlined.Home
     val HomeIcon: ImageVector get() = Icons.Outlined.Home
     val House: ImageVector get() = Icons.Outlined.Home
+    val Storage: ImageVector get() = Icons.Outlined.Storage
+    val PriorityHigh: ImageVector get() = Icons.Outlined.PriorityHigh
+    val LowPriority: ImageVector get() = Icons.Outlined.LowPriority
+    val Article: ImageVector get() = Icons.AutoMirrored.Outlined.Article
+    val Fingerprint: ImageVector get() = Icons.Outlined.Fingerprint
     val Image: ImageVector get() = Icons.Outlined.Image
     val Info: ImageVector get() = Icons.Outlined.Info
     val InsertDriveFile: ImageVector get() = Icons.Outlined.InsertDriveFile

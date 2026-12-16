@@ -212,6 +212,9 @@ fun NavGraphBuilder.settingsGraph(
             DownloadDirectoryPreferences { onNavigateBack() }
         }
         animatedComposable(Route.DARK_THEME) { DarkThemePreferences { onNavigateBack() } }
+        animatedComposable(Route.DOWNLOAD_BEHAVIOUR) {
+            com.mo3gza.downit.ui.page.settings.download.DownloadBehaviourPage(onNavigateBack)
+        }
         animatedComposable(Route.COOKIE_PROFILE) {
             CookieProfilePage(
                 cookiesViewModel = cookiesViewModel,

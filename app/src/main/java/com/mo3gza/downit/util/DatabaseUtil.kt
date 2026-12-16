@@ -35,7 +35,11 @@ object DatabaseUtil {
 
     fun getDownloadHistoryFlow() = dao.getDownloadHistoryFlow()
 
-    private suspend fun getDownloadHistory() = dao.getDownloadHistory()
+    suspend fun getDownloadHistory() = dao.getDownloadHistory()
+
+    suspend fun clearHistory() = dao.clearHistory()
+
+    suspend fun insertHistory(list: List<DownloadedVideoInfo>) = dao.insertAll(list)
 
     fun getTemplateFlow() = dao.getTemplateFlow()
 

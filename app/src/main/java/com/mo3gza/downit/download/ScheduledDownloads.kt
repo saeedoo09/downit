@@ -143,6 +143,27 @@ object ScheduledDownloads {
         items.filter { it.whenWifi }.forEach { startNow(context, it.id) }
     }
 
+    fun exportJson(): String {
+        load()
+        return json.encodeToString(items.toList())
+    }
+
+    /** From a backup file. Replace drops what is scheduled now; merge keeps it and skips ids it already has. */
+    fun importJson(context: Context, text: String, replace: Boolean): Int {
+        load()
+        val incoming = runCatching { json.decodeFromString<List<ScheduledDownload>>(text) }.getOrDefault(emptyList())
+        if (replace) {
+            items.toList().forEach { cancelAlarm(context, it) }
+            items.clear()
+        }
+        val fresh = incoming.filter { new -> items.none { it.id == new.id } }
+        items.addAll(fresh)
+        save()
+        fresh.forEach { setAlarm(context, it) }
+        runDue(context)
+        return fresh.size
+    }
+
     fun rescheduleAll(context: Context) {
         load()
         items.forEach { setAlarm(context, it) }
@@ -169,10 +190,14 @@ object ScheduledDownloads {
     }
 }
 
-/** Fires for due alarms and re-arms them after a reboot. */
+/**
+ * Alarms for scheduled downloads, and the boot / app-updated wake-up. Starting
+ * the process is enough for unfinished downloads: App.onCreate brings the
+ * saved queue back once yt-dlp is ready.
+ */
 class ScheduledDownloadReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             ScheduledDownloads.rescheduleAll(context)
         }
         ScheduledDownloads.runDue(context)
