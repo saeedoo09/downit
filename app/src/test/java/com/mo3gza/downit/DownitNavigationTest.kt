@@ -140,7 +140,7 @@ class DownitNavigationTest {
                     state = HomeUiState.Idle,
                     selectedHeight = 0,
                     favoriteHeight = 0,
-                    subtitles = false,
+                    subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
                     actions =
                         HomeActions(
                             onUrlChange = {},
@@ -173,7 +173,7 @@ class DownitNavigationTest {
                     state = HomeUiState.Idle,
                     selectedHeight = 0,
                     favoriteHeight = 0,
-                    subtitles = false,
+                    subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
                     actions = HomeActions(onUrlChange = { url = it }, onPaste = {}, onClear = {}, onRetry = {}, onSelect = {}, onToggleFavorite = {}, onSubtitlesChange = {}, onDownload = {}, onMoreFormats = {}),
                     runningProgress = null,
                     runningText = "",

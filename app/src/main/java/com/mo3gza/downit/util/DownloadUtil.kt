@@ -280,6 +280,8 @@ object DownloadUtil {
         val forceIpv4: Boolean,
         val mergeAudioStream: Boolean,
         val mergeToMkv: Boolean,
+        /** Cut exactly at the chosen times (re-encodes around the cuts: slower). */
+        val forceKeyframes: Boolean = false,
     ) {
         companion object {
             val EMPTY =
@@ -861,6 +863,7 @@ object DownloadUtil {
                             "*%d-%d".format(locale = Locale.US, it.start, it.end),
                         )
                     }
+                    if (videoClips.isNotEmpty() && forceKeyframes) addOption("--force-keyframes-at-cuts")
                     if (newTitle.isNotEmpty()) {
                         addCommands(listOf("--replace-in-metadata", "title", ".+", newTitle))
                     }

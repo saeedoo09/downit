@@ -62,6 +62,11 @@ import com.mo3gza.downit.ui.component.DownitDownloadButton
 import com.mo3gza.downit.ui.component.pageStartAlign
 import com.mo3gza.downit.ui.icon.DownitIcons
 import com.mo3gza.downit.ui.page.downloadv2.ErrorCard
+import com.mo3gza.downit.ui.page.downloadv2.DownloadGuardDialogs
+import com.mo3gza.downit.ui.page.downloadv2.FileCard
+import com.mo3gza.downit.ui.page.downloadv2.HomeDownload
+import com.mo3gza.downit.ui.page.downloadv2.NameField
+import com.mo3gza.downit.ui.page.downloadv2.rememberDownloadGuard
 import com.mo3gza.downit.ui.page.downloadv2.HomeActions
 import com.mo3gza.downit.ui.page.downloadv2.HomeUiState
 import com.mo3gza.downit.ui.page.downloadv2.HomeViewModel
@@ -145,7 +150,12 @@ class QuickDownloadActivity : ComponentActivity() {
         val state by homeViewModel.state.collectAsStateWithLifecycle()
         val selectedHeight by homeViewModel.selectedHeight.collectAsStateWithLifecycle()
         val favoriteHeight by homeViewModel.favoriteHeight.collectAsStateWithLifecycle()
-        var subtitles by remember { mutableStateOf(false) }
+        val subtitles by homeViewModel.subtitles.collectAsStateWithLifecycle()
+        val customName by homeViewModel.customName.collectAsStateWithLifecycle()
+        val clip by homeViewModel.clip.collectAsStateWithLifecycle()
+        val destination by homeViewModel.destination.collectAsStateWithLifecycle()
+        val suggestedName = remember(state, selectedHeight) { HomeDownload.suggestedName(state, selectedHeight) }
+        val guard = rememberDownloadGuard()
         val scope = rememberCoroutineScope()
         val visible = remember { MutableTransitionState(false).apply { targetState = true } }
 
@@ -159,12 +169,30 @@ class QuickDownloadActivity : ComponentActivity() {
         BackHandler { close() }
 
         fun start(choice: ScheduleChoice?) {
-            val ready = state as? HomeUiState.Ready ?: return
-            val prefs = homeDownloadPreferences(selectedHeight, subtitles)
+            val current = state
             if (choice == null) {
-                downloader.enqueue(Task(url = ready.url, preferences = prefs))
-                Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show()
-            } else {
+                if (current !is HomeUiState.Ready && current !is HomeUiState.File) return
+                val name = customName ?: suggestedName
+                val height = selectedHeight
+                val subs = subtitles
+                val cut = clip
+                guard.run(scope, check = { HomeDownload.check(current, height, name, downloader) }) {
+                    HomeDownload.enqueue(
+                        downloader,
+                        current,
+                        height,
+                        subs,
+                        name = if (current is HomeUiState.File) name else customName,
+                        clip = cut,
+                    )
+                    Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show()
+                    close()
+                }
+                return
+            }
+            val ready = current as? HomeUiState.Ready ?: return
+            val prefs = homeDownloadPreferences(selectedHeight, subtitles, customName, clip)
+            run {
                 ScheduledDownloads.schedule(
                     context = applicationContext,
                     url = ready.url,
@@ -185,7 +213,9 @@ class QuickDownloadActivity : ComponentActivity() {
                 onRetry = homeViewModel::retry,
                 onSelect = homeViewModel::select,
                 onToggleFavorite = homeViewModel::toggleFavorite,
-                onSubtitlesChange = { subtitles = it },
+                onSubtitlesChange = homeViewModel::setSubtitles,
+                onNameChange = { homeViewModel.setName(it.takeIf { n -> n != suggestedName }) },
+                onClipChange = homeViewModel::setClip,
                 onDownload = { start(null) },
                 onSchedule = { start(it) },
                 onMoreFormats = {
@@ -234,7 +264,7 @@ class QuickDownloadActivity : ComponentActivity() {
                             .background(hairline, RoundedCornerShape(50))
                             .padding(horizontal = 18.dp, vertical = 2.5.dp)
                     )
-                    Header(url = url, onClose = { close() })
+                    Header(url = destination ?: url, onClose = { close() })
                     Column(
                         modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -242,24 +272,30 @@ class QuickDownloadActivity : ComponentActivity() {
                         when (val s = state) {
                             is HomeUiState.Ready -> {
                                 VideoCard(state = s)
+                                NameField(name = customName ?: suggestedName, onChange = actions.onNameChange)
                                 QualityList(
                                     ready = s,
                                     selectedHeight = selectedHeight,
                                     favoriteHeight = favoriteHeight,
                                     subtitles = subtitles,
                                     actions = actions,
+                                    clip = clip,
                                 )
+                            }
+                            is HomeUiState.File -> {
+                                FileCard(state = s)
+                                NameField(name = customName ?: suggestedName, onChange = actions.onNameChange)
                             }
                             is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry)
                             else -> VideoSkeleton()
                         }
                     }
-                    if (state is HomeUiState.Ready)
+                    if (state is HomeUiState.Ready || state is HomeUiState.File)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            DownitCircleButton(
+                            if (state is HomeUiState.Ready) DownitCircleButton(
                                 icon = DownitIcons.Schedule,
                                 contentDescription = stringResource(R.string.schedule),
                                 tint = MaterialTheme.colorScheme.primary,
@@ -274,6 +310,7 @@ class QuickDownloadActivity : ComponentActivity() {
                 }
             }
         }
+        DownloadGuardDialogs(guard)
     }
 
     @Composable

@@ -1,5 +1,7 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.util.toCompactSize
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
@@ -118,7 +120,9 @@ data class HomeActions(
     val onRetry: () -> Unit,
     val onSelect: (Int) -> Unit,
     val onToggleFavorite: (Int) -> Unit,
-    val onSubtitlesChange: (Boolean) -> Unit,
+    val onSubtitlesChange: (SubtitleMode) -> Unit,
+    val onNameChange: (String) -> Unit = {},
+    val onClipChange: (ClipRange?) -> Unit = {},
     val onDownload: () -> Unit,
     val onMoreFormats: () -> Unit,
     val onSchedule: (com.mo3gza.downit.download.ScheduleChoice) -> Unit = {},
@@ -138,9 +142,12 @@ fun DownitHomeContent(
     state: HomeUiState,
     selectedHeight: Int,
     favoriteHeight: Int,
-    subtitles: Boolean,
+    subtitles: SubtitleMode,
     actions: HomeActions,
     runningProgress: Float?,
+    name: String = "",
+    clip: ClipRange? = null,
+    destination: String? = null,
     runningText: String,
     showDataSwitch: Boolean = false,
     dataAllowed: Boolean = false,
@@ -190,6 +197,9 @@ fun DownitHomeContent(
                 onPaste = actions.onPaste,
                 onClear = actions.onClear,
             )
+            AnimatedVisibility(visible = destination != null) {
+                DestinationLine(destination.orEmpty())
+            }
             AnimatedVisibility(
                 visible = idle,
                 enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(200)) + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
@@ -209,13 +219,19 @@ fun DownitHomeContent(
                     when (state) {
                         is HomeUiState.Ready -> {
                             VideoCard(state = state)
+                            NameField(name = name, onChange = actions.onNameChange)
                             QualityList(
                                 ready = state,
                                 selectedHeight = selectedHeight,
                                 favoriteHeight = favoriteHeight,
                                 subtitles = subtitles,
                                 actions = actions,
+                                clip = clip,
                             )
+                        }
+                        is HomeUiState.File -> {
+                            FileCard(state = state)
+                            NameField(name = name, onChange = actions.onNameChange)
                         }
                         is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry)
                         else -> VideoSkeleton()
@@ -226,10 +242,10 @@ fun DownitHomeContent(
                 Spacer(Modifier.height(14.dp))
                 ProgressCard(progress = runningProgress, text = runningText)
             }
-            Spacer(Modifier.height(reserved + if (state is HomeUiState.Ready) 96.dp else 16.dp))
+            Spacer(Modifier.height(reserved + if (state is HomeUiState.Ready || state is HomeUiState.File) 96.dp else 16.dp))
         }
         AnimatedVisibility(
-            visible = state is HomeUiState.Ready,
+            visible = state is HomeUiState.Ready || state is HomeUiState.File,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
@@ -426,8 +442,9 @@ internal fun QualityList(
     ready: HomeUiState.Ready,
     selectedHeight: Int,
     favoriteHeight: Int,
-    subtitles: Boolean,
+    subtitles: SubtitleMode,
     actions: HomeActions,
+    clip: ClipRange? = null,
 ) {
     var advanced by rememberSaveable { mutableStateOf(false) }
     val all = ready.qualities
@@ -508,12 +525,9 @@ internal fun QualityList(
     Column(
         modifier = Modifier.fillMaxWidth().downitCard().padding(6.dp),
     ) {
-        com.mo3gza.downit.ui.component.DownitSwitchRow(
-            title = stringResource(R.string.subtitles_chip),
-            icon = DownitIcons.Subtitles,
-            checked = subtitles,
-            onCheckedChange = actions.onSubtitlesChange,
-        )
+        if (selectedHeight != 0) SubtitleChoice(subtitles, actions.onSubtitlesChange)
+        val duration = ready.info.duration?.toInt() ?: 0
+        if (duration > 2) ClipPicker(duration = duration, clip = clip, onChange = actions.onClipChange)
         com.mo3gza.downit.ui.component.DownitNavRow(
             title = stringResource(R.string.more_options),
             icon = DownitIcons.Tune,
@@ -770,4 +784,147 @@ private fun CopiedLinkBar(url: String, onUse: () -> Unit, onDismiss: () -> Unit,
             )
         }
     }
+}
+
+
+/** Where a short or redirected link really goes. */
+@Composable
+private fun DestinationLine(url: String) {
+    val shown = remember(url) {
+        runCatching { java.net.URI(url).let { it.host.orEmpty().removePrefix("www.") + it.path.orEmpty() } }
+            .getOrDefault(url)
+            .let { if (it.length > 60) it.take(57) + "…" else it }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 6.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(DownitIcons.Link, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+        Text(
+            text = stringResource(R.string.goes_to, shown),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The name the file will get; editable, the extension is added on its own. */
+@Composable
+internal fun NameField(name: String, onChange: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        com.mo3gza.downit.ui.component.DownitSectionHeader(stringResource(R.string.file_name), modifier = Modifier.padding(bottom = 0.dp))
+        com.mo3gza.downit.ui.component.KeptSearchField(
+            value = name,
+            onValueChange = onChange,
+            placeholder = stringResource(R.string.file_name),
+            leadingIcon = DownitIcons.Edit,
+            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+        )
+    }
+}
+
+/** A plain file link: its type, name, size and whether a pause can be resumed. */
+@Composable
+internal fun FileCard(state: HomeUiState.File) {
+    val p = state.probe
+    com.mo3gza.downit.ui.component.KeptCard(modifier = Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.mo3gza.downit.ui.component.DownitIconTile(icon = p.kind.icon, size = 52.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = p.fileName,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text =
+                        listOf(
+                                stringResource(p.kind.labelRes),
+                                if (p.size > 0) p.size.toCompactSize()
+                                else stringResource(R.string.size_unknown),
+                            )
+                            .joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(if (p.resumable) R.string.file_resumable else R.string.file_not_resumable),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (p.resumable) DownitColors.Success else MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+/** Subtitles for this download: none, inside the video, or a separate .srt. */
+@Composable
+private fun SubtitleChoice(mode: SubtitleMode, onChange: (SubtitleMode) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(DownitIcons.Subtitles, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.subtitles_chip), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        }
+        com.mo3gza.downit.ui.component.KeptSegmented(
+            options = listOf(
+                stringResource(R.string.subtitles_none),
+                stringResource(R.string.subtitles_embedded),
+                stringResource(R.string.subtitles_separate),
+            ),
+            selectedIndex = mode.ordinal,
+            onSelect = { onChange(SubtitleMode.entries[it]) },
+        )
+        if (mode != SubtitleMode.None)
+            Text(
+                text = stringResource(
+                    R.string.subtitles_lang_hint,
+                    java.util.Locale.getDefault().getDisplayLanguage(java.util.Locale.getDefault()),
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+    }
+}
+
+private fun clock(seconds: Int): String =
+    if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60)
+    else "%d:%02d".format(seconds / 60, seconds % 60)
+
+/** Keep only part of the video: two handles over its length, and an exact-cut option. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ClipPicker(duration: Int, clip: ClipRange?, onChange: (ClipRange?) -> Unit) {
+    com.mo3gza.downit.ui.component.DownitSwitchRow(
+        title = stringResource(R.string.cut_part),
+        icon = DownitIcons.ContentCut,
+        checked = clip != null,
+        onCheckedChange = { on -> onChange(if (on) ClipRange(0, duration) else null) },
+    )
+    if (clip == null) return
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        androidx.compose.material3.RangeSlider(
+            value = clip.start.toFloat()..clip.end.toFloat(),
+            onValueChange = { r ->
+                val start = r.start.toInt()
+                val end = r.endInclusive.toInt().coerceAtLeast(start + 1)
+                onChange(clip.copy(start = start, end = end.coerceAtMost(duration)))
+            },
+            valueRange = 0f..duration.toFloat(),
+        )
+        Text(
+            text = stringResource(R.string.cut_range, clock(clip.start), clock(clip.end)),
+            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    com.mo3gza.downit.ui.component.DownitSwitchRow(
+        title = stringResource(R.string.cut_accurate),
+        checked = clip.accurate,
+        onCheckedChange = { onChange(clip.copy(accurate = it)) },
+    )
 }

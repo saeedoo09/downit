@@ -72,9 +72,14 @@ object DirectProbe {
         val resumable = code == 206 || header("Accept-Ranges").equals("bytes", ignoreCase = true)
         val name = fileNameFrom(disposition, finalUrl, mime)
         val looksLikePage = pageTypes.any { mime.startsWith(it) } && !disposition.contains("attachment", true)
+        // Stream manifests are a list of pieces, not the video: yt-dlp assembles those.
+        val isManifest =
+            mime.contains("mpegurl") || mime.contains("dash+xml") ||
+                name.endsWith(".m3u8", true) || name.endsWith(".mpd", true)
         val isFile =
             code in 200..299 &&
                 !looksLikePage &&
+                !isManifest &&
                 (mime.isNotEmpty() || FileKind.ofName(name) != null || disposition.isNotEmpty())
         return ProbeResult(
             originalUrl = originalUrl,

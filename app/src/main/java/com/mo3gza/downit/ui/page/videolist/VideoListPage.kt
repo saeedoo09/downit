@@ -104,6 +104,7 @@ import com.mo3gza.downit.ui.component.DownitSectionHeader
 import com.mo3gza.downit.ui.component.DownitSwitchRow
 import com.mo3gza.downit.ui.component.DownitTitleBar
 import com.mo3gza.downit.ui.component.KeptChip
+import com.mo3gza.downit.util.FileKind
 import com.mo3gza.downit.ui.component.KeptChipStyle
 import com.mo3gza.downit.ui.component.KeptDialog
 import com.mo3gza.downit.ui.component.KeptEmptyState
@@ -149,6 +150,86 @@ fun DownloadedVideoInfo.filterByExtractor(extractor: String?): Boolean {
 
 private const val TAG = "VideoListPage"
 
+enum class HistorySort(val labelRes: Int) {
+    Date(R.string.sort_date),
+    Size(R.string.sort_size),
+    Name(R.string.sort_name),
+    Type(R.string.sort_type),
+}
+
+/** What the saved file is: by its extension, else video/audio by the old rule. */
+fun DownloadedVideoInfo.kind(): FileKind =
+    FileKind.ofName(videoPath.substringAfterLast('/'))
+        ?: if (videoPath.contains(Regex(AUDIO_REGEX))) FileKind.Audio else FileKind.Video
+
+/** When the file was saved: the file's own time (yt-dlp runs with --no-mtime). 0 when unknown. */
+fun DownloadedVideoInfo.savedAt(): Long =
+    if (videoPath.startsWith("content://")) 0L else java.io.File(videoPath).lastModified()
+
+private fun sortHistory(
+    list: List<DownloadedVideoInfo>,
+    sort: HistorySort,
+    sizes: Map<Int, Long>,
+    times: Map<Int, Long>,
+): List<DownloadedVideoInfo> =
+    when (sort) {
+        // Newest first; rows without a file time keep their insertion order at the end.
+        HistorySort.Date -> list.sortedWith(compareByDescending<DownloadedVideoInfo> { times[it.id] ?: 0L }.thenByDescending { it.id })
+        HistorySort.Size -> list.sortedByDescending { sizes[it.id] ?: 0L }
+        HistorySort.Name -> list.sortedBy { it.videoTitle.lowercase() }
+        HistorySort.Type -> list.sortedWith(compareBy<DownloadedVideoInfo> { it.kind() }.thenBy { it.videoTitle.lowercase() })
+    }
+
+/** "Today", "Yesterday", the weekday this week, else the date. */
+private fun dayLabel(context: android.content.Context, time: Long): String {
+    if (time <= 0L) return context.getString(R.string.day_earlier)
+    val cal = java.util.Calendar.getInstance()
+    fun startOfDay(offsetDays: Int): Long =
+        (cal.clone() as java.util.Calendar).apply {
+            timeInMillis = System.currentTimeMillis()
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+            add(java.util.Calendar.DAY_OF_YEAR, -offsetDays)
+        }.timeInMillis
+    return when {
+        time >= startOfDay(0) -> context.getString(R.string.day_today)
+        time >= startOfDay(1) -> context.getString(R.string.day_yesterday)
+        time >= startOfDay(6) ->
+            java.text.SimpleDateFormat("EEEE", java.util.Locale.getDefault()).format(java.util.Date(time))
+        else -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(time))
+    }
+}
+
+@Composable
+private fun SortButton(current: HistorySort, onChange: (HistorySort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        com.mo3gza.downit.ui.component.KeptSmallIconButton(
+            icon = DownitIcons.Sort,
+            contentDescription = stringResource(R.string.sort_by),
+            onClick = { open = true },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            HistorySort.entries.forEach { s ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(s.labelRes),
+                            color = if (s == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        onChange(s)
+                    },
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBack: () -> Unit) {
@@ -176,6 +257,14 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
 
     val fileSizeMap by
         viewModel.fileSizeMapFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
+    var sortBy by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(HistorySort.Date) }
+    var kindFilter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<FileKind?>(null) }
+    val dayContext = androidx.compose.ui.platform.LocalContext.current
+    // File times read once per list change, not on every recomposition.
+    val savedTimes = remember(fullVideoList) { fullVideoList.associate { it.id to it.savedAt() } }
+    val extraKinds = remember(fullVideoList) {
+        fullVideoList.map { it.kind() }.filter { it != FileKind.Video && it != FileKind.Audio }.distinct().sorted()
+    }
     val sheetState = rememberModalBottomSheetState(initialValue = ModalBottomSheetValue.Hidden)
     val hostState = remember { SnackbarHostState() }
 
@@ -203,6 +292,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                     if (viewState.audioFilter) viewModel.clickAudioFilter()
                     if (viewState.videoFilter) viewModel.clickVideoFilter()
                     if (viewState.activeFilterIndex != -1) viewModel.clickExtractorFilter(viewState.activeFilterIndex)
+                    kindFilter = null
                 },
             )
             KeptChip(
@@ -217,6 +307,14 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                 selected = viewState.audioFilter,
                 onClick = { viewModel.clickAudioFilter() },
             )
+            extraKinds.forEach { k ->
+                KeptChip(
+                    text = stringResource(k.labelRes),
+                    icon = k.icon,
+                    selected = kindFilter == k,
+                    onClick = { kindFilter = if (kindFilter == k) null else k },
+                )
+            }
             if (filterSet.size > 1) {
                 for (i in 0 until filterSet.size) {
                     KeptChip(
@@ -367,6 +465,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                             if (it.isEmpty()) viewModel.toggleSearch(false)
                         },
                         placeholder = stringResource(R.string.search_in_downloads),
+                        trailing = { SortButton(sortBy) { sortBy = it } },
                     )
                 }
                 item(key = "chips") { FilterChips(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) }
@@ -393,12 +492,28 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                     )
                 }
             }
-            for (info in videoList) {
+            val ordered = sortHistory(videoList, sortBy, fileSizeMap, savedTimes)
+            var lastDay: String? = null
+            for (info in ordered) {
+                if (sortBy == HistorySort.Date && info.filterSort(viewState, filterSet) && (kindFilter == null || info.kind() == kindFilter)) {
+                    val day = dayLabel(dayContext, savedTimes[info.id] ?: 0L)
+                    if (day != lastDay) {
+                        lastDay = day
+                        item(key = "day_${day}_${info.id}") {
+                            Text(
+                                text = day,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
+                            )
+                        }
+                    }
+                }
                 item(key = info.id, contentType = { info.videoPath.contains(AUDIO_REGEX) }) {
                     with(info) {
                         AnimatedVisibility(
                             modifier = Modifier,
-                            visible = info.filterSort(viewState, filterSet),
+                            visible = info.filterSort(viewState, filterSet) && (kindFilter == null || info.kind() == kindFilter),
                             exit = shrinkVertically() + fadeOut(),
                             enter = expandVertically() + fadeIn(),
                         ) {

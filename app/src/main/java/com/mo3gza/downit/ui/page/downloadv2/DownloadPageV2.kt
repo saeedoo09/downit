@@ -1,5 +1,7 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.util.makeToast
+
 import com.mo3gza.downit.download.statusLine
 
 import com.mo3gza.downit.R
@@ -61,15 +63,42 @@ object PendingLink {
     val url = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 }
 
+/** Subtitles for one download: none, inside the video, or a separate .srt next to it. */
+enum class SubtitleMode { None, Embedded, Separate }
+
+/** Part of the video to keep, in seconds; [accurate] cuts exactly (slower). */
+data class ClipRange(val start: Int, val end: Int, val accurate: Boolean = false)
+
+/** Device language first, English as the fallback: "ar.*,en.*". */
+fun autoSubtitleLanguages(): String {
+    val lang = java.util.Locale.getDefault().language.ifEmpty { "en" }
+    return if (lang == "en") "en.*" else "$lang.*,en.*"
+}
+
 /** Download settings for what Home (or the share window) has picked: a height, or 0 for audio only. */
-fun homeDownloadPreferences(selectedHeight: Int, subtitles: Boolean): DownloadUtil.DownloadPreferences {
+fun homeDownloadPreferences(
+    selectedHeight: Int,
+    subtitles: SubtitleMode = SubtitleMode.None,
+    name: String? = null,
+    clip: ClipRange? = null,
+): DownloadUtil.DownloadPreferences {
     val audio = selectedHeight == 0
-    return DownloadUtil.DownloadPreferences.createFromPreferences()
-        .copy(
-            extractAudio = audio,
-            formatIdString = if (audio) "" else formatForHeight(selectedHeight),
-            downloadSubtitle = subtitles,
-        )
+    val base = DownloadUtil.DownloadPreferences.createFromPreferences()
+    val withSubs = !audio && subtitles != SubtitleMode.None
+    return base.copy(
+        extractAudio = audio,
+        formatIdString = if (audio) "" else formatForHeight(selectedHeight),
+        downloadSubtitle = withSubs,
+        embedSubtitle = withSubs && subtitles == SubtitleMode.Embedded,
+        keepSubtitle = false,
+        autoSubtitle = withSubs,
+        subtitleLanguage = if (withSubs) autoSubtitleLanguages() else base.subtitleLanguage,
+        convertSubtitle = if (withSubs && subtitles == SubtitleMode.Separate) com.mo3gza.downit.util.CONVERT_SRT else base.convertSubtitle,
+        newTitle = name?.trim().orEmpty(),
+        outputTemplate = name?.takeIf { it.isNotBlank() }?.let { com.mo3gza.downit.util.FileNameTemplate.literalOutput(it) } ?: base.outputTemplate,
+        videoClips = clip?.let { listOf(com.mo3gza.downit.util.VideoClip(it.start, it.end)) } ?: emptyList(),
+        forceKeyframes = clip?.accurate == true,
+    )
 }
 
 /** The yt-dlp format string for "best video up to [height]p plus best audio". */
@@ -91,7 +120,13 @@ fun DownloadPageV2(
     val state by homeViewModel.state.collectAsStateWithLifecycle()
     val selectedHeight by homeViewModel.selectedHeight.collectAsStateWithLifecycle()
     val favoriteHeight by homeViewModel.favoriteHeight.collectAsStateWithLifecycle()
-    var subtitles by rememberSaveable { mutableStateOf(false) }
+    val subtitles by homeViewModel.subtitles.collectAsStateWithLifecycle()
+    val customName by homeViewModel.customName.collectAsStateWithLifecycle()
+    val clip by homeViewModel.clip.collectAsStateWithLifecycle()
+    val destination by homeViewModel.destination.collectAsStateWithLifecycle()
+    val suggestedName = remember(state, selectedHeight) { HomeDownload.suggestedName(state, selectedHeight) }
+    val guard = rememberDownloadGuard()
+    val guardScope = androidx.compose.runtime.rememberCoroutineScope()
 
     val pending by PendingLink.url.collectAsStateWithLifecycle()
     LaunchedEffect(pending) {
@@ -131,23 +166,39 @@ fun DownloadPageV2(
                 view.slightHapticFeedback()
                 homeViewModel.toggleFavorite(it)
             },
-            onSubtitlesChange = { subtitles = it },
+            onSubtitlesChange = homeViewModel::setSubtitles,
+            onNameChange = { homeViewModel.setName(it.takeIf { n -> n != suggestedName }) },
+            onClipChange = homeViewModel::setClip,
             onDownload = {
                 view.slightHapticFeedback()
-                val ready = state as? HomeUiState.Ready
-                if (ready != null) {
-                    val prefs = homeDownloadPreferences(selectedHeight, subtitles)
-                    dialogViewModel.postAction(
-                        Action.DownloadWithPreset(urlList = listOf(ready.url), preferences = prefs)
-                    )
-                    homeViewModel.clear()
+                val current = state
+                if (current is HomeUiState.Ready || current is HomeUiState.File) {
+                    val name = customName ?: suggestedName
+                    val height = selectedHeight
+                    val subs = subtitles
+                    val cut = clip
+                    guard.run(
+                        guardScope,
+                        check = { HomeDownload.check(current, height, name, downloader) },
+                    ) {
+                        HomeDownload.enqueue(
+                            downloader,
+                            current,
+                            height,
+                            subs,
+                            name = if (current is HomeUiState.File) name else customName,
+                            clip = cut,
+                        )
+                        view.context.makeToast(R.string.download_started)
+                        homeViewModel.clear()
+                    }
                 }
             },
             onSchedule = { choice ->
                 view.slightHapticFeedback()
                 val ready = state as? HomeUiState.Ready
                 if (ready != null) {
-                    val prefs = homeDownloadPreferences(selectedHeight, subtitles)
+                    val prefs = homeDownloadPreferences(selectedHeight, subtitles, customName, clip)
                     com.mo3gza.downit.download.ScheduledDownloads.schedule(
                         context = view.context.applicationContext,
                         url = ready.url,
@@ -226,9 +277,13 @@ fun DownloadPageV2(
                 link?.let { homeViewModel.onUrlChange(it) }
             },
             onDismissClip = { markClipSeen() },
+            name = customName ?: suggestedName,
+            clip = clip,
+            destination = destination,
             runningProgress = running?.progress,
             runningText = running?.statusLine(androidx.compose.ui.platform.LocalContext.current) ?: "",
         )
+        DownloadGuardDialogs(guard)
     }
 
     var preferences by remember {

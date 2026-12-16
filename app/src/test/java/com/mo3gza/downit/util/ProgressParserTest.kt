@@ -13,7 +13,7 @@ class ProgressParserTest {
         assertEquals(30L, p.eta)
         assertEquals(12, p.part)
         assertEquals(100, p.partCount)
-        assertEquals((125829120L * 0.452).toLong(), p.downloaded, 2)
+        assertEquals(125829120.0 * 0.452, p.downloaded.toDouble(), 2.0)
     }
 
     @Test

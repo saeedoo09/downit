@@ -69,6 +69,10 @@ class DownitTestApplication : android.app.Application() {
                                 ) = false
 
                                 override fun restart(task: com.mo3gza.downit.download.Task) {}
+                                override fun pause(task: com.mo3gza.downit.download.Task) = false
+                                override fun resume(task: com.mo3gza.downit.download.Task) {}
+                                override fun setPriority(task: com.mo3gza.downit.download.Task, priority: Int) {}
+                                override fun refreshLink(task: com.mo3gza.downit.download.Task) {}
                                 override fun enqueue(task: com.mo3gza.downit.download.Task) {}
                                 override fun enqueue(
                                     task: com.mo3gza.downit.download.Task,
@@ -175,7 +179,7 @@ class DownitScreenshotTest {
             state = HomeUiState.Idle,
             selectedHeight = 0,
             favoriteHeight = 0,
-            subtitles = false,
+            subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
             actions = actions,
             runningProgress = null,
             runningText = "",
@@ -196,7 +200,7 @@ class DownitScreenshotTest {
                 ),
             selectedHeight = 720,
             favoriteHeight = 720,
-            subtitles = false,
+            subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
             actions = actions,
             runningProgress = 0.62f,
             runningText = "",
@@ -210,7 +214,7 @@ class DownitScreenshotTest {
             state = HomeUiState.Error("https://example.com/x"),
             selectedHeight = 0,
             favoriteHeight = 0,
-            subtitles = false,
+            subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
             actions = actions,
             runningProgress = null,
             runningText = "",

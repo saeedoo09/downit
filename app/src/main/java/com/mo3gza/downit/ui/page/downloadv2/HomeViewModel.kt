@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** One video quality the link offers: a height in pixels and its approximate size. */
 data class QualityOption(val height: Int, val sizeBytes: Double)
@@ -36,6 +37,9 @@ sealed interface HomeUiState {
         /** Approximate size of the audio-only download, 0 when unknown. */
         val audioSize: Double,
     ) : HomeUiState
+
+    /** A plain file (zip, apk, pdf...): downloaded directly, no qualities to pick. */
+    data class File(val url: String, val probe: com.mo3gza.downit.download.ProbeResult) : HomeUiState
 
     data class Error(val url: String) : HomeUiState
 }
@@ -63,6 +67,39 @@ class HomeViewModel : ViewModel() {
     private val mFavorite = MutableStateFlow(FAVORITE_QUALITY.getInt())
     val favoriteHeight: StateFlow<Int> = mFavorite.asStateFlow()
 
+    /** Where a short or redirected link really goes, when that's another site. */
+    private val mDestination = MutableStateFlow<String?>(null)
+    val destination: StateFlow<String?> = mDestination.asStateFlow()
+
+    private val mSubtitles = MutableStateFlow(SubtitleMode.None)
+    val subtitles: StateFlow<SubtitleMode> = mSubtitles.asStateFlow()
+
+    /** The name the user typed, null while they keep the suggested one. */
+    private val mName = MutableStateFlow<String?>(null)
+    val customName: StateFlow<String?> = mName.asStateFlow()
+
+    private val mClip = MutableStateFlow<ClipRange?>(null)
+    val clip: StateFlow<ClipRange?> = mClip.asStateFlow()
+
+    fun setSubtitles(mode: SubtitleMode) {
+        mSubtitles.value = mode
+    }
+
+    fun setName(name: String?) {
+        mName.value = name
+    }
+
+    fun setClip(range: ClipRange?) {
+        mClip.value = range
+    }
+
+    /** Per-link choices start over with every new link. */
+    private fun resetChoices() {
+        mName.value = null
+        mClip.value = null
+        mSubtitles.value = SubtitleMode.None
+    }
+
     private var fetchJob: Job? = null
     private var activeUrl: String = ""
     private val cache = LinkedHashMap<String, HomeUiState.Ready>()
@@ -77,6 +114,7 @@ class HomeViewModel : ViewModel() {
             return
         }
         if (matched == activeUrl && mState.value !is HomeUiState.Error) return
+        if (matched != activeUrl) resetChoices()
         activeUrl = matched
         cache[matched]?.let {
             cancelFetch()
@@ -84,19 +122,40 @@ class HomeViewModel : ViewModel() {
             return
         }
         cancelFetch()
+        mDestination.value = null
         mState.value = HomeUiState.Fetching(matched)
         fetchJob =
             viewModelScope.launch {
                 delay(DEBOUNCE_MS)
+                // Plain files skip yt-dlp; short links are followed to show where they go.
+                val probe =
+                    if (skipsProbe(matched)) null
+                    else
+                        withContext(Dispatchers.IO) {
+                            withTimeoutOrNull(PROBE_TIMEOUT_MS) {
+                                com.mo3gza.downit.download.DirectProbe.probe(matched).getOrNull()
+                            }
+                        }
+                if (activeUrl != matched) return@launch
+                if (probe?.isFile == true) {
+                    mDestination.value = probe.finalUrl.takeIf { probe.redirected }
+                    mState.value = HomeUiState.File(matched, probe)
+                    return@launch
+                }
+                mDestination.value = probe?.finalUrl?.takeIf { probe.redirected }
+                val target = mDestination.value ?: matched
+                fun fetch(link: String) =
+                    DownloadUtil.fetchVideoInfoFromUrl(
+                        url = link,
+                        taskKey = TASK_KEY,
+                        preferences =
+                            DownloadUtil.DownloadPreferences.createFromPreferences()
+                                .copy(extractAudio = false, autoSubtitle = false),
+                    )
                 val result =
                     withContext(Dispatchers.IO) {
-                        DownloadUtil.fetchVideoInfoFromUrl(
-                            url = matched,
-                            taskKey = TASK_KEY,
-                            preferences =
-                                DownloadUtil.DownloadPreferences.createFromPreferences()
-                                    .copy(extractAudio = false, autoSubtitle = false),
-                        )
+                        // The real address first (yt-dlp then knows the site); the link as given if that fails.
+                        fetch(target).let { if (it.isFailure && target != matched) fetch(matched) else it }
                     }
                 if (activeUrl != matched) return@launch
                 result
@@ -119,6 +178,8 @@ class HomeViewModel : ViewModel() {
     fun clear() {
         cancelFetch()
         activeUrl = ""
+        mDestination.value = null
+        resetChoices()
         mUrl.value = ""
         mState.value = HomeUiState.Idle
     }
@@ -153,6 +214,15 @@ class HomeViewModel : ViewModel() {
         private const val TASK_KEY = "HomeFetch"
         private const val DEBOUNCE_MS = 500L
         private const val CACHE_SIZE = 8
+        private const val PROBE_TIMEOUT_MS = 6000L
+
+        /** Sites yt-dlp knows well: asking them first only adds a round trip. */
+        private val noProbeHosts =
+            setOf("youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "instagram.com", "x.com", "twitter.com", "facebook.com", "tiktok.com")
+
+        private fun skipsProbe(url: String): Boolean =
+            runCatching { java.net.URI(url).host.orEmpty().lowercase().removePrefix("www.") in noProbeHosts }
+                .getOrDefault(false)
 
         /** Video heights and sizes from the formats yt-dlp reported, highest first. */
         internal fun buildReady(url: String, info: VideoInfo): HomeUiState.Ready {
