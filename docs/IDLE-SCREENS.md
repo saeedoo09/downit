@@ -92,9 +92,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -107,6 +108,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -233,6 +235,7 @@ private class Spark {
     var strength by mutableStateOf(0f)
     var blue by mutableStateOf(true)
     val progress = Animatable(0f)
+    var duration = 8000
 }
 
 /**
@@ -245,12 +248,15 @@ fun GridSparks(
     modifier: Modifier = Modifier,
     set: SparkSet = SparkSet.Mixed,
     count: Int = 22,
+    /** Battery rest: every spark freezes where it is and picks up again on wake. */
+    paused: Boolean = false,
 ) {
     val context = LocalContext.current
     val still = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
     if (still) return
+    val preview = androidx.compose.ui.platform.LocalInspectionMode.current
     val accent = if (isDownitDark) Color(0xFF8DB2F5) else MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurface
     val density = LocalDensity.current
@@ -281,10 +287,16 @@ fun GridSparks(
             }
 
         sparks.forEachIndexed { index, spark ->
-            LaunchedEffect(spark, cols, rows) {
+            LaunchedEffect(spark, cols, rows, paused) {
+                if (paused) return@LaunchedEffect
                 val rnd = Random(index * 7919 + System.nanoTime())
-                delay(rnd.nextLong(0, 6000)) // start at different moments
-                var last: Pair<Int, Int>? = null
+                var last: Pair<Int, Int>? = spark.cell
+                if (spark.cell != null) {
+                    // Woken from rest: finish the round it froze in.
+                    val left = ((1f - spark.progress.value) * spark.duration).toInt().coerceAtLeast(1)
+                    spark.progress.animateTo(1f, tween(left, easing = LinearEasing))
+                    spark.cell = null
+                } else if (!preview) delay(rnd.nextLong(0, 6000)) // start at different moments
                 while (true) {
                     val text = randomSpark(set, rnd)
                     val wide = text.length > 4
@@ -313,20 +325,35 @@ fun GridSparks(
                     spark.blue = rnd.nextFloat() < 0.55f
                     spark.cell = cell
                     last = cell
+                    if (preview) {
+                        // Previews and screenshots: hold each spark fully shown.
+                        spark.progress.snapTo(0.3f)
+                        return@LaunchedEffect
+                    }
                     spark.progress.snapTo(0f)
-                    spark.progress.animateTo(1f, tween(rnd.nextInt(5500, 10500), easing = LinearEasing))
+                    spark.duration = rnd.nextInt(5500, 10500)
+                    spark.progress.animateTo(1f, tween(spark.duration, easing = LinearEasing))
                     spark.cell = null
                 }
             }
         }
 
+        // Sparks are Latin digits and words laid on a left-to-right grid: lay them out LTR in Arabic too.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+        ) {
         sparks.forEach { spark ->
             val cell = spark.cell ?: return@forEach
             val (c, r) = cell
+            if (c >= cols || r >= rows) return@forEach // the box shrank since it was placed
             val arrow = spark.text == "\u2193" || spark.text == "\u2191"
             val word = spark.text.length > 4
             Box(
-                modifier = Modifier.offset((firstX + c * CELL_DP).dp, (r * CELL_DP).dp).size(CELL_DP.dp),
+                // absoluteOffset: the grid is drawn left to right in Arabic too, so the squares must not mirror.
+                modifier =
+                    Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft)
+                        .absoluteOffset((firstX + c * CELL_DP).dp, (r * CELL_DP).dp)
+                        .size(CELL_DP.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -334,11 +361,18 @@ fun GridSparks(
                     color = if (spark.blue) accent else ink,
                     fontSize = if (arrow) 18.sp else if (word) 11.sp else 13.sp,
                     fontWeight = if (arrow) FontWeight.SemiBold else FontWeight.Medium,
-                    style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
+                    style =
+                        MaterialTheme.typography.labelMedium.copy(
+                            textDirection = TextDirection.Ltr,
+                            letterSpacing = 0.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        ),
                     softWrap = false,
                     maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Visible,
+                    // A box wider than any spark, centred on the square, so nothing is ever cut.
                     modifier =
-                        Modifier.wrapContentSize(unbounded = true).graphicsLayer {
+                        Modifier.wrapContentSize(unbounded = true).requiredWidth(140.dp).graphicsLayer {
                             // 0–12%: rise 8dp and fade in · 12–55%: stay · 55–68%: fade out rising 4dp · then gone
                             val p = spark.progress.value
                             val a =
@@ -363,6 +397,7 @@ fun GridSparks(
             }
         }
     }
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -374,10 +409,10 @@ private val DemoSpeeds = doubleArrayOf(12.4, 12.8, 13.1, 12.6, 12.2, 13.0, 12.5)
 
 /** Steps through [DemoSpeeds] every 1.6 s, in MB/s. */
 @Composable
-fun rememberDemoSpeed(): Double {
+fun rememberDemoSpeed(paused: Boolean = false): Double {
     var i by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
+    LaunchedEffect(paused) {
+        while (!paused) {
             delay(1600)
             i = (i + 1) % DemoSpeeds.size
         }
@@ -433,6 +468,56 @@ private fun TaperLine(ink: Color, pointAtStart: Boolean, modifier: Modifier) {
         drawPath(path, brush)
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 6. Battery rest: after 30 s with no touch every idle animation stops (the
+//    download itself and the real speed keep going). Any touch, or the app
+//    coming back to the front, wakes them at once.
+// ─────────────────────────────────────────────────────────────────────────────
+
+class IdleRest {
+    var resting by mutableStateOf(false)
+        internal set
+    internal var touch by mutableStateOf(0L)
+
+    fun wake() {
+        touch = System.nanoTime()
+        resting = false
+    }
+}
+
+/** How long without a touch before the idle animations rest (tests turn it off). */
+val LocalIdleRestAfter = androidx.compose.runtime.staticCompositionLocalOf { 30_000L }
+
+@Composable
+fun rememberIdleRest(afterMillis: Long = LocalIdleRestAfter.current): IdleRest {
+    val rest = remember { IdleRest() }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val observer =
+            androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) rest.wake()
+            }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(rest.touch) {
+        delay(afterMillis)
+        rest.resting = true
+    }
+    return rest
+}
+
+/** Watches every touch on this element (without taking it) to wake [rest]. */
+fun Modifier.wakeOnTouch(rest: IdleRest): Modifier =
+    pointerInput(rest) {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Press) rest.wake()
+            }
+        }
+    }
 ```
 
 ---
@@ -711,8 +796,8 @@ KeptSearchField(..., modifier = Modifier.sparkObstacle(obstacles, "search"))
   - المدة حوالي **0.28 ث**.
 - **القفل:** أسرع، حوالي **0.16 ث**، بنفس الطريق بالعكس.
 - **الشكل:**
-  - خلفية شفافة شوية: لون الكارت بشفافية 72%؛
-  - blur للي وراها 20dp (Haze)؛
+  - خلفية شبه مصمتة: لون الكارت بشفافية 93% في الداكن و95% في الفاتح (الشفافية الأقل كانت بتخلي الكلام اللي ورا يبان ويلخبط القراءة)؛
+  - مفيش blur حقيقي للي ورا القائمة في التنفيذ الحالي؛
   - خط لمعة رفيع جوه الحافة من فوق (أبيض 18% داكن / 60% فاتح)؛
   - ظل ناعم.
 - **العناصر:**
@@ -735,3 +820,27 @@ KeptSearchField(..., modifier = Modifier.sparkObstacle(obstacles, "search"))
 | `more_view` | عرض | Show |
 | `backup_export` | تصدير نسخة احتياطية | Export backup |
 | `backup_import` | استيراد نسخة احتياطية | Import backup |
+| `section_active` | قيد التنزيل | Downloading |
+| `filter_files` | ملفات | Files |
+| `about_project` | المشروع | Project |
+
+### 8.9 ملاحظات التنفيذ (اتكتشفت من لقطات الشاشة)
+- **RTL:** `offset` بيتعكس في العربي، فالعناصر الطايرة بتتحط بـ `absoluteOffset` + `align(AbsoluteAlignment.TopLeft)`، والكلام جوهها بيترسم تحت `LocalLayoutDirection provides Ltr`.
+- **قص الكلام:** صندوق النص `requiredWidth(140.dp)` ومتوسّط و`letterSpacing = 0`، عشان الأرقام والأسماء متتقصّش.
+- **عنوان «التنزيلات»:** من غير letterSpacing سالب، عشان الكلمة العربي كانت بتتقص.
+- **البطارية:** `rememberIdleRest()` + `Modifier.wakeOnTouch(rest)`: بعد 30 ثانية من غير لمس العناصر الطايرة بتقف، وأول لمسة بترجعها. العنصر اللي وقف في النص بيكمّل دورته.
+
+### 8.10 كارت التنزيل الخارجي (المشاركة)
+- صفحة واحدة صغيرة (أقصى عرض 460dp)، مش بطول الشاشة.
+- الترتيب: الفيديو (صورة صغيرة 112×63 + العنوان سطرين + القناة) ← اسم الملف ← الجودة (الجودات الأساسية + MP3 كبسولات، ومعاها الحجم) ← «خيارات متقدمة».
+- كل اللي بعد الجودة مخفي. لما تدوس «خيارات متقدمة» بيظهر تحتها: باقي الجودات، الترجمة، قص جزء، صيغ أكتر.
+- تحت: زرار الجدولة والتنزيل زي ما هو.
+
+### 8.11 صفحة «حول» — الترتيب الجديد
+1. كارت الهوية: اللوجو، الإصدار، آخر فحص، زرار البحث عن تحديثات.
+2. **التحديثات:** الجديد في الإصدار، ابحث تلقائيًا، الإصدارات التجريبية.
+3. كارت آخر إصدار (لو فيه تحديث).
+4. **محرك التنزيل:** yt-dlp ونسخته، حدّث المحرك.
+5. **الخصوصية:** مشاركة تقارير الفشل.
+6. **GitHub:** كارت الحساب.
+7. **المشروع:** الكود المصدري، أحدث إصدار، الشكر.

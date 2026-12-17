@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
@@ -75,12 +76,15 @@ private val FanSpec =
  * stops short of the logo. Logos pop in one after another and then drift.
  */
 @Composable
-fun SupportedSites(modifier: Modifier = Modifier) {
+fun SupportedSites(modifier: Modifier = Modifier, scale: Float = 1f) {
     val ink = if (isDownitDark) DownitColors.BrandSoft else DownitColors.Brand
     val glass = if (isDownitDark) Color(0xFF1C212C).copy(alpha = 0.5f) else Color.White.copy(alpha = 0.7f)
     val logos = remember { SiteIcons.all }
     val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
+    val preview = androidx.compose.ui.platform.LocalInspectionMode.current
+    LaunchedEffect(Unit) {
+        if (preview) appear.snapTo(1f) else appear.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+    }
     val drift by
         rememberInfiniteTransition(label = "drift")
             .animateFloat(
@@ -89,12 +93,12 @@ fun SupportedSites(modifier: Modifier = Modifier) {
                 animationSpec = infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Restart),
                 label = "driftValue",
             )
-    Box(modifier = modifier.fillMaxWidth().height(214.dp)) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(214.dp)) {
+    Box(modifier = modifier.fillMaxWidth().height(214.dp * scale)) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(214.dp * scale)) {
             val cx = size.width / 2f
-            val cy = size.height - 20.dp.toPx()
+            val cy = size.height - 20.dp.toPx() * scale
             // Shrink the fan on narrow screens so the outer logos never clip.
-            val k = min(1f, size.width / (2f * 166.dp.toPx()))
+            val k = min(1f, size.width / (2f * 166.dp.toPx())) * scale
             logos.forEachIndexed { i, (_, path) ->
                 val (deg, dist) = FanSpec[i]
                 val p = (appear.value * 1.6f - i * 0.09f).coerceIn(0f, 1f)
@@ -102,24 +106,24 @@ fun SupportedSites(modifier: Modifier = Modifier) {
                 val ux = cos(rad)
                 val uy = -sin(rad)
                 val r = dist.dp.toPx() * k
-                val bob = sin((drift + i / 9f) * 2f * PI.toFloat()) * 2.dp.toPx() * p
+                val bob = sin((drift + i / 9f) * 2f * PI.toFloat()) * 2.dp.toPx() * scale * p
                 val ex = cx + ux * r * 1.12f
                 val ey = cy + uy * r + bob
                 // Straight stroke: starts 30dp from the mark, stops 24dp short of the logo.
-                val start = Offset(cx + ux * 30.dp.toPx(), cy + uy * 30.dp.toPx())
-                val end = Offset(ex - ux * 24.dp.toPx(), ey - uy * 24.dp.toPx())
+                val start = Offset(cx + ux * 30.dp.toPx() * scale, cy + uy * 30.dp.toPx() * scale)
+                val end = Offset(ex - ux * 24.dp.toPx() * scale, ey - uy * 24.dp.toPx() * scale)
                 val tip = Offset(start.x + (end.x - start.x) * p, start.y + (end.y - start.y) * p)
-                drawLine(ink.copy(alpha = 0.55f * p), start, tip, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-                val radius = 19.dp.toPx() * (0.6f + 0.4f * p)
+                drawLine(ink.copy(alpha = 0.40f * p), start, tip, strokeWidth = 2.dp.toPx() * scale, cap = StrokeCap.Round)
+                val radius = 19.dp.toPx() * scale * (0.6f + 0.4f * p)
                 drawCircle(glass.copy(alpha = glass.alpha * p), radius, Offset(ex, ey))
                 drawCircle(ink.copy(alpha = 0.4f * p), radius, Offset(ex, ey), style = Stroke(1.4.dp.toPx()))
-                val logo = 18.dp.toPx()
+                val logo = 18.dp.toPx() * scale
                 translate(ex - logo / 2f, ey - logo / 2f) {
                     scale(logo / 24f, logo / 24f, pivot = Offset.Zero) { drawPath(path, ink, alpha = p) }
                 }
             }
         }
-        DownitBrandMark(size = 40.dp, modifier = Modifier.align(Alignment.BottomCenter).rotate(-4f))
+        DownitBrandMark(size = 40.dp * scale, modifier = Modifier.align(Alignment.BottomCenter).rotate(-4f))
     }
 }
 
@@ -186,26 +190,31 @@ fun DataSwitchPill(
                     .background(MaterialTheme.colorScheme.surfaceContainer)
                     .border(1.dp, ink.copy(alpha = 0.35f), shape)
                     .clickable { if (folded) folded = false else onCheckedChange(!checked) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .height(36.dp)
+                    .padding(start = 12.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = DownitIcons.SignalCellular4Bar,
                 contentDescription = null,
                 tint = ink,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(14.dp),
             )
             if (!folded) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.mobile_data),
                     fontSize = 12.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.width(10.dp))
-                DownitSwitch(checked = checked)
+                Spacer(Modifier.width(6.dp))
+                DownitSwitch(
+                    checked = checked,
+                    modifier = Modifier.graphicsLayer { scaleX = 0.8f; scaleY = 0.8f },
+                )
             }
         }
     }

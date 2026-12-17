@@ -560,4 +560,18 @@
     <string name="gh_stars">النجوم</string>
     <string name="whats_new_glass">إضافة تأثير زجاجي</string>
     <string name="whats_new_fixes">تحسينات في الواجهة وتجربة الاستخدام</string>
+    <string name="paste_hint">الصق رابطًا من أي موقع من هذه المواقع</string>
+    <string name="speed_demo_label">عرض توضيحي · لا توجد تنزيلات الآن</string>
+    <string name="speed_demo_hint">الصق رابطًا في الرئيسية لبدء التنزيل</string>
+    <string name="history_today">اليوم</string>
+    <string name="history_earlier">قبل ذلك</string>
+    <string name="downloads_none_running">لا توجد تنزيلات جارية</string>
+    <string name="downloads_summary">%1$d قيد التنزيل · %2$d في الانتظار</string>
+    <string name="section_queued">في الانتظار</string>
+    <string name="more_select">تحديد</string>
+    <string name="more_sort_by">ترتيب حسب</string>
+    <string name="more_view">عرض</string>
+    <string name="section_active">قيد التنزيل</string>
+    <string name="filter_files">ملفات</string>
+    <string name="about_project">المشروع</string>
 </resources>

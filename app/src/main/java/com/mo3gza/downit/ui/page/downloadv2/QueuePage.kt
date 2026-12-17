@@ -76,6 +76,9 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
             }
             .sortedBy { (_, state) -> state.downloadState }
 
+    fun Task.State.waiting() = downloadState.let { it is Task.DownloadState.Idle || it is Task.DownloadState.ReadyWithInfo }
+    val onlyWaiting = sorted.isNotEmpty() && sorted.all { (_, st) -> st.waiting() }
+
     var selectedTask by remember { mutableStateOf<Task?>(null) }
     var propertiesTask by remember { mutableStateOf<Task?>(null) }
     var selecting by remember { mutableStateOf(false) }
@@ -129,7 +132,8 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                 com.mo3gza.downit.ui.component.DownitSectionHeader(
                     text =
                         if (selecting) stringResource(R.string.selected_count, selection.size)
-                        else stringResource(R.string.section_now),
+                        else if (onlyWaiting) stringResource(R.string.section_queued)
+                        else stringResource(R.string.section_active),
                     modifier = Modifier.padding(bottom = 0.dp).weight(1f),
                 )
                 // One clear button for everything, instead of a hidden gesture.
@@ -207,7 +211,7 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                     )
                 }
             }
-            sorted.forEach { (task, state) ->
+            val row: @Composable (Task, Task.State) -> Unit = { task, state ->
                 key(task.id) {
                     val ds = state.downloadState
                     TaskRow(
@@ -239,6 +243,18 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                         },
                     )
                 }
+            }
+            // Running, paused and finished first; then what waits its turn, under its own header.
+            val (waiting, active) =
+                sorted.partition { (_, st) -> st.waiting() }
+            active.forEach { (task, state) -> row(task, state) }
+            if (waiting.isNotEmpty()) {
+                if (active.isNotEmpty())
+                com.mo3gza.downit.ui.component.DownitSectionHeader(
+                    text = stringResource(R.string.section_queued),
+                    modifier = Modifier.padding(top = 6.dp, bottom = 0.dp),
+                )
+                waiting.forEach { (task, state) -> row(task, state) }
             }
         }
     }

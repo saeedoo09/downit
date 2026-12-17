@@ -93,7 +93,7 @@ const val YtdlpRepository = "https://github.com/yt-dlp/yt-dlp"
 const val DownitRepository = "https://github.com/${UpdateUtil.DOWNIT_REPO}"
 private const val releaseURL = "$DownitRepository/releases"
 
-private enum class CheckState {
+internal enum class CheckState {
     Idle,
     Checking,
     Latest,
@@ -167,121 +167,38 @@ fun AboutPage(
         }
     }
 
-    DownitPage(title = stringResource(R.string.updates_title), onNavigateBack = onNavigateBack) {
-        item {
-            Column(
-                modifier = Modifier.fillMaxWidth().downitCard(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)).padding(horizontal = 18.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                DownitBrandMark(size = 64.dp)
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        text = "Downit $versionName",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 19.sp),
-                        modifier =
-                            Modifier.clickable {
-                                clipboard.setText(AnnotatedString(App.getVersionReport()))
-                                ToastUtil.makeToast(R.string.info_copied)
-                            },
-                    )
-                    Text(
-                        text = lastCheckedText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                AnimatedContent(targetState = state, label = "check") { s ->
-                    when (s) {
-                        CheckState.Idle ->
-                            com.mo3gza.downit.ui.component.DownitPillButton(
-                                text = stringResource(R.string.check_for_updates),
-                                icon = DownitIcons.Update,
-                                filled = true,
-                                onClick = { check() },
-                            )
-                        CheckState.Checking ->
-                            StatusPill(text = stringResource(R.string.checking_updates)) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = DownitColors.Primary,
-                                    trackColor = accentWash,
-                                )
-                            }
-                        CheckState.Latest ->
-                            StatusPill(
-                                text = stringResource(R.string.on_latest_version),
-                                color = DownitColors.Success,
-                                onClick = { check() },
-                            ) {
-                                Icon(DownitIcons.Check, null, tint = DownitColors.Success, modifier = Modifier.size(18.dp))
-                            }
-                        CheckState.Available ->
-                            StatusPill(
-                                text = stringResource(R.string.new_version_available),
-                                onClick = { showSheet = true },
-                            ) {
-                                Box(Modifier.size(8.dp).clip(CircleShape).background(DownitColors.Primary))
-                            }
-                    }
-                }
-                com.mo3gza.downit.ui.component.DownitPillButton(
-                    text = stringResource(R.string.whats_new),
-                    icon = DownitIcons.Sparkles,
-                    height = 44.dp,
-                    onClick = { showWhatsNew = true },
-                )
-            }
-        }
-        item {
-            GitHubCard(
-                owner = UpdateUtil.DOWNIT_REPO.substringBefore('/'),
-                onOpen = { uriHandler.openUri(it) },
-            )
-        }
-        latestRelease?.let { latest -> item { com.mo3gza.downit.ui.page.WhatsNewCard(latest) } }
-        item {
-            DownitSection(title = null) {
-                DownitSwitchRow(
-                    title = stringResource(R.string.check_automatically),
-                    description = stringResource(R.string.check_automatically_desc),
-                    checked = autoUpdate,
-                    enabled = !isFDroid,
-                ) {
-                    autoUpdate = it
-                    AUTO_UPDATE.updateBoolean(it)
-                }
-                DownitRowDivider()
-                DownitSwitchRow(
-                    title = stringResource(R.string.pre_releases),
-                    description = stringResource(R.string.pre_releases_desc),
-                    checked = preRelease,
-                    enabled = !isFDroid,
-                ) {
-                    preRelease = it
-                    UPDATE_CHANNEL.updateInt(if (it) PRE_RELEASE else STABLE)
-                }
-                DownitRowDivider()
-                DownitSwitchRow(
-                    title = stringResource(R.string.share_failure_reports),
-                    description = stringResource(R.string.share_failure_reports_desc),
-                    checked = shareReports,
-                ) {
-                    shareReports = it
-                    com.mo3gza.downit.util.REPORT_FAILURES.updateBoolean(it)
-                }
-            }
-        }
-        item {
-            DownitSection(title = stringResource(R.string.download_engine)) {
-                DownitRow(title = "yt-dlp", description = engineVersion.ifEmpty { "—" }, icon = DownitIcons.Code)
-                DownitRowDivider()
-                DownitRow(
-                    title = stringResource(R.string.update_engine),
-                    icon = DownitIcons.Sync,
-                    enabled = !updatingEngine,
-                    onClick = {
+    AboutContent(
+        onNavigateBack = onNavigateBack,
+        versionName = versionName,
+        lastCheckedText = lastCheckedText,
+        state = state,
+        onCheck = { check() },
+        onShowSheet = { showSheet = true },
+        onWhatsNew = { showWhatsNew = true },
+        onCopyVersion = {
+            clipboard.setText(AnnotatedString(App.getVersionReport()))
+            ToastUtil.makeToast(R.string.info_copied)
+        },
+        latestRelease = latestRelease,
+        autoUpdate = autoUpdate,
+        onAutoUpdate = {
+            autoUpdate = it
+            AUTO_UPDATE.updateBoolean(it)
+        },
+        preRelease = preRelease,
+        onPreRelease = {
+            preRelease = it
+            UPDATE_CHANNEL.updateInt(if (it) PRE_RELEASE else STABLE)
+        },
+        shareReports = shareReports,
+        onShareReports = {
+            shareReports = it
+            com.mo3gza.downit.util.REPORT_FAILURES.updateBoolean(it)
+        },
+        isFDroid = isFDroid,
+        engineVersion = engineVersion,
+        updatingEngine = updatingEngine,
+        onUpdateEngine = {
                         if (!updatingEngine) {
                             tick()
                             updatingEngine = true
@@ -302,37 +219,10 @@ fun AboutPage(
                                 updatingEngine = false
                             }
                         }
-                    },
-                ) {
-                    if (updatingEngine)
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = DownitColors.Primary)
-                }
-            }
-        }
-        item {
-            DownitSection(title = null) {
-                DownitNavRow(
-                    title = stringResource(R.string.credits_title),
-                    icon = DownitIcons.Info,
-                    onClick = onNavigateToCreditsPage,
-                )
-                DownitRowDivider()
-                DownitNavRow(
-                    title = stringResource(R.string.source_code),
-                    description = "github.com/${UpdateUtil.DOWNIT_REPO}",
-                    icon = DownitIcons.OpenInNew,
-                    onClick = { uriHandler.openUri(DownitRepository) },
-                )
-                DownitRowDivider()
-                DownitNavRow(
-                    title = stringResource(R.string.release),
-                    description = stringResource(R.string.release_desc),
-                    icon = DownitIcons.Description,
-                    onClick = { uriHandler.openUri(releaseURL) },
-                )
-            }
-        }
-    }
+        },
+        onCredits = onNavigateToCreditsPage,
+        onOpen = { uriHandler.openUri(it) },
+    )
 
     if (showSheet)
         UpdateDialog(
@@ -431,6 +321,183 @@ fun AutoUpdateUnavailableDialog(onDismissRequest: () -> Unit = {}) {
  * The developer's GitHub, as in Kept's About: avatar, "GitHub profile" and the
  * address, and under it three shortcuts (profile, repositories, stars).
  */
+
+/** The About page itself, without state: what [AboutPage] shows (and what screenshots render). */
+@Composable
+internal fun AboutContent(
+    onNavigateBack: () -> Unit,
+    versionName: String,
+    lastCheckedText: String,
+    state: CheckState,
+    onCheck: () -> Unit,
+    onShowSheet: () -> Unit,
+    onWhatsNew: () -> Unit,
+    onCopyVersion: () -> Unit,
+    latestRelease: UpdateUtil.Release?,
+    autoUpdate: Boolean,
+    onAutoUpdate: (Boolean) -> Unit,
+    preRelease: Boolean,
+    onPreRelease: (Boolean) -> Unit,
+    shareReports: Boolean,
+    onShareReports: (Boolean) -> Unit,
+    isFDroid: Boolean,
+    engineVersion: String,
+    updatingEngine: Boolean,
+    onUpdateEngine: () -> Unit,
+    onCredits: () -> Unit,
+    onOpen: (String) -> Unit,
+) {
+    DownitPage(title = stringResource(R.string.about), onNavigateBack = onNavigateBack) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth().downitCard(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius)).padding(horizontal = 18.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                DownitBrandMark(size = 64.dp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "Downit $versionName",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 19.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.clickable(onClick = onCopyVersion),
+                    )
+                    Text(
+                        text = lastCheckedText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                AnimatedContent(targetState = state, label = "check") { s ->
+                    when (s) {
+                        CheckState.Idle ->
+                            com.mo3gza.downit.ui.component.DownitPillButton(
+                                text = stringResource(R.string.check_for_updates),
+                                icon = DownitIcons.Update,
+                                filled = true,
+                                onClick = onCheck,
+                            )
+                        CheckState.Checking ->
+                            StatusPill(text = stringResource(R.string.checking_updates)) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = DownitColors.Primary,
+                                    trackColor = accentWash,
+                                )
+                            }
+                        CheckState.Latest ->
+                            StatusPill(
+                                text = stringResource(R.string.on_latest_version),
+                                color = DownitColors.Success,
+                                onClick = onCheck,
+                            ) {
+                                Icon(DownitIcons.Check, null, tint = DownitColors.Success, modifier = Modifier.size(18.dp))
+                            }
+                        CheckState.Available ->
+                            StatusPill(
+                                text = stringResource(R.string.new_version_available),
+                                onClick = onShowSheet,
+                            ) {
+                                Box(Modifier.size(8.dp).clip(CircleShape).background(DownitColors.Primary))
+                            }
+                    }
+                }
+            }
+        }
+        // 1 · Updates
+        item {
+            DownitSection(title = stringResource(R.string.updates_title)) {
+                DownitNavRow(
+                    title = stringResource(R.string.whats_new),
+                    description = versionName,
+                    icon = DownitIcons.Sparkles,
+                    onClick = onWhatsNew,
+                )
+                DownitRowDivider()
+                DownitSwitchRow(
+                    title = stringResource(R.string.check_automatically),
+                    description = stringResource(R.string.check_automatically_desc),
+                    checked = autoUpdate,
+                    enabled = !isFDroid,
+                    onCheckedChange = onAutoUpdate,
+                )
+                DownitRowDivider()
+                DownitSwitchRow(
+                    title = stringResource(R.string.pre_releases),
+                    description = stringResource(R.string.pre_releases_desc),
+                    checked = preRelease,
+                    enabled = !isFDroid,
+                    onCheckedChange = onPreRelease,
+                )
+            }
+        }
+        latestRelease?.let { latest -> item { com.mo3gza.downit.ui.page.WhatsNewCard(latest) } }
+        // 2 · Download engine
+        item {
+            DownitSection(title = stringResource(R.string.download_engine)) {
+                DownitRow(title = "yt-dlp", description = engineVersion.ifEmpty { "—" }, icon = DownitIcons.Code)
+                DownitRowDivider()
+                DownitRow(
+                    title = stringResource(R.string.update_engine),
+                    icon = DownitIcons.Sync,
+                    enabled = !updatingEngine,
+                    onClick = onUpdateEngine,
+                ) {
+                    if (updatingEngine)
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = DownitColors.Primary)
+                }
+            }
+        }
+        // 3 · Privacy
+        item {
+            DownitSection(title = stringResource(R.string.privacy)) {
+                DownitSwitchRow(
+                    title = stringResource(R.string.share_failure_reports),
+                    description = stringResource(R.string.share_failure_reports_desc),
+                    checked = shareReports,
+                    onCheckedChange = onShareReports,
+                )
+            }
+        }
+        // 4 · GitHub: the profile and its shortcuts
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.mo3gza.downit.ui.component.DownitSectionHeader("GitHub")
+                GitHubCard(
+                    owner = UpdateUtil.DOWNIT_REPO.substringBefore('/'),
+                    onOpen = onOpen,
+                )
+            }
+        }
+        // 5 · The project: source, releases, thanks
+        item {
+            DownitSection(title = stringResource(R.string.about_project)) {
+                DownitNavRow(
+                    title = stringResource(R.string.source_code),
+                    description = "github.com/${UpdateUtil.DOWNIT_REPO}",
+                    icon = DownitIcons.OpenInNew,
+                    onClick = { onOpen(DownitRepository) },
+                )
+                DownitRowDivider()
+                DownitNavRow(
+                    title = stringResource(R.string.release),
+                    description = stringResource(R.string.release_desc),
+                    icon = DownitIcons.Description,
+                    onClick = { onOpen(releaseURL) },
+                )
+                DownitRowDivider()
+                DownitNavRow(
+                    title = stringResource(R.string.credits_title),
+                    icon = DownitIcons.Info,
+                    onClick = onCredits,
+                )
+            }
+        }
+    }
+
+}
+
 @Composable
 internal fun GitHubCard(owner: String, onOpen: (String) -> Unit) {
     val base = "https://github.com/$owner"

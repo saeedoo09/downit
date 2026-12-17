@@ -75,8 +75,6 @@ class DownitV13Test {
                     favoriteHeight = 0,
                     subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
                     actions = HomeActions(onUrlChange = {}, onPaste = {}, onClear = {}, onRetry = {}, onSelect = {}, onToggleFavorite = {}, onSubtitlesChange = {}, onDownload = {}, onMoreFormats = {}),
-                    runningProgress = null,
-                    runningText = "",
                 )
             }
         }

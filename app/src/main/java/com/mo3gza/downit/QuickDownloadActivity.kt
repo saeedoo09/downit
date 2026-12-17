@@ -306,18 +306,15 @@ class QuickDownloadActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         when (val s = state) {
-                            is HomeUiState.Ready -> {
-                                VideoCard(state = s)
-                                NameField(name = customName ?: suggestedName, onChange = actions.onNameChange)
-                                QualityList(
+                            is HomeUiState.Ready ->
+                                com.mo3gza.downit.ui.page.downloadv2.CompactShareContent(
                                     ready = s,
+                                    name = customName ?: suggestedName,
                                     selectedHeight = selectedHeight,
-                                    favoriteHeight = favoriteHeight,
                                     subtitles = subtitles,
                                     actions = actions,
                                     clip = clip,
                                 )
-                            }
                             is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry)
                             else -> VideoSkeleton()
                         }

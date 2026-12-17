@@ -49,6 +49,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -128,12 +131,27 @@ data class HomeActions(
     val onSchedule: (com.mo3gza.downit.download.ScheduleChoice) -> Unit = {},
 )
 
+/** The download running now, for the compact thumbnail card under the link box. */
+data class HomeRunning(
+    val title: String,
+    val thumbnail: String?,
+    /** "45% · 7.9 MB/s · 0:30 left" */
+    val line: String,
+    /** 0..1, or negative while unknown. */
+    val progress: Float,
+    val onPause: () -> Unit,
+)
+
 /**
- * Downit home. Idle: the brand and the link box sit in the middle of the
- * screen. As soon as a link is pasted the box glides to the top and the
- * video appears in the middle, with every quality under it: 480/720/1080
- * up front, the rest (240p up to 2K/4K) under "Advanced options", a star to
- * keep a preferred quality, and one Download button.
+ * Downit home.
+ *
+ * Idle: a faint grid with sparks (numbers, Download/Upload, arrows) from the
+ * status bar down to the sites fan, the fan (×0.72) under them, and the link
+ * box low under the fan. Once there is a link, or a download is running, the
+ * fan goes, the box rises to the top and the sparks shrink to a band above it.
+ * A pasted link shows a skeleton, then the video with its qualities; once the
+ * download starts the box clears and a compact card filled with the thumbnail
+ * shows the progress, speed and time left.
  */
 @Composable
 fun DownitHomeContent(
@@ -144,11 +162,10 @@ fun DownitHomeContent(
     favoriteHeight: Int,
     subtitles: SubtitleMode,
     actions: HomeActions,
-    runningProgress: Float?,
+    running: HomeRunning? = null,
     name: String = "",
     clip: ClipRange? = null,
     destination: String? = null,
-    runningText: String,
     showDataSwitch: Boolean = false,
     dataAllowed: Boolean = false,
     onDataAllowedChange: (Boolean) -> Unit = {},
@@ -157,25 +174,53 @@ fun DownitHomeContent(
     onDismissClip: () -> Unit = {},
 ) {
     val idle = state is HomeUiState.Idle
+    // The full idle layout (fan + low box) only while nothing else is on screen.
+    val showcase = idle && running == null
+    val obstacles = rememberSparkObstacles()
+    val rest = rememberIdleRest()
+    val density = LocalDensity.current
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().wakeOnTouch(rest)) {
         val reserved = FloatingNavReservedHeight
+        val scroll = rememberScrollState()
+        // Where the link box sits: low under the fan when idle, near the top otherwise.
+        val idleGap = (maxHeight * 0.30f - 44.dp).coerceAtLeast(24.dp)
+        val gap by animateDpAsState(
+            if (showcase) idleGap else 112.dp,
+            spring(dampingRatio = 0.85f, stiffness = 380f),
+            label = "boxGap",
+        )
+        var boxTop by remember { mutableStateOf(0.dp) }
+        // Grid + sparks behind everything, from the top down to just above the box.
+        val sparkHeight = (boxTop - 16.dp).coerceAtLeast(0.dp)
+        if (sparkHeight > 48.dp && state !is HomeUiState.Ready) {
+            Box(
+                Modifier.fillMaxWidth()
+                    .height(sparkHeight)
+                    .graphicsLayer { translationY = -scroll.value.toFloat() }
+                    .idleGrid(glowY = if (showcase) 0.62f else 0.4f)
+            ) {
+                GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Mixed, paused = rest.resting)
+            }
+        }
         Column(
             modifier =
                 Modifier.fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Kept page header: big Bold title, round actions at the end.
-            com.mo3gza.downit.ui.component.DownitTitleBar(
-                title = stringResource(R.string.app_name),
-                modifier = Modifier.padding(top = 12.dp, bottom = 14.dp),
+            // No title: the mobile-data switch alone in the corner.
+            Row(
+                modifier = Modifier.fillMaxWidth().height(44.dp).padding(top = 8.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 DataSwitchPill(
                     visible = showDataSwitch,
                     checked = dataAllowed,
                     onCheckedChange = onDataAllowedChange,
+                    modifier = Modifier.sparkObstacle(obstacles, "switch"),
                 )
             }
             AnimatedVisibility(
@@ -187,25 +232,56 @@ fun DownitHomeContent(
                     url = clipUrl.orEmpty(),
                     onUse = onUseClip,
                     onDismiss = onDismissClip,
-                    modifier = Modifier.padding(bottom = 12.dp),
+                    modifier = Modifier.padding(top = 4.dp).sparkObstacle(obstacles, "clip"),
                 )
             }
-            LinkBox(
-                url = url,
-                fetching = state is HomeUiState.Fetching,
-                onUrlChange = actions.onUrlChange,
-                onPaste = actions.onPaste,
-                onClear = actions.onClear,
-            )
-            AnimatedVisibility(visible = destination != null) {
-                DestinationLine(destination.orEmpty())
-            }
+            Spacer(Modifier.height(gap))
             AnimatedVisibility(
-                visible = idle,
+                visible = showcase,
                 enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(200)) + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
                 exit = fadeOut(tween(120)) + shrinkVertically(),
             ) {
-                SupportedSites(modifier = Modifier.padding(top = 20.dp))
+                SupportedSites(
+                    scale = 0.72f,
+                    modifier = Modifier.padding(bottom = 24.dp).sparkObstacle(obstacles, "sites"),
+                )
+            }
+            Box(
+                Modifier.onGloballyPositioned {
+                    boxTop = with(density) { (it.positionInParent().y + scroll.value).toDp() }
+                }
+            ) {
+                LinkBox(
+                    url = url,
+                    fetching = state is HomeUiState.Fetching,
+                    ready = state is HomeUiState.Ready || state is HomeUiState.File,
+                    onUrlChange = actions.onUrlChange,
+                    onPaste = actions.onPaste,
+                    onClear = actions.onClear,
+                    onDownload = actions.onDownload,
+                    onRetry = actions.onRetry,
+                )
+            }
+            AnimatedVisibility(visible = destination != null) {
+                DestinationLine(destination.orEmpty())
+            }
+            AnimatedVisibility(visible = showcase, enter = fadeIn(), exit = fadeOut(tween(100))) {
+                Text(
+                    text = stringResource(R.string.paste_hint),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+            AnimatedVisibility(
+                visible = running != null,
+                enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(220)) + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
+                exit = fadeOut(tween(150)) + shrinkVertically(),
+            ) {
+                var last by remember { mutableStateOf(running) }
+                if (running != null) last = running
+                last?.let { RunningCard(it, Modifier.padding(top = 14.dp)) }
             }
             AnimatedVisibility(
                 visible = !idle,
@@ -235,10 +311,6 @@ fun DownitHomeContent(
                         else -> VideoSkeleton()
                     }
                 }
-            }
-            if (runningProgress != null) {
-                Spacer(Modifier.height(14.dp))
-                ProgressCard(progress = runningProgress, text = runningText)
             }
             Spacer(Modifier.height(reserved + if (state is HomeUiState.Ready) 96.dp else 16.dp))
         }
@@ -273,14 +345,98 @@ fun DownitHomeContent(
     }
 }
 
+/**
+ * The running download on Home: a compact card filled with the video's
+ * thumbnail under a dark fade, the title, "45% · 7.9 MB/s · 0:30 left", a
+ * round pause button and a thin progress bar along the bottom.
+ */
+@Composable
+private fun RunningCard(item: HomeRunning, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier =
+            modifier.fillMaxWidth()
+                .height(112.dp)
+                .clip(shape)
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(DownitColors.Brand, Color(0xFF0E1B3D))
+                    )
+                )
+    ) {
+        if (!item.thumbnail.isNullOrEmpty())
+            AsyncImageImpl(
+                model = item.thumbnail,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        Box(
+            Modifier.fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.25f),
+                        1f to Color.Black.copy(alpha = 0.78f),
+                    )
+                )
+        )
+        Row(
+            modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = item.line.ifEmpty { stringResource(R.string.downloading_now) },
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = Color.White.copy(alpha = 0.82f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                modifier =
+                    Modifier.size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                        .clickable(onClick = item.onPause),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(DownitIcons.Pause, stringResource(R.string.pause), tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+        }
+        // Thin progress bar along the bottom edge.
+        val p = item.progress
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color.White.copy(alpha = 0.18f))) {
+            if (p >= 0f)
+                Box(
+                    Modifier.fillMaxWidth(p.coerceIn(0f, 1f))
+                        .height(4.dp)
+                        .background(if (isDownitDark) DownitColors.BrandSoft else Color.White)
+                )
+        }
+    }
+}
+
 /** The link field: Kept's search capsule with a link icon; it lights up while the link is checked. */
 @Composable
 private fun LinkBox(
     url: String,
     fetching: Boolean,
+    ready: Boolean,
     onUrlChange: (String) -> Unit,
     onPaste: () -> Unit,
     onClear: () -> Unit,
+    onDownload: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         com.mo3gza.downit.ui.component.KeptSearchField(
@@ -292,23 +448,39 @@ private fun LinkBox(
             highlighted = fetching,
             modifier = Modifier.testTag("downit_url_field"),
             trailing = {
-                if (url.isNotEmpty())
-                    com.mo3gza.downit.ui.component.KeptSmallIconButton(
-                        icon = DownitIcons.Close,
-                        contentDescription = stringResource(R.string.clear_link),
-                        onClick = onClear,
-                    )
-                else
-                    Text(
-                        text = stringResource(R.string.paste),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                // Empty: "Paste". With a link: an X to clear and "Download".
+                val hasUrl = url.isNotEmpty()
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (hasUrl)
+                        com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                            icon = DownitIcons.Close,
+                            contentDescription = stringResource(R.string.clear_link),
+                            onClick = onClear,
+                        )
+                    Row(
                         modifier =
                             Modifier.clip(DownitShapes.capsule)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable { onPaste() }
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = if (hasUrl && fetching) 0.55f else 1f))
+                                .clickable {
+                                    when {
+                                        !hasUrl -> onPaste()
+                                        ready -> onDownload()
+                                        !fetching -> onRetry()
+                                    }
+                                }
                                 .padding(horizontal = 18.dp, vertical = 10.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (hasUrl)
+                            Icon(DownitIcons.Download, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = stringResource(if (hasUrl) R.string.download else R.string.paste),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                    }
+                }
             },
         )
         AnimatedVisibility(visible = fetching) {
@@ -443,8 +615,9 @@ internal fun QualityList(
     subtitles: SubtitleMode,
     actions: HomeActions,
     clip: ClipRange? = null,
+    initiallyAdvanced: Boolean = false,
 ) {
-    var advanced by rememberSaveable { mutableStateOf(false) }
+    var advanced by rememberSaveable { mutableStateOf(initiallyAdvanced) }
     val all = ready.qualities
     val mainHeights = HomeMainHeights.filter { h -> all.any { it.height == h } }
     val main =
@@ -830,7 +1003,7 @@ private fun SubtitleChoice(mode: SubtitleMode, onChange: (SubtitleMode) -> Unit)
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(DownitIcons.Subtitles, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.subtitles_chip), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.subtitles_chip), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         }
         com.mo3gza.downit.ui.component.KeptSegmented(
             options = listOf(
@@ -889,4 +1062,161 @@ private fun ClipPicker(duration: Int, clip: ClipRange?, onChange: (ClipRange?) -
         checked = clip.accurate,
         onCheckedChange = { onChange(clip.copy(accurate = it)) },
     )
+}
+
+/**
+ * The share window's content, sized to fit on one screen without scrolling:
+ * a small video row (thumbnail, title, channel · length), the file name, the
+ * qualities as one row of chips (480/720/1080 and MP3), then "Advanced
+ * options". Everything else (other heights, subtitles, cutting a part, more
+ * formats) stays hidden until Advanced is tapped, and opens under it.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun CompactShareContent(
+    ready: HomeUiState.Ready,
+    name: String,
+    selectedHeight: Int,
+    subtitles: SubtitleMode,
+    actions: HomeActions,
+    clip: ClipRange? = null,
+    initiallyAdvanced: Boolean = false,
+) {
+    var advanced by rememberSaveable { mutableStateOf(initiallyAdvanced) }
+    val info = ready.info
+    val all = ready.qualities
+    val mainHeights = HomeMainHeights.filter { h -> all.any { it.height == h } }
+    val main =
+        ((if (mainHeights.isNotEmpty()) all.filter { it.height in mainHeights } else all.take(3)) +
+            all.filter { it.height == selectedHeight }.take(1)).distinct()
+    val rest = all.filter { it !in main }
+    fun label(q: QualityOption): String =
+        "${q.height}p" + (q.sizeBytes.toLong().takeIf { it > 0 }?.let { " · " + it.toCompactSize() } ?: "")
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.animateContentSize()) {
+        // The video, small: thumbnail beside the title.
+        Row(
+            modifier = Modifier.fillMaxWidth().downitCard().padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(width = 112.dp, height = 63.dp).clip(DownitShapes.inner(8.dp)).background(DownitColors.Navy),
+            ) {
+                if (!info.thumbnail.isNullOrEmpty())
+                    AsyncImageImpl(
+                        model = info.thumbnail,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                val duration = info.duration?.toInt() ?: 0
+                if (duration > 0)
+                    Text(
+                        text = duration.toDurationText(),
+                        color = Color.White,
+                        style = TextStyle(fontSize = 10.sp, textDirection = TextDirection.Ltr),
+                        modifier =
+                            Modifier.align(Alignment.BottomEnd)
+                                .padding(5.dp)
+                                .clip(DownitShapes.capsule)
+                                .background(Color.Black.copy(alpha = 0.55f))
+                                .padding(horizontal = 6.dp, vertical = 1.dp),
+                    )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = info.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val uploader = (info.uploader ?: info.channel)?.takeIf { it.isNotEmpty() && it != "null" }
+                if (uploader != null)
+                    Text(
+                        text = uploader,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+            }
+        }
+        NameField(name = name, onChange = actions.onNameChange)
+        // Quality: one row of chips.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            com.mo3gza.downit.ui.component.DownitSectionHeader(stringResource(R.string.quality_title), modifier = Modifier.padding(bottom = 0.dp))
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                main.forEach { q ->
+                    com.mo3gza.downit.ui.component.KeptChip(
+                        text = label(q),
+                        selected = selectedHeight == q.height,
+                        onClick = { actions.onSelect(q.height) },
+                    )
+                }
+                com.mo3gza.downit.ui.component.KeptChip(
+                    text = "MP3" + (ready.audioSize.toLong().takeIf { it > 0 }?.let { " · " + it.toCompactSize() } ?: ""),
+                    icon = DownitIcons.Music,
+                    selected = selectedHeight == 0,
+                    onClick = { actions.onSelect(0) },
+                )
+            }
+        }
+        // Advanced: closed by default; opens everything else under it.
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clip(DownitShapes.row)
+                    .clickable { advanced = !advanced }
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(DownitIcons.Tune, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text(
+                text = stringResource(R.string.advanced_options),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (advanced) 180f else 0f, label = "chevron")
+            Icon(
+                DownitIcons.ExpandMore,
+                null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = turn },
+            )
+        }
+        AnimatedVisibility(visible = advanced, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (rest.isNotEmpty())
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        rest.forEach { q ->
+                            com.mo3gza.downit.ui.component.KeptChip(
+                                text = label(q),
+                                selected = selectedHeight == q.height,
+                                onClick = { actions.onSelect(q.height) },
+                            )
+                        }
+                    }
+                Column(Modifier.fillMaxWidth().downitCard().padding(6.dp)) {
+                    if (selectedHeight != 0) SubtitleChoice(subtitles, actions.onSubtitlesChange)
+                    val duration = info.duration?.toInt() ?: 0
+                    if (duration > 2) ClipPicker(duration = duration, clip = clip, onChange = actions.onClipChange)
+                    com.mo3gza.downit.ui.component.DownitNavRow(
+                        title = stringResource(R.string.more_options),
+                        icon = DownitIcons.Tune,
+                        onClick = actions.onMoreFormats,
+                    )
+                }
+            }
+        }
+    }
 }

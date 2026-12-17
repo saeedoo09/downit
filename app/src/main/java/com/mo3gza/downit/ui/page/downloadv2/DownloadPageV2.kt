@@ -136,13 +136,22 @@ fun DownloadPageV2(
         }
     }
 
+    val runningEntry =
+        downloader.getTaskStateMap().entries.firstOrNull { it.value.downloadState is Running }
     val running =
-        downloader
-            .getTaskStateMap()
-            .values
-            .map { it.downloadState }
-            .filterIsInstance<Running>()
-            .firstOrNull()
+        runningEntry?.let { (task, st) ->
+            val ds = st.downloadState as Running
+            HomeRunning(
+                title = task.displayTitle(st),
+                thumbnail = st.viewState.thumbnailUrl,
+                line = ds.statusLine(androidx.compose.ui.platform.LocalContext.current),
+                progress = ds.progress,
+                onPause = {
+                    view.slightHapticFeedback()
+                    downloader.pause(task)
+                },
+            )
+        }
 
     val actions =
         HomeActions(
@@ -280,8 +289,7 @@ fun DownloadPageV2(
             name = customName ?: suggestedName,
             clip = clip,
             destination = destination,
-            runningProgress = running?.progress,
-            runningText = running?.statusLine(androidx.compose.ui.platform.LocalContext.current) ?: "",
+            running = running,
         )
         (state as? HomeUiState.File)?.let { file ->
             val context = androidx.compose.ui.platform.LocalContext.current

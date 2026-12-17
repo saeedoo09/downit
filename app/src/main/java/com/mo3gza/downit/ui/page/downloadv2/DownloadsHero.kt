@@ -20,6 +20,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,63 +146,83 @@ private fun rememberTotalSpeed(downloader: DownloaderV2): Long? {
     return if (anyRunning) shown.coerceAtLeast(0) else null
 }
 
+/** True while any download is running (read straight from the queue). */
+@Composable
+fun rememberAnyRunning(downloader: DownloaderV2 = koinInject()): Boolean =
+    downloader.getTaskStateMap().values.any { it.downloadState is Running }
+
 /**
- * The top of the downloads page while something downloads: the current speed
- * on one side (digits roll up from below as it changes) and, on the other, a
- * tilted square where an arrow drops into a tray. The arrow speeds up a little
- * with the real speed. Hidden when nothing is running.
+ * The top of the downloads page, always shown: the speed on one side (digits
+ * roll up from below as it changes) and, on the other, a tilted square where
+ * an arrow drops into a tray at the pace of the download.
+ *
+ * With nothing running it keeps moving with sample values ("Preview"), the
+ * number dimmed so it never reads as a real download; [paused] (battery rest)
+ * stops it.
  */
 @Composable
-fun DownloadsHero(modifier: Modifier = Modifier, downloader: DownloaderV2 = koinInject()) {
+fun DownloadsHero(
+    modifier: Modifier = Modifier,
+    obstacles: SparkObstacles? = null,
+    paused: Boolean = false,
+    downloader: DownloaderV2 = koinInject(),
+) {
     val speed = rememberTotalSpeed(downloader)
-    AnimatedVisibility(
-        visible = speed != null,
-        modifier = modifier,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
+    val idle = speed == null
+    val demo = rememberDemoSpeed(paused = paused || !idle)
+    val mbps = if (idle) demo else speed!! / 1_048_576.0
+    val label = stringResource(if (idle) R.string.speed_demo_label else R.string.current_speed)
+    val text = String.format(Locale.US, "%.1f", mbps)
+    val faint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+    val numberColor =
+        if (idle) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f) else MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier = modifier.fillMaxWidth().height(150.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        val mbps = (speed ?: 0L) / 1_048_576.0
-        val label = stringResource(R.string.current_speed)
-        val text = String.format(Locale.US, "%.1f", mbps)
-        Row(
-            modifier = Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        Column(
+            modifier =
+                Modifier.let { if (obstacles != null) it.sparkObstacle(obstacles, "speed") else it }
+                    .semantics(mergeDescendants = true) { contentDescription = "$label $text MB/s" },
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(
-                modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "$label $text MB/s" },
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                val faint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                Text(label, style = MaterialTheme.typography.labelSmall, color = faint)
-                // Numbers always read left to right, also in Arabic.
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        RollingNumber(text)
-                        Text(
-                            "MB/s",
-                            style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
-                            color = faint,
-                            modifier = Modifier.padding(bottom = 4.dp),
-                        )
-                    }
+            Text(label, style = MaterialTheme.typography.labelSmall, color = faint)
+            // Numbers always read left to right, also in Arabic.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RollingNumber(text, numberColor)
+                    Text(
+                        "MB/s",
+                        style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
+                        color = faint,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
                 }
             }
-            DropSquare(mbps)
+            if (idle)
+                Text(
+                    stringResource(R.string.speed_demo_hint),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+        }
+        Box(Modifier.let { if (obstacles != null) it.sparkObstacle(obstacles, "square") else it }) {
+            DropSquare(mbps, paused = paused && idle)
         }
     }
 }
 
 /** Each digit that changes slides in from below; the ones that stay put don't move. */
 @Composable
-private fun RollingNumber(text: String) {
+private fun RollingNumber(text: String, color: Color) {
     val style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, fontWeight = FontWeight.Medium, textDirection = TextDirection.Ltr)
     val still = reducedMotion()
     Row {
         // Keyed from the right so "9.8" -> "10.1" keeps the decimals in place.
         text.forEachIndexed { index, ch ->
             key(text.length - index) {
-                if (still || !ch.isDigit()) Text(ch.toString(), style = style, color = MaterialTheme.colorScheme.onSurface)
+                if (still || !ch.isDigit()) Text(ch.toString(), style = style, color = color)
                 else
                     AnimatedContent(
                         targetState = ch,
@@ -209,7 +233,7 @@ private fun RollingNumber(text: String) {
                         modifier = Modifier.clipToBounds(),
                         label = "digit",
                     ) { digit ->
-                        Text(digit.toString(), style = style, color = MaterialTheme.colorScheme.onSurface)
+                        Text(digit.toString(), style = style, color = color)
                     }
             }
         }
@@ -218,7 +242,7 @@ private fun RollingNumber(text: String) {
 
 /** The tilted square: its border, a fixed tray, and an arrow dropping into it. */
 @Composable
-private fun DropSquare(mbps: Double) {
+private fun DropSquare(mbps: Double, paused: Boolean = false) {
     val accent = heroAccent()
     val line = accent.copy(alpha = 0.22f)
     val ink = accent.copy(alpha = 0.6f)
@@ -232,7 +256,7 @@ private fun DropSquare(mbps: Double) {
         contentAlignment = Alignment.Center,
     ) {
         val (dy, alpha) =
-            if (still) 0f to 1f
+            if (still || paused) 0f to 1f
             else
                 key(millis) {
                     val t = rememberInfiniteTransition(label = "drop")
@@ -277,5 +301,115 @@ private fun DropSquare(mbps: Double) {
                 drawPath(arrow, ink.copy(alpha = ink.alpha * alpha.coerceIn(0f, 1f)), style = stroke)
             }
         }
+    }
+}
+
+/** Sparks go while something downloads and come back [afterMillis] after it stops. */
+@Composable
+fun rememberSparksOn(afterMillis: Long = 5000): Boolean {
+    val anyRunning = rememberAnyRunning()
+    var on by remember { mutableStateOf(!anyRunning) }
+    LaunchedEffect(anyRunning) {
+        if (anyRunning) on = false
+        else {
+            delay(afterMillis)
+            on = true
+        }
+    }
+    return on
+}
+
+/** The grid behind the top of the downloads page, with the number sparks over it. */
+@Composable
+fun DownloadsBackdrop(obstacles: SparkObstacles, paused: Boolean, modifier: Modifier = Modifier) {
+    val sparksOn = rememberSparksOn()
+    Box(modifier.fillMaxWidth().height(380.dp).idleGrid()) {
+        AnimatedVisibility(visible = sparksOn, enter = fadeIn(tween(400)), exit = fadeOut(tween(400))) {
+            GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Numbers, paused = paused)
+        }
+    }
+}
+
+/**
+ * The head of the downloads page, the same with or without downloads: the
+ * title and the ⋮ button, one summary line, then the speed (real or sample).
+ */
+@Composable
+fun DownloadsHeader(obstacles: SparkObstacles, paused: Boolean, onMore: () -> Unit, modifier: Modifier = Modifier) {
+    val summary = downloadsSummary()
+    Column(modifier.fillMaxWidth()) {
+        // Kept page title; only the words and the button keep sparks away, not the whole row.
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.downloads_history),
+                style =
+                    MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = 34.sp,
+                        lineHeight = 42.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.sparkObstacle(obstacles, "title"),
+            )
+            Spacer(Modifier.weight(1f))
+            com.mo3gza.downit.ui.component.DownitCircleButton(
+                icon = com.mo3gza.downit.ui.icon.DownitIcons.MoreVert,
+                contentDescription = stringResource(R.string.show_more_actions),
+                onClick = onMore,
+                modifier = Modifier.sparkObstacle(obstacles, "more"),
+            )
+        }
+        Text(
+            text = summary ?: stringResource(R.string.downloads_none_running),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).sparkObstacle(obstacles, "summary"),
+        )
+        DownloadsHero(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp), obstacles = obstacles, paused = paused)
+    }
+}
+
+/**
+ * The ⋮ menu of the downloads page, as a glass drop: Select, Sort by (chips),
+ * Show (All / Video / Audio / Files), then backup export and import.
+ */
+@Composable
+fun DownloadsMoreMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    canSelect: Boolean,
+    onSelect: () -> Unit,
+    sortOptions: List<Pair<Int, String>>,
+    sort: Int,
+    onSort: (Int) -> Unit,
+    view: Int,
+    onView: (Int) -> Unit,
+    canExport: Boolean,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+) {
+    DropMenu(expanded = expanded, onDismiss = onDismiss, modifier = Modifier.padding(top = 66.dp, start = 16.dp, end = 16.dp)) {
+        if (canSelect) DropMenuItem(com.mo3gza.downit.ui.icon.DownitIcons.CheckCircle, stringResource(R.string.more_select), onSelect)
+        DropMenuChips(com.mo3gza.downit.ui.icon.DownitIcons.Sort, stringResource(R.string.more_sort_by), sortOptions, sort, onSort)
+        DropMenuChips(
+            com.mo3gza.downit.ui.icon.DownitIcons.Visibility,
+            stringResource(R.string.more_view),
+            listOf(
+                0 to stringResource(R.string.filter_all),
+                1 to stringResource(R.string.video),
+                2 to stringResource(R.string.audio),
+                3 to stringResource(R.string.filter_files),
+            ),
+            view,
+            onView,
+        )
+        DropMenuDivider()
+        if (canExport) DropMenuItem(com.mo3gza.downit.ui.icon.DownitIcons.DriveFileMove, stringResource(R.string.export_backup), onExport)
+        DropMenuItem(com.mo3gza.downit.ui.icon.DownitIcons.Restore, stringResource(R.string.import_backup), onImport)
     }
 }

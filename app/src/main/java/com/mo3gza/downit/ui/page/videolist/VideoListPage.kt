@@ -14,7 +14,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import com.mo3gza.downit.ui.page.downloadv2.downloadsGrid
+import com.mo3gza.downit.ui.page.downloadv2.idleGrid
+import com.mo3gza.downit.ui.page.downloadv2.sparkObstacle
+import com.mo3gza.downit.ui.page.downloadv2.wakeOnTouch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -261,6 +263,18 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
         viewModel.fileSizeMapFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
     var sortBy by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(HistorySort.Date) }
     var kindFilter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<FileKind?>(null) }
+    // "Show" in the more menu: 0 all · 1 video · 2 audio · 3 files (anything else).
+    var viewMode by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    fun DownloadedVideoInfo.inView(): Boolean =
+        when (viewMode) {
+            1 -> kind() == FileKind.Video
+            2 -> kind() == FileKind.Audio
+            3 -> kind() != FileKind.Video && kind() != FileKind.Audio
+            else -> true
+        } && (kindFilter == null || kind() == kindFilter)
+    var menuOpen by remember { mutableStateOf(false) }
+    val obstacles = com.mo3gza.downit.ui.page.downloadv2.rememberSparkObstacles()
+    val rest = com.mo3gza.downit.ui.page.downloadv2.rememberIdleRest()
     val dayContext = androidx.compose.ui.platform.LocalContext.current
     // File times read once per list change, not on every recomposition.
     val savedTimes = remember(fullVideoList) { fullVideoList.associate { it.id to it.savedAt() } }
@@ -402,21 +416,26 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+    Box(
+        Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .wakeOnTouch(rest)
+    ) {
         val nowHasItems =
             com.mo3gza.downit.ui.page.downloadv2.nowHasItems(
                 historyPaths = fullVideoList.map { it.videoPath }.toSet()
             )
-        // The quiet grid behind the top of the page; it scrolls away with the title.
-        Box(
-            Modifier.fillMaxWidth()
-                .height(380.dp)
-                .graphicsLayer {
+        // The quiet grid with number sparks behind the top of the page; it scrolls away with the title.
+        com.mo3gza.downit.ui.page.downloadv2.DownloadsBackdrop(
+            obstacles,
+            paused = rest.resting,
+            modifier =
+                Modifier.graphicsLayer {
                     translationY =
                         if (lazyListState.firstVisibleItemIndex == 0) -lazyListState.firstVisibleItemScrollOffset.toFloat()
                         else -size.height
-                }
-                .downloadsGrid()
+                },
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -428,61 +447,14 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
         ) {
             val historyPaths = fullVideoList.map { it.videoPath }.toSet()
             item(key = "header") {
-                // Kept title over a quiet grid; while something downloads, the speed and the dropping arrow sit under it.
-                val summary = com.mo3gza.downit.ui.page.downloadv2.downloadsSummary()
-                Column(Modifier.fillMaxWidth()) {
-                    DownitTitleBar(
-                        title = stringResource(R.string.downloads_history),
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (summary != null) 2.dp else 14.dp),
-                    ) {
-                        var expanded by remember { mutableStateOf(false) }
-                        Box {
-                            DownitCircleButton(
-                                icon = DownitIcons.MoreVert,
-                                contentDescription = stringResource(id = R.string.show_more_actions),
-                                onClick = { expanded = true },
-                            )
-                            DropdownMenu(
-                                expanded = expanded,
-                                onDismissRequest = { expanded = false },
-                                shape = com.mo3gza.downit.ui.theme.DownitShapes.row,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            ) {
-                                if (visibleItemCount.intValue > 0) {
-                                    DropdownMenuItem(
-                                        leadingIcon = { Icon(DownitIcons.DriveFileMove, null, tint = MaterialTheme.colorScheme.primary) },
-                                        text = { Text(stringResource(id = R.string.export_backup), style = MaterialTheme.typography.bodyLarge) },
-                                        onClick = {
-                                            showExportDialog = true
-                                            expanded = false
-                                        },
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    leadingIcon = { Icon(DownitIcons.Restore, null, tint = MaterialTheme.colorScheme.primary) },
-                                    text = { Text(stringResource(id = R.string.import_backup), style = MaterialTheme.typography.bodyLarge) },
-                                    onClick = {
-                                        showImportDialog = true
-                                        expanded = false
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    if (summary != null)
-                        Text(
-                            text = summary,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-                        )
-                    com.mo3gza.downit.ui.page.downloadv2.DownloadsHero(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp))
-                }
+                com.mo3gza.downit.ui.page.downloadv2.DownloadsHeader(obstacles, paused = rest.resting, onMore = { menuOpen = true })
             }
             if (fullVideoList.isNotEmpty()) {
                 item(key = "search") {
                     KeptSearchField(
-                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                        modifier =
+                            Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)
+                                .sparkObstacle(obstacles, "search"),
                         value = viewState.searchText,
                         onValueChange = {
                             if (!viewState.isSearching) viewModel.toggleSearch(true)
@@ -490,10 +462,8 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                             if (it.isEmpty()) viewModel.toggleSearch(false)
                         },
                         placeholder = stringResource(R.string.search_in_downloads),
-                        trailing = { SortButton(sortBy) { sortBy = it } },
                     )
                 }
-                item(key = "chips") { FilterChips(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) }
             }
             item(key = "now") {
                 com.mo3gza.downit.ui.page.downloadv2.NowSection(historyPaths = historyPaths)
@@ -518,18 +488,35 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                 }
             }
             val ordered = sortHistory(videoList, sortBy, fileSizeMap, savedTimes)
-            var lastDay: String? = null
+            // By date: "Today", then a tapered "Earlier" separator before older files.
+            var shownToday = false
+            var shownEarlier = false
+            val todayStart =
+                java.util.Calendar.getInstance().apply {
+                    set(java.util.Calendar.HOUR_OF_DAY, 0)
+                    set(java.util.Calendar.MINUTE, 0)
+                    set(java.util.Calendar.SECOND, 0)
+                    set(java.util.Calendar.MILLISECOND, 0)
+                }.timeInMillis
             for (info in ordered) {
-                if (sortBy == HistorySort.Date && info.filterSort(viewState, filterSet) && (kindFilter == null || info.kind() == kindFilter)) {
-                    val day = dayLabel(dayContext, savedTimes[info.id] ?: 0L)
-                    if (day != lastDay) {
-                        lastDay = day
-                        item(key = "day_${day}_${info.id}") {
+                if (sortBy == HistorySort.Date && info.filterSort(viewState, filterSet) && info.inView()) {
+                    val today = (savedTimes[info.id] ?: 0L) >= todayStart
+                    if (today && !shownToday) {
+                        shownToday = true
+                        item(key = "day_today") {
                             Text(
-                                text = day,
+                                text = stringResource(R.string.history_today),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
+                            )
+                        }
+                    } else if (!today && !shownEarlier) {
+                        shownEarlier = true
+                        item(key = "day_earlier") {
+                            com.mo3gza.downit.ui.page.downloadv2.TaperedSeparator(
+                                label = stringResource(R.string.history_earlier),
+                                modifier = Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp),
                             )
                         }
                     }
@@ -538,7 +525,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                     with(info) {
                         AnimatedVisibility(
                             modifier = Modifier,
-                            visible = info.filterSort(viewState, filterSet) && (kindFilter == null || info.kind() == kindFilter),
+                            visible = info.filterSort(viewState, filterSet) && info.inView(),
                             exit = shrinkVertically() + fadeOut(),
                             enter = expandVertically() + fadeIn(),
                         ) {
@@ -644,6 +631,30 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
             }
         }
         SnackbarHost(hostState = hostState, modifier = Modifier.align(Alignment.BottomCenter))
+        // The more menu: a glass drop that grows out of the ⋮ button.
+        com.mo3gza.downit.ui.page.downloadv2.DownloadsMoreMenu(
+            expanded = menuOpen,
+            onDismiss = { menuOpen = false },
+            canSelect = fullVideoList.isNotEmpty(),
+            onSelect = {
+                menuOpen = false
+                isSelectEnabled = true
+            },
+            sortOptions = HistorySort.entries.map { it.ordinal to stringResource(it.labelRes) },
+            sort = sortBy.ordinal,
+            onSort = { sortBy = HistorySort.entries[it] },
+            view = viewMode,
+            onView = { viewMode = it },
+            canExport = visibleItemCount.intValue > 0,
+            onExport = {
+                menuOpen = false
+                showExportDialog = true
+            },
+            onImport = {
+                menuOpen = false
+                showImportDialog = true
+            },
+        )
     }
 
     if (showBottomSheet) {

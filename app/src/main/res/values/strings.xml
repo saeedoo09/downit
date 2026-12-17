@@ -558,4 +558,18 @@
     <string name="gh_stars">Stars</string>
     <string name="whats_new_glass">Add glassy effect</string>
     <string name="whats_new_fixes">Some UI/UX fixes</string>
+    <string name="paste_hint">Paste a link from any of these sites</string>
+    <string name="speed_demo_label">Preview · nothing downloading</string>
+    <string name="speed_demo_hint">Paste a link on Home to start a download</string>
+    <string name="history_today">Today</string>
+    <string name="history_earlier">Earlier</string>
+    <string name="downloads_none_running">Nothing downloading</string>
+    <string name="downloads_summary">%1$d downloading · %2$d queued</string>
+    <string name="section_queued">Queued</string>
+    <string name="more_select">Select</string>
+    <string name="more_sort_by">Sort by</string>
+    <string name="more_view">Show</string>
+    <string name="section_active">Downloading</string>
+    <string name="filter_files">Files</string>
+    <string name="about_project">Project</string>
 </resources>

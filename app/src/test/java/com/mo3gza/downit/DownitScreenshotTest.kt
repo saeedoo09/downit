@@ -29,6 +29,7 @@ import com.mo3gza.downit.ui.icon.DownitIcons
 import com.mo3gza.downit.ui.page.downloadv2.DownitHomeContent
 import com.mo3gza.downit.ui.page.downloadv2.downloadsGrid
 import com.mo3gza.downit.ui.page.downloadv2.HomeActions
+import com.mo3gza.downit.ui.page.downloadv2.HomeRunning
 import com.mo3gza.downit.ui.page.downloadv2.HomeUiState
 import com.mo3gza.downit.ui.page.downloadv2.QualityOption
 import com.mo3gza.downit.ui.page.downloadv2.HomeTaskRow
@@ -36,6 +37,7 @@ import com.mo3gza.downit.ui.page.downloadv2.TaskBadge
 import com.mo3gza.downit.ui.theme.DownitColors
 import com.mo3gza.downit.ui.theme.DownitTheme
 import org.junit.Rule
+import org.koin.core.module.dsl.viewModel
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -52,6 +54,13 @@ import java.io.File
 import java.io.FileOutputStream
 
 class DownitTestApplication : android.app.Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // The history database and its scope, for screens that read the real view model.
+        App.context = this
+        App.applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob())
+    }
+
     init {
         if (org.koin.core.context.GlobalContext.getOrNull() == null) {
             org.koin.core.context.startKoin {
@@ -86,6 +95,7 @@ class DownitTestApplication : android.app.Application() {
                                 ) = true
                             }
                         }
+                        viewModel { com.mo3gza.downit.ui.page.videolist.VideoListViewModel() }
                     }
                 )
             }
@@ -118,6 +128,7 @@ class DownitScreenshotTest {
             CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalContext provides localizedContext,
                 androidx.activity.compose.LocalActivityResultRegistryOwner provides activity,
+                com.mo3gza.downit.ui.page.downloadv2.LocalIdleRestAfter provides Long.MAX_VALUE,
                 androidx.compose.ui.platform.LocalConfiguration provides config,
                 LocalLayoutDirection provides
                     if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
@@ -151,13 +162,16 @@ class DownitScreenshotTest {
         }
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
         // Let enter animations (the downloads hero) settle before the picture.
-        org.robolectric.shadows.ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
         val root = activity.window.decorView
-        root.measure(
-            android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY),
-            android.view.View.MeasureSpec.makeMeasureSpec(2400, android.view.View.MeasureSpec.EXACTLY),
-        )
-        root.layout(0, 0, 1080, 2400)
+        // Lay out at the phone size first, so what depends on size (the sparks) runs while the clock steps.
+        repeat(25) {
+            root.measure(
+                android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(2400, android.view.View.MeasureSpec.EXACTLY),
+            )
+            root.layout(0, 0, 1080, 2400)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(80, java.util.concurrent.TimeUnit.MILLISECONDS)
+        }
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
         val bitmap =
             android.graphics.Bitmap.createBitmap(
@@ -178,7 +192,7 @@ class DownitScreenshotTest {
         HomeActions(onUrlChange = {}, onPaste = {}, onClear = {}, onRetry = {}, onSelect = {}, onToggleFavorite = {}, onSubtitlesChange = {}, onDownload = {}, onMoreFormats = {})
 
     @Composable
-    private fun HomeIdle() {
+    private fun HomeIdle() = CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) {
         DownitHomeContent(
             url = "",
             state = HomeUiState.Idle,
@@ -186,8 +200,6 @@ class DownitScreenshotTest {
             favoriteHeight = 0,
             subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
             actions = actions,
-            runningProgress = null,
-            runningText = "",
         )
     }
 
@@ -207,8 +219,32 @@ class DownitScreenshotTest {
             favoriteHeight = 720,
             subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
             actions = actions,
-            runningProgress = 0.62f,
-            runningText = "",
+            running = HomeRunning("Lofi beats to relax · 3 hours", null, "45% · 7.9 MB/s · 0:30 left", 0.45f) {},
+        )
+    }
+
+    @Composable
+    private fun HomeFetching() = CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) {
+        DownitHomeContent(
+            url = "https://youtube.com/watch?v=abc123",
+            state = HomeUiState.Fetching("https://youtube.com/watch?v=abc123"),
+            selectedHeight = 0,
+            favoriteHeight = 0,
+            subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
+            actions = actions,
+        )
+    }
+
+    @Composable
+    private fun HomeDownloading() = CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) {
+        DownitHomeContent(
+            url = "",
+            state = HomeUiState.Idle,
+            selectedHeight = 0,
+            favoriteHeight = 0,
+            subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
+            actions = actions,
+            running = HomeRunning("Lofi beats to relax · 3 hours", null, "45% · 7.9 MB/s · 0:30 left", 0.45f) {},
         )
     }
 
@@ -221,8 +257,6 @@ class DownitScreenshotTest {
             favoriteHeight = 0,
             subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
             actions = actions,
-            runningProgress = null,
-            runningText = "",
         )
     }
 
@@ -443,6 +477,8 @@ class DownitScreenshotTest {
     @Test fun homeIdleArDark() = shot("02-home-idle-ar-dark", true, true) { HomeIdle() }
     @Test fun homeReadyAr() = shot("03-home-ready-ar-light", true, false) { Home() }
     @Test fun homeReadyEnDark() = shot("04-home-ready-en-dark", false, true) { Home() }
+    @Test fun homeFetchingAr() = shot("20-home-fetching-ar-dark", true, true) { HomeFetching() }
+    @Test fun homeDownloadingAr() = shot("21-home-downloading-ar-dark", true, true) { HomeDownloading() }
     @Test fun homeErrorAr() = shot("05-home-error-ar-light", true, false) { HomeError() }
     @Test fun downloadsAr() = shot("06-downloads-ar-light", true, false, D) { Downloads() }
     @Test fun downloadsArDark() = shot("07-downloads-ar-dark", true, true, D) { Downloads() }
