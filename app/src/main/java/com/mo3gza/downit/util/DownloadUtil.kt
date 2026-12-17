@@ -1,11 +1,8 @@
 package com.mo3gza.downit.util
 
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteDatabase.OPEN_READONLY
 import android.media.MediaCodecList
 import android.os.Build
 import android.util.Log
-import android.webkit.CookieManager
 import androidx.annotation.CheckResult
 import com.mo3gza.downit.App
 import com.mo3gza.downit.App.Companion.audioDownloadDir
@@ -21,16 +18,13 @@ import com.mo3gza.downit.Downloader.toNotificationId
 import com.mo3gza.downit.R
 import com.mo3gza.downit.database.objects.CommandTemplate
 import com.mo3gza.downit.database.objects.DownloadedVideoInfo
-import com.mo3gza.downit.ui.page.settings.network.Cookie
 import com.mo3gza.downit.util.FileUtil.getArchiveFile
 import com.mo3gza.downit.util.FileUtil.getConfigFile
 import com.mo3gza.downit.util.FileUtil.getCookiesFile
-import com.mo3gza.downit.util.FileUtil.getImportedCookiesFile
 import com.mo3gza.downit.util.FileUtil.getExternalTempDir
 import com.mo3gza.downit.util.FileUtil.getFileName
 import com.mo3gza.downit.util.FileUtil.getSdcardTempDir
 import com.mo3gza.downit.util.FileUtil.moveFilesToSdcard
-import com.mo3gza.downit.util.PreferenceUtil.COOKIE_HEADER
 import com.mo3gza.downit.util.PreferenceUtil.getBoolean
 import com.mo3gza.downit.util.PreferenceUtil.getInt
 import com.mo3gza.downit.util.PreferenceUtil.getString
@@ -49,31 +43,6 @@ import java.util.Locale
 
 object DownloadUtil {
 
-    /**
-     * YouTube PO Token support. Accepts either a raw token (assumed to be
-     * for the web GVS client) or a full `client.context+token` value as
-     * documented by yt-dlp, and builds the `--extractor-args` value,
-     * merging with the translated-subtitles skip when both apply.
-     */
-    object YoutubePoToken {
-        fun normalize(raw: String): String {
-            val cleaned = raw.trim().trim('"', '\'').replace(Regex("\\s+"), "")
-            if (cleaned.isEmpty()) return ""
-            val value =
-                cleaned
-                    .removePrefix("youtube:po_token=")
-                    .removePrefix("po_token=")
-            return if ("+" in value) value else "web.gvs+$value"
-        }
-
-        fun extractorArgs(rawToken: String, skipTranslatedSubs: Boolean = false): String? {
-            val parts = mutableListOf<String>()
-            normalize(rawToken).takeIf { it.isNotEmpty() }?.let { parts += "po_token=$it" }
-            if (skipTranslatedSubs) parts += "skip=translated_subs"
-            return parts.takeIf { it.isNotEmpty() }?.joinToString(";", prefix = "youtube:")
-        }
-    }
-
     private fun YoutubeDLRequest.applyYoutubePoToken(
         rawToken: String,
         skipTranslatedSubs: Boolean = false,
@@ -83,15 +52,6 @@ object DownloadUtil {
                 addOption("--extractor-args", it)
             }
         }
-
-    object CookieScheme {
-        const val NAME = "name"
-        const val VALUE = "value"
-        const val SECURE = "is_secure"
-        const val EXPIRY = "expires_utc"
-        const val HOST = "host_key"
-        const val PATH = "path"
-    }
 
     private val jsonFormat = Json { ignoreUnknownKeys = true }
 
@@ -213,13 +173,15 @@ object DownloadUtil {
                         skipTranslatedSubs = autoSubtitle && !autoTranslatedSubtitles,
                     )
                     if (playlistIndex != null) {
+                        // No --no-playlist here: on a "watch?v=X&list=Y" link it would win over
+                        // --playlist-items and every picked item would read video X.
                         addOption("--playlist-items", playlistIndex)
                         addOption("--dump-json")
                     } else {
                         addOption("--dump-single-json")
+                        addOption("--no-playlist")
                     }
                     addOption("-R", "1")
-                    addOption("--no-playlist")
                     addOption("--socket-timeout", "15")
                 }
             return getVideoInfo(request, taskKey)
@@ -415,101 +377,6 @@ object DownloadUtil {
     private fun YoutubeDLRequest.useDownloadArchive(): YoutubeDLRequest =
         this.addOption("--download-archive", context.getArchiveFile().absolutePath)
 
-    @CheckResult
-    fun getCookieListFromDatabase(): Result<List<Cookie>> = runCatching {
-        CookieManager.getInstance().run {
-            if (!hasCookies()) throw Exception("There is no cookies in the database!")
-            flush()
-        }
-        SQLiteDatabase.openDatabase(
-                context.dataDir.resolve("app_webview/Default/Cookies").absolutePath,
-                null,
-                OPEN_READONLY,
-            )
-            .run {
-                val projection =
-                    arrayOf(
-                        CookieScheme.HOST,
-                        CookieScheme.EXPIRY,
-                        CookieScheme.PATH,
-                        CookieScheme.NAME,
-                        CookieScheme.VALUE,
-                        CookieScheme.SECURE,
-                    )
-                val cookieList = mutableListOf<Cookie>()
-                query("cookies", projection, null, null, null, null, null).run {
-                    while (moveToNext()) {
-                        val expiry = getLong(getColumnIndexOrThrow(CookieScheme.EXPIRY))
-                        val name = getString(getColumnIndexOrThrow(CookieScheme.NAME))
-                        val value = getString(getColumnIndexOrThrow(CookieScheme.VALUE))
-                        val path = getString(getColumnIndexOrThrow(CookieScheme.PATH))
-                        val secure = getLong(getColumnIndexOrThrow(CookieScheme.SECURE)) == 1L
-                        val hostKey = getString(getColumnIndexOrThrow(CookieScheme.HOST))
-
-                        val host = if (hostKey[0] != '.') ".$hostKey" else hostKey
-                        cookieList.add(
-                            Cookie(
-                                domain = host,
-                                name = name,
-                                value = value,
-                                path = path,
-                                secure = secure,
-                                expiry = expiry,
-                            )
-                        )
-                    }
-                    close()
-                }
-                close()
-                cookieList
-            }
-    }
-
-    fun List<Cookie>.toCookiesFileContent(): String =
-        this.fold(StringBuilder(COOKIE_HEADER)) { acc, cookie ->
-                acc.append(cookie.toNetscapeCookieString()).append("\n")
-            }
-            .toString()
-
-    fun getCookiesContentFromDatabase(): Result<String> =
-        getCookieListFromDatabase().mapCatching { it.toCookiesFileContent() }
-
-    /** A Netscape cookies.txt has tab-separated rows with at least 7 fields. */
-    fun isValidNetscapeCookies(content: String): Boolean =
-        content.lineSequence().any { line ->
-            val trimmed = line.trim()
-            trimmed.isNotEmpty() &&
-                !trimmed.startsWith("#") &&
-                trimmed.split("\t").size >= 7
-        }
-
-    /**
-     * Regenerate cookies.txt from the in-app WebView database, merging in
-     * any imported cookies.txt so an import survives app restarts instead
-     * of being overwritten by the WebView export.
-     */
-    fun refreshCookiesFile(): Result<String> = runCatching {
-        val generated =
-            getCookiesContentFromDatabase().getOrElse { COOKIE_HEADER }
-        val importedFile = context.getImportedCookiesFile()
-        val importedLines =
-            if (importedFile.exists()) {
-                importedFile
-                    .readLines()
-                    .filter { it.isNotBlank() && !it.startsWith("#") }
-            } else {
-                emptyList()
-            }
-        val merged =
-            buildString {
-                append(generated)
-                if (!generated.endsWith("\n")) append("\n")
-                importedLines.forEach { append(it).append("\n") }
-            }
-        FileUtil.writeContentToFile(merged, context.getCookiesFile())
-        merged
-    }
-
     private fun YoutubeDLRequest.enableAria2c(): YoutubeDLRequest =
         this.addOption("--downloader", "libaria2c.so")
 
@@ -562,60 +429,6 @@ object DownloadUtil {
             }
         }
 
-    @CheckResult
-    private fun DownloadPreferences.toAudioFormatSorter(): String =
-        this.run {
-            if (!useCustomAudioPreset) return@run ""
-            val format =
-                when (audioFormat) {
-                    M4A -> "acodec:aac"
-                    OPUS -> "acodec:opus"
-                    else -> ""
-                }
-            val quality =
-                when (audioQuality) {
-                    HIGH -> "abr~192"
-                    MEDIUM -> "abr~128"
-                    LOW -> "abr~64"
-                    else -> ""
-                }
-            return@run connectWithDelimiter(format, quality, delimiter = ",")
-        }
-
-    @CheckResult
-    private fun DownloadPreferences.toVideoFormatSorter(): String =
-        this.run {
-            val format =
-                when (videoFormat) {
-                    FORMAT_COMPATIBILITY -> "proto,vcodec:h264,ext"
-                    FORMAT_QUALITY ->
-                        if (supportAv1HardwareDecoding) {
-                            "vcodec:av01"
-                        } else {
-                            "vcodec:vp9.2"
-                        }
-
-                    else -> ""
-                }
-            val res =
-                when (videoResolution) {
-                    1 -> "res:2160"
-                    2 -> "res:1440"
-                    3 -> "res:1080"
-                    4 -> "res:720"
-                    5 -> "res:480"
-                    6 -> "res:360"
-                    7 -> "+res"
-                    else -> ""
-                }
-            val sorter = if (videoFormat == FORMAT_COMPATIBILITY) {
-                connectWithDelimiter(format, res, delimiter = ",")
-            } else {
-                connectWithDelimiter(res, format, delimiter = ",")
-            }
-            return@run sorter
-        }
-
     private fun YoutubeDLRequest.applyFormatSorter(
         preferences: DownloadPreferences,
         sorter: String,
@@ -624,14 +437,6 @@ object DownloadUtil {
             if (formatSorting && sortingFields.isNotEmpty()) addOption("-S", sortingFields)
             else if (sorter.isNotEmpty()) addOption("-S", sorter) else {}
         }
-
-    @CheckResult
-    fun DownloadPreferences.toFormatSorter(): String =
-        connectWithDelimiter(
-            this.toVideoFormatSorter(),
-            this.toAudioFormatSorter(),
-            delimiter = ",",
-        )
 
     private fun YoutubeDLRequest.addOptionsForAudioDownloads(
         id: String,
@@ -743,9 +548,12 @@ object DownloadUtil {
             return Result.failure(Throwable(context.getString(R.string.fetch_info_error_msg)))
 
         with(downloadPreferences) {
+            // A playlist item's original_url is the playlist link; its webpage_url is the video itself.
+            val itemUrl = videoInfo.webpageUrl.takeIf { videoInfo.playlistIndex != null }
             val url =
                 playlistUrl.ifEmpty {
-                    videoInfo.originalUrl
+                    itemUrl
+                        ?: videoInfo.originalUrl
                         ?: videoInfo.webpageUrl
                         ?: return Result.failure(
                             Throwable(context.getString(R.string.fetch_info_error_msg))
@@ -790,7 +598,7 @@ object DownloadUtil {
                     }
                     if (useDownloadArchive) {
                         val archiveFile = context.getArchiveFile()
-                        val archiveFileContent = archiveFile.readText()
+                        val archiveFileContent = runCatching { archiveFile.readText() }.getOrDefault("")
                         if (archiveFileContent.contains("${videoInfo.extractor} ${videoInfo.id}")) {
                             return Result.failure(
                                 YoutubeDLException(
@@ -896,6 +704,15 @@ object DownloadUtil {
                         request = this,
                         taskId = taskId,
                         audioOnly = extractAudio || videoInfo.vcodec == "none",
+                        pickedFormat = formatIdString,
+                        youtubeArgs = { client ->
+                            YoutubePoToken.extractorArgs(
+                                youtubePoToken,
+                                skipTranslatedSubs =
+                                    downloadSubtitle && autoSubtitle && !autoTranslatedSubtitles,
+                                playerClient = client,
+                            )!!
+                        },
                         callback = progressCallback,
                     )
                 }
@@ -925,7 +742,6 @@ object DownloadUtil {
         }
     }
 
-    private const val MAX_RETRIES = 4
 
     /**
      * Runs yt-dlp and, on a transient failure, tries again a different way each time: IPv4,
@@ -936,6 +752,8 @@ object DownloadUtil {
         request: YoutubeDLRequest,
         taskId: String,
         audioOnly: Boolean,
+        pickedFormat: String = "",
+        youtubeArgs: (client: String) -> String = { "youtube:player_client=$it" },
         callback: ((Float, Long, String) -> Unit)?,
     ): YoutubeDLResponse {
         var attempt = 0
@@ -947,23 +765,17 @@ object DownloadUtil {
                 throw e
             } catch (e: Exception) {
                 val kind = FailureKind.classify(e)
-                if (!kind.retryable || attempt >= MAX_RETRIES) throw e
+                if (!kind.retryable || attempt >= RetryLadder.MAX_RETRIES) throw e
                 if (kind == FailureKind.Offline &&
                     App.connectivityManager.activeNetwork == null
                 ) {
                     throw e // the downloader resumes it when a connection returns
                 }
                 attempt++
-                Log.w(TAG, "download failed ($kind), retry $attempt/$MAX_RETRIES: ${e.message}")
+                Log.w(TAG, "download failed ($kind), retry $attempt/${RetryLadder.MAX_RETRIES}: ${e.message}")
                 Thread.sleep(1500L * attempt)
-                when (attempt) {
-                    1 -> request.addOption("-4")
-                    2 -> request.addOption("--extractor-args", "youtube:player_client=android,web")
-                    3 -> request.addOption("-f", if (audioOnly) "ba/b" else "bv*+ba/b")
-                    else -> {
-                        request.addOption("--extractor-args", "youtube:player_client=ios,tv")
-                        request.addOption("-f", "b")
-                    }
+                RetryLadder.options(attempt, pickedFormat.isNotEmpty(), audioOnly, youtubeArgs).forEach { (key, value) ->
+                    if (value == null) request.addOption(key) else request.addOption(key, value)
                 }
             }
         }

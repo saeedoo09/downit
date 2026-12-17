@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.component
 
+import com.mo3gza.downit.ui.theme.rowText
 import androidx.compose.ui.text.font.FontWeight
 
 import androidx.compose.ui.unit.sp
@@ -123,7 +124,7 @@ fun MediaListItem(
                 )
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp),
+                    style = MaterialTheme.typography.rowText,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

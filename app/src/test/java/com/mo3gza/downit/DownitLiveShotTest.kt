@@ -139,7 +139,7 @@ class DownitLiveShotTest {
     private fun Downloads(menu: Boolean = false) {
         val obstacles = com.mo3gza.downit.ui.page.downloadv2.rememberSparkObstacles()
         Box(Modifier.fillMaxSize()) {
-            com.mo3gza.downit.ui.page.downloadv2.DownloadsBackdrop(obstacles, paused = false)
+            com.mo3gza.downit.ui.page.downloadv2.DownloadsBackdrop(obstacles, paused = false, height = 380.dp)
             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
                 com.mo3gza.downit.ui.page.downloadv2.DownloadsHeader(obstacles, paused = false, onMore = {})
                 com.mo3gza.downit.ui.component.KeptSearchField(

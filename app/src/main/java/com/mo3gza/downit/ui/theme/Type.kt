@@ -75,3 +75,50 @@ fun downitTypography(family: FontFamily = AppFont.family) =
             labelSmall = labelSmall.copy(fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp).slot(family),
         )
     }
+
+// Kept roles outside the Material scale. Screens use these by name instead of
+// picking their own sizes, so every title, row and button lines up across the app.
+
+/** Sheet and dialog titles, card headings. */
+val Typography.sheetTitle: TextStyle
+    get() = titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+
+/** The one big title at the top of a page or sheet. */
+val Typography.pageTitle: TextStyle
+    get() = titleLarge.copy(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
+
+/** The app name with its version (About, Credits, update dialog). */
+val Typography.brandTitle: TextStyle
+    get() = titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+
+/** A list row's main line: a download's or a video's title. */
+val Typography.rowTitle: TextStyle
+    get() = bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+
+/** Plain row text and what is typed in fields. */
+val Typography.rowText: TextStyle
+    get() = bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp)
+
+/** Text on pill buttons and chips. */
+val Typography.action: TextStyle
+    get() = labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+
+/** Tiny overlays on thumbnails, such as a video's length. */
+val Typography.micro: TextStyle
+    get() = labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, textDirection = TextDirection.Ltr)
+
+/** The live speed on the Downloads hero. */
+val Typography.heroNumber: TextStyle
+    get() =
+        headlineMedium.copy(
+            fontSize = 30.sp,
+            lineHeight = 36.sp,
+            fontWeight = FontWeight.Medium,
+            textDirection = TextDirection.Ltr,
+            // Every digit the same width: a rolling "1" -> "8" doesn't push its neighbours.
+            fontFeatureSettings = "tnum",
+        )
+
+/** The headline of an empty screen. */
+val Typography.heroTitle: TextStyle
+    get() = headlineSmall.copy(fontSize = 34.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold)

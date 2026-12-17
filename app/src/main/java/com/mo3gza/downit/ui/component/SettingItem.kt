@@ -27,15 +27,6 @@ import com.mo3gza.downit.ui.theme.DownitColors
 import com.mo3gza.downit.ui.theme.DownitShapes
 import com.mo3gza.downit.ui.theme.tintedRow
 
-@Composable
-fun SettingTitle(text: String) {
-    Text(
-        modifier = Modifier.padding(top = 28.dp).padding(horizontal = 20.dp, vertical = 14.dp),
-        text = text,
-        style = MaterialTheme.typography.headlineMedium,
-    )
-}
-
 /** Downit settings row: card with hairline, neutral icon tile, chevron. */
 @Composable
 fun SettingItem(title: String, description: String, icon: ImageVector?, onClick: () -> Unit) {

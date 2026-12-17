@@ -204,7 +204,7 @@ fun DataSwitchPill(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.mobile_data),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,

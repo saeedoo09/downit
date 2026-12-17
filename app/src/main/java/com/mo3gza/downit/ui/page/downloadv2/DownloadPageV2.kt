@@ -27,12 +27,6 @@ import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
 import com.mo3gza.downit.download.DownloaderV2
 import com.mo3gza.downit.download.Task.DownloadState.Running
 import com.mo3gza.downit.ui.common.HapticFeedback.slightHapticFeedback
-import com.mo3gza.downit.ui.page.downloadv2.configure.Config
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialog
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
-import com.mo3gza.downit.ui.page.downloadv2.configure.FormatPage
-import com.mo3gza.downit.ui.page.downloadv2.configure.PlaylistSelectionPage
 import com.mo3gza.downit.util.DownloadUtil
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -101,6 +95,10 @@ fun homeDownloadPreferences(
     )
 }
 
+/** "Download started", or "waiting for Wi-Fi" when mobile data is off for downloads. */
+fun startedText(downloader: DownloaderV2): Int =
+    if (downloader.canStartNow()) R.string.download_started else R.string.waiting_wifi
+
 /** The yt-dlp format string for "best video up to [height]p plus best audio". */
 internal fun formatForHeight(height: Int): String =
     "bv*[height<=$height]+ba/b[height<=$height]/bv*+ba/b"
@@ -109,7 +107,6 @@ internal fun formatForHeight(height: Int): String =
 @Composable
 fun DownloadPageV2(
     modifier: Modifier = Modifier,
-    dialogViewModel: DownloadDialogViewModel,
     homeViewModel: HomeViewModel = koinViewModel(),
     downloader: DownloaderV2 = koinInject(),
 ) {
@@ -127,6 +124,7 @@ fun DownloadPageV2(
     val suggestedName = remember(state, selectedHeight) { HomeDownload.suggestedName(state, selectedHeight) }
     val guard = rememberDownloadGuard()
     val guardScope = androidx.compose.runtime.rememberCoroutineScope()
+    var showMore by remember { mutableStateOf(false) }
 
     val pending by PendingLink.url.collectAsStateWithLifecycle()
     LaunchedEffect(pending) {
@@ -198,7 +196,7 @@ fun DownloadPageV2(
                             name = if (current is HomeUiState.File) name else customName,
                             clip = cut,
                         )
-                        view.context.makeToast(R.string.download_started)
+                        view.context.makeToast(startedText(downloader))
                         homeViewModel.clear()
                     }
                 }
@@ -226,10 +224,7 @@ fun DownloadPageV2(
             },
             onMoreFormats = {
                 view.slightHapticFeedback()
-                val ready = state as? HomeUiState.Ready
-                dialogViewModel.postAction(
-                    Action.ShowSheet(urlList = ready?.let { listOf(it.url) })
-                )
+                if (state is HomeUiState.Ready) showMore = true
             },
         )
 
@@ -271,6 +266,7 @@ fun DownloadPageV2(
             onDataAllowedChange = {
                 dataAllowed = it
                 CELLULAR_DOWNLOAD.updateBoolean(it)
+                downloader.onNetworkRuleChanged()
             },
             url = url,
             state = state,
@@ -313,7 +309,7 @@ fun DownloadPageV2(
                             autoRetry = choice.autoRetry,
                             folder = choice.folder,
                         )
-                        context.makeToast(R.string.download_started)
+                        context.makeToast(startedText(downloader))
                         homeViewModel.clear()
                     }
                 },
@@ -335,48 +331,17 @@ fun DownloadPageV2(
         DownloadGuardDialogs(guard)
     }
 
-    var preferences by remember {
-        mutableStateOf(DownloadUtil.DownloadPreferences.createFromPreferences())
-    }
-    val sheetValue by dialogViewModel.sheetValueFlow.collectAsStateWithLifecycle()
-    val sheetStateValue by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
-    val selectionState = dialogViewModel.selectionStateFlow.collectAsStateWithLifecycle().value
-
-    var showDialog by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    LaunchedEffect(sheetValue) {
-        if (sheetValue == DownloadDialogViewModel.SheetValue.Expanded) {
-            showDialog = true
-        } else {
-            launch { sheetState.hide() }.invokeOnCompletion { showDialog = false }
-        }
-    }
-
-    if (showDialog) {
-        DownloadDialog(
-            state = sheetStateValue,
-            sheetState = sheetState,
-            config = Config(),
-            preferences = preferences,
-            onPreferencesUpdate = { preferences = it },
-            onActionPost = { dialogViewModel.postAction(it) },
+    // "More formats": the full list of streams for the link Home already read.
+    val moreFor = (state as? HomeUiState.Ready)?.takeIf { showMore }
+    if (moreFor != null) {
+        MoreFormatsPage(
+            ready = moreFor,
+            picks = HomePicks(selectedHeight, subtitles, customName, clip),
+            onDismiss = { showMore = false },
+            onQueued = {
+                showMore = false
+                homeViewModel.clear()
+            },
         )
-    }
-    when (selectionState) {
-        is DownloadDialogViewModel.SelectionState.FormatSelection ->
-            FormatPage(
-                state = selectionState,
-                onDismissRequest = { dialogViewModel.postAction(Action.Reset) },
-            )
-
-        is DownloadDialogViewModel.SelectionState.PlaylistSelection -> {
-            PlaylistSelectionPage(
-                state = selectionState,
-                onDismissRequest = { dialogViewModel.postAction(Action.Reset) },
-            )
-        }
-
-        DownloadDialogViewModel.SelectionState.Idle -> {}
     }
 }

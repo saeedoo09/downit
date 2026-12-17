@@ -78,15 +78,14 @@ import com.mo3gza.downit.ui.component.DialogSwitchItem
 import com.mo3gza.downit.ui.component.DismissButton
 import com.mo3gza.downit.ui.component.HelpDialog
 import com.mo3gza.downit.ui.component.PasteFromClipBoardButton
-import com.mo3gza.downit.ui.component.PreferenceItemVariant
-import com.mo3gza.downit.ui.component.PreferenceSwitchWithContainer
 import com.mo3gza.downit.ui.component.DownitDialog
 import com.mo3gza.downit.ui.component.TextButtonWithIcon
 import com.mo3gza.downit.ui.theme.DownitTheme
 import com.mo3gza.downit.ui.theme.generateLabelColor
 import com.mo3gza.downit.util.COOKIES
 import com.mo3gza.downit.util.DownloadUtil
-import com.mo3gza.downit.util.DownloadUtil.toCookiesFileContent
+import com.mo3gza.downit.util.WebCookies
+import com.mo3gza.downit.util.WebCookies.toCookiesFileContent
 import com.mo3gza.downit.util.FileUtil
 import com.mo3gza.downit.util.FileUtil.getCookiesFile
 import com.mo3gza.downit.util.PreferenceUtil.getBoolean
@@ -135,9 +134,9 @@ fun CookieProfilePage(
 
     DisposableEffect(shouldUpdateCookies) {
         scope.launch(Dispatchers.IO) {
-            DownloadUtil.getCookieListFromDatabase().getOrNull()?.let {
+            WebCookies.getCookieListFromDatabase().getOrNull()?.let {
                 cookieList = it
-                DownloadUtil.refreshCookiesFile()
+                WebCookies.refreshCookiesFile()
             }
         }
         onDispose { shouldUpdateCookies = false }
@@ -172,9 +171,9 @@ fun CookieProfilePage(
                                 }
                             }
                             .getOrNull()
-                    if (content != null && DownloadUtil.isValidNetscapeCookies(content)) {
+                    if (content != null && WebCookies.isValidNetscapeCookies(content)) {
                         FileUtil.writeContentToFile(content, context.getImportedCookiesFile())
-                        DownloadUtil.refreshCookiesFile()
+                        WebCookies.refreshCookiesFile()
                         COOKIES.updateBoolean(true)
                         withContext(Dispatchers.Main) {
                             isCookieEnabled = true
@@ -453,104 +452,6 @@ fun ClearCookiesDialog(onDismissRequest: () -> Unit = {}, onConfirm: () -> Unit)
     )
 }
 
-@Composable
-fun CookiesQuickSettingsDialog(
-    onDismissRequest: () -> Unit = {},
-    onConfirm: () -> Unit = {},
-    cookieProfiles: List<CookieProfile> = emptyList(),
-    onCookieProfileClicked: (CookieProfile) -> Unit = {},
-    isCookiesEnabled: Boolean = false,
-    onCookiesToggled: (Boolean) -> Unit = {},
-) {
-    DownitDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            ConfirmButton(
-                text = stringResource(id = androidx.appcompat.R.string.abc_action_mode_done)
-            ) {
-                onDismissRequest()
-                onConfirm()
-            }
-        },
-        icon = { Icon(imageVector = DownitIcons.Cookie, contentDescription = null) },
-        title = {
-            Text(text = stringResource(id = R.string.cookies), textAlign = TextAlign.Center)
-        },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(id = R.string.refresh_cookies_desc),
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    //                    style = MaterialTheme.typography.labelLarge,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                LazyColumn() {
-                    items(items = cookieProfiles) {
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .clickable { onCookieProfileClicked(it) }
-                                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier.padding(end = 12.dp)
-                                        .size(16.dp)
-                                        .background(
-                                            color = it.url.hashCode().generateLabelColor(),
-                                            shape = CircleShape,
-                                        )
-                                        .clearAndSetSemantics {}
-                            ) {}
-                            Text(
-                                text = it.url
-                                //                                , style =
-                                // MaterialTheme.typography.labelLarge
-                                ,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                )
-                DialogSwitchItem(
-                    text = stringResource(id = R.string.use_cookies),
-                    value = isCookiesEnabled,
-                    onValueChange = onCookiesToggled,
-                )
-            }
-        },
-    )
-}
-
-@Preview
-@Preview(name = "Dark Mode", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun CookiesQuickSettingsDialogPreview() {
-    DownitTheme {
-        var isCookiesEnabled by remember { mutableStateOf(false) }
-        CookiesQuickSettingsDialog(
-            cookieProfiles =
-                mutableListOf<CookieProfile>().apply {
-                    repeat(4) {
-                        add(
-                            CookieProfile(id = it, url = "https://www.example$it.com", content = "")
-                        )
-                    }
-                },
-            isCookiesEnabled = isCookiesEnabled,
-            onCookiesToggled = { isCookiesEnabled = it },
-        )
-    }
-}
 
 
 /** YouTube PO Token field, in the same capsule-row language as settings. */

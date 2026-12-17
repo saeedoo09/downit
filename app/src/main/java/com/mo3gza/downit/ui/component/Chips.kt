@@ -85,38 +85,6 @@ fun DownitChip(
 }
 
 @Composable
-fun ButtonChip(
-    modifier: Modifier = Modifier,
-    label: String,
-    enabled: Boolean = true,
-    icon: ImageVector? = null,
-    iconColor: Color = MaterialTheme.colorScheme.primary,
-    iconDescription: String? = null,
-    onClick: () -> Unit,
-) {
-    DownitChip(
-        modifier = modifier,
-        label = label,
-        enabled = enabled,
-        icon = icon,
-        iconColor = iconColor,
-        onClick = onClick,
-    )
-}
-
-@Composable
-fun FlatButtonChip(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    label: String,
-    iconColor: Color = MaterialTheme.colorScheme.primary,
-    labelColor: Color = MaterialTheme.colorScheme.onSurface,
-    onClick: () -> Unit,
-) {
-    DownitChip(modifier = modifier, label = label, icon = icon, iconColor = iconColor, onClick = onClick)
-}
-
-@Composable
 fun OutlinedButtonChip(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
@@ -125,25 +93,6 @@ fun OutlinedButtonChip(
     onClick: () -> Unit,
 ) {
     DownitChip(modifier = modifier, label = label, icon = icon, onClick = onClick)
-}
-
-@Composable
-fun SingleChoiceChip(
-    modifier: Modifier = Modifier,
-    selected: Boolean,
-    enabled: Boolean = true,
-    label: String,
-    leadingIcon: ImageVector = DownitIcons.Check,
-    onClick: () -> Unit,
-) {
-    DownitChip(
-        modifier = modifier,
-        label = label,
-        selected = selected,
-        enabled = enabled,
-        icon = if (selected) leadingIcon else null,
-        onClick = onClick,
-    )
 }
 
 @Composable
@@ -162,31 +111,6 @@ fun VideoFilterChip(
         enabled = enabled,
         icon = leadingIcon,
         onClick = onClick,
-    )
-}
-
-@Composable
-fun ShortcutChip(
-    modifier: Modifier = Modifier,
-    text: String,
-    onClick: (() -> Unit)? = null,
-    onRemove: (() -> Unit)? = null,
-) {
-    DownitChip(
-        modifier = modifier,
-        label = text,
-        onClick = { onClick?.invoke() },
-        trailingIcon = {
-            onRemove?.let {
-                Icon(
-                    imageVector = DownitIcons.Clear,
-                    contentDescription = stringResource(id = R.string.remove),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier =
-                        Modifier.padding(start = 6.dp).size(15.dp).clickable { onRemove() },
-                )
-            }
-        },
     )
 }
 

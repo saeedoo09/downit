@@ -75,12 +75,6 @@ import com.mo3gza.downit.ui.component.DialogSingleChoiceItem
 import com.mo3gza.downit.ui.component.DismissButton
 import com.mo3gza.downit.ui.component.LinkButton
 import com.mo3gza.downit.ui.component.OutlinedButtonChip
-import com.mo3gza.downit.ui.component.PreferenceInfo
-import com.mo3gza.downit.ui.component.PreferenceItem
-import com.mo3gza.downit.ui.component.PreferenceSubtitle
-import com.mo3gza.downit.ui.component.PreferenceSwitch
-import com.mo3gza.downit.ui.component.PreferenceSwitchWithDivider
-import com.mo3gza.downit.ui.component.PreferencesHintCard
 import com.mo3gza.downit.ui.component.DownitDialog
 import com.mo3gza.downit.util.COMMAND_DIRECTORY
 import com.mo3gza.downit.util.CUSTOM_COMMAND

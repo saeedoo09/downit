@@ -45,61 +45,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 
-@Composable
-fun SelectionGroupRow(
-    modifier: Modifier = Modifier,
-    content: @Composable SelectionGroupScope.() -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.selectableGroup()) {
-        val scope = remember { SelectionGroupScope(this) }
-        content.invoke(scope)
-    }
-}
-
 class SelectionGroupScope(rowScope: RowScope) : RowScope by rowScope
-
-@Composable
-fun SelectionGroupScope.SelectionGroupItem(
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    shape: Shape = SelectionGroupDefaults.shape(selected),
-    colors: SelectionGroupItemColors = SelectionGroupDefaults.colors(),
-    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    content: @Composable RowScope.() -> Unit,
-) {
-    val containerColor by animateColorAsState(colors.containerColor(enabled, selected))
-    val contentColor by animateColorAsState(colors.contentColor(enabled, selected))
-
-    Surface(
-        selected = selected,
-        onClick = onClick,
-        modifier =
-            modifier
-                .clip(DownitShapes.capsule)
-                .then(
-                    if (selected) Modifier.background(DownitColors.gradient)
-                    else
-                        Modifier.background(glassFill)
-                            .border(1.dp, glassLine, DownitShapes.capsule)
-                ),
-        enabled = enabled,
-        shape = DownitShapes.capsule,
-        color = Color.Transparent,
-        contentColor = if (selected) com.mo3gza.downit.ui.theme.DownitColors.OnAccent else contentColor,
-        interactionSource = interactionSource,
-    ) {
-        Row(
-            modifier = Modifier.heightIn(min = 32.dp).widthIn(min = 56.dp).padding(contentPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            ProvideTextStyle(MaterialTheme.typography.labelLarge) { content.invoke(this) }
-        }
-    }
-}
 
 object SelectionGroupDefaults {
 
@@ -200,23 +146,3 @@ data class SelectionGroupItemColors(
     }
 }
 
-@Preview
-@Composable
-private fun Preview() {
-    DownitTheme {
-        Surface {
-            var selected by remember { mutableIntStateOf(0) }
-            val itemSet = setOf("All", "Downloaded", "Canceled", "Finished")
-            SelectionGroupRow(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                itemSet.forEachIndexed { index, s ->
-                    SelectionGroupItem(
-                        selected = selected == index,
-                        onClick = { selected = index },
-                    ) {
-                        Text(s, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-        }
-    }
-}

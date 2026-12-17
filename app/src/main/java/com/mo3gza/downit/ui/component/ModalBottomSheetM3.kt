@@ -83,16 +83,3 @@ fun DownitModalBottomSheet(
     }
 }
 
-@Composable
-fun DrawerSheetSubtitle(
-    modifier: Modifier = Modifier,
-    text: String,
-    color: Color = MaterialTheme.colorScheme.primary,
-) {
-    Text(
-        text = text,
-        modifier = modifier.fillMaxWidth().padding(start = 4.dp, top = 16.dp, bottom = 8.dp),
-        color = color,
-        style = MaterialTheme.typography.labelLarge,
-    )
-}

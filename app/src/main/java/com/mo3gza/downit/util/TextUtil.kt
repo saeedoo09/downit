@@ -74,9 +74,6 @@ private const val URL_REGEX_PATTERN =
 
 fun String.isNumberInRange(range: IntRange): Boolean = this.isNumberInRange(range.first, range.last)
 
-fun ClosedFloatingPointRange<Float>.toIntRange() =
-    IntRange(start.roundToInt(), endInclusive.roundToInt())
-
 fun String?.toHttpsUrl(): String =
     this?.run { if (matches(Regex("^(http:).*"))) replaceFirst("http", "https") else this } ?: ""
 
@@ -137,11 +134,6 @@ fun connectWithDelimiter(vararg strings: String?, delimiter: String): String =
         .toList()
         .filter { !it.isNullOrBlank() }
         .joinToString(separator = delimiter) { it.toString() }
-
-fun connectWithBlank(s1: String, s2: String): String {
-    val blank = if (s1.isEmpty() || s2.isEmpty()) "" else " "
-    return s1 + blank + s2
-}
 
 /** yt-dlp extractor keys as people write the site names ("Youtube" → "YouTube"). */
 fun String.toSiteName(): String {

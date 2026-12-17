@@ -44,9 +44,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
 import com.mo3gza.downit.R
 import com.mo3gza.downit.ui.component.BackButton
-import com.mo3gza.downit.ui.component.PreferenceSingleChoiceItem
-import com.mo3gza.downit.ui.component.PreferenceSubtitle
-import com.mo3gza.downit.ui.component.PreferencesHintCard
 import com.mo3gza.downit.ui.theme.DownitTheme
 import com.mo3gza.downit.util.LocaleLanguageCodeMap
 import com.mo3gza.downit.util.PreferenceUtil

@@ -20,10 +20,6 @@ import com.mo3gza.downit.ui.common.LocalFixedColorRoles
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 
-fun Color.applyOpacity(enabled: Boolean): Color {
-    return if (enabled) this else this.copy(alpha = 0.62f)
-}
-
 @Composable
 @ReadOnlyComposable
 fun Color.harmonizeWith(other: Color) =

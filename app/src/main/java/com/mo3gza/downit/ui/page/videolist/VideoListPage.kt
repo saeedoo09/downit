@@ -68,6 +68,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -119,8 +120,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
 import com.mo3gza.downit.ui.component.VideoFilterChip
-import com.mo3gza.downit.ui.svg.DynamicColorImageVectors
-import com.mo3gza.downit.ui.svg.drawablevectors.videoSteaming
 import com.mo3gza.downit.util.AUDIO_REGEX
 import com.mo3gza.downit.util.FileUtil
 import com.mo3gza.downit.util.ToastUtil
@@ -184,56 +183,6 @@ private fun sortHistory(
         HistorySort.Type -> list.sortedWith(compareBy<DownloadedVideoInfo> { it.kind() }.thenBy { it.videoTitle.lowercase() })
     }
 
-/** "Today", "Yesterday", the weekday this week, else the date. */
-private fun dayLabel(context: android.content.Context, time: Long): String {
-    if (time <= 0L) return context.getString(R.string.day_earlier)
-    val cal = java.util.Calendar.getInstance()
-    fun startOfDay(offsetDays: Int): Long =
-        (cal.clone() as java.util.Calendar).apply {
-            timeInMillis = System.currentTimeMillis()
-            set(java.util.Calendar.HOUR_OF_DAY, 0)
-            set(java.util.Calendar.MINUTE, 0)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
-            add(java.util.Calendar.DAY_OF_YEAR, -offsetDays)
-        }.timeInMillis
-    return when {
-        time >= startOfDay(0) -> context.getString(R.string.day_today)
-        time >= startOfDay(1) -> context.getString(R.string.day_yesterday)
-        time >= startOfDay(6) ->
-            java.text.SimpleDateFormat("EEEE", java.util.Locale.getDefault()).format(java.util.Date(time))
-        else -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(time))
-    }
-}
-
-@Composable
-private fun SortButton(current: HistorySort, onChange: (HistorySort) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        com.mo3gza.downit.ui.component.KeptSmallIconButton(
-            icon = DownitIcons.Sort,
-            contentDescription = stringResource(R.string.sort_by),
-            onClick = { open = true },
-        )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            HistorySort.entries.forEach { s ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(s.labelRes),
-                            color = if (s == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        )
-                    },
-                    onClick = {
-                        open = false
-                        onChange(s)
-                    },
-                )
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBack: () -> Unit) {
@@ -262,7 +211,6 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
     val fileSizeMap by
         viewModel.fileSizeMapFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
     var sortBy by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(HistorySort.Date) }
-    var kindFilter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<FileKind?>(null) }
     // "Show" in the more menu: 0 all · 1 video · 2 audio · 3 files (anything else).
     var viewMode by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     fun DownloadedVideoInfo.inView(): Boolean =
@@ -271,16 +219,13 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
             2 -> kind() == FileKind.Audio
             3 -> kind() != FileKind.Video && kind() != FileKind.Audio
             else -> true
-        } && (kindFilter == null || kind() == kindFilter)
+        }
     var menuOpen by remember { mutableStateOf(false) }
     val obstacles = com.mo3gza.downit.ui.page.downloadv2.rememberSparkObstacles()
     val rest = com.mo3gza.downit.ui.page.downloadv2.rememberIdleRest()
     val dayContext = androidx.compose.ui.platform.LocalContext.current
     // File times read once per list change, not on every recomposition.
     val savedTimes = remember(fullVideoList) { fullVideoList.associate { it.id to it.savedAt() } }
-    val extraKinds = remember(fullVideoList) {
-        fullVideoList.map { it.kind() }.filter { it != FileKind.Video && it != FileKind.Audio }.distinct().sorted()
-    }
     val sheetState = rememberModalBottomSheetState(initialValue = ModalBottomSheetValue.Hidden)
     val hostState = remember { SnackbarHostState() }
 
@@ -293,56 +238,6 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
     var showImportDialog by remember { mutableStateOf(false) }
 
     val lazyListState = rememberLazyListState()
-
-    /** Kept filter chips: All / Video / Audio, then one chip per site. */
-    @Composable
-    fun FilterChips(modifier: Modifier = Modifier) {
-        Row(
-            modifier.horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            KeptChip(
-                text = stringResource(R.string.filter_all),
-                selected = !viewState.audioFilter && !viewState.videoFilter && viewState.activeFilterIndex == -1,
-                onClick = {
-                    if (viewState.audioFilter) viewModel.clickAudioFilter()
-                    if (viewState.videoFilter) viewModel.clickVideoFilter()
-                    if (viewState.activeFilterIndex != -1) viewModel.clickExtractorFilter(viewState.activeFilterIndex)
-                    kindFilter = null
-                },
-            )
-            KeptChip(
-                text = stringResource(id = R.string.video),
-                icon = DownitIcons.Movie,
-                selected = viewState.videoFilter,
-                onClick = { viewModel.clickVideoFilter() },
-            )
-            KeptChip(
-                text = stringResource(id = R.string.audio),
-                icon = DownitIcons.MusicNote,
-                selected = viewState.audioFilter,
-                onClick = { viewModel.clickAudioFilter() },
-            )
-            extraKinds.forEach { k ->
-                KeptChip(
-                    text = stringResource(k.labelRes),
-                    icon = k.icon,
-                    selected = kindFilter == k,
-                    onClick = { kindFilter = if (kindFilter == k) null else k },
-                )
-            }
-            if (filterSet.size > 1) {
-                for (i in 0 until filterSet.size) {
-                    KeptChip(
-                        text = filterSet.elementAt(i),
-                        style = KeptChipStyle.Secondary,
-                        selected = viewState.activeFilterIndex == i,
-                        onClick = { viewModel.clickExtractorFilter(i) },
-                    )
-                }
-            }
-        }
-    }
 
     val selectedItemIds = remember(videoList, viewState) { mutableStateListOf<Int>() }
 
@@ -427,9 +322,13 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                 historyPaths = fullVideoList.map { it.videoPath }.toSet()
             )
         // The quiet grid with number sparks behind the top of the page; it scrolls away with the title.
+        // The grid ends where the search box (or, without history, the list) begins.
+        var headerHeight by remember { mutableStateOf(380.dp) }
+        val density = androidx.compose.ui.platform.LocalDensity.current
         com.mo3gza.downit.ui.page.downloadv2.DownloadsBackdrop(
             obstacles,
             paused = rest.resting,
+            height = headerHeight,
             modifier =
                 Modifier.graphicsLayer {
                     translationY =
@@ -447,7 +346,13 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
         ) {
             val historyPaths = fullVideoList.map { it.videoPath }.toSet()
             item(key = "header") {
-                com.mo3gza.downit.ui.page.downloadv2.DownloadsHeader(obstacles, paused = rest.resting, onMore = { menuOpen = true })
+                com.mo3gza.downit.ui.page.downloadv2.DownloadsHeader(
+                    obstacles,
+                    paused = rest.resting,
+                    onMore = { menuOpen = true },
+                    modifier =
+                        Modifier.onSizeChanged { headerHeight = with(density) { it.height.toDp() } },
+                )
             }
             if (fullVideoList.isNotEmpty()) {
                 item(key = "search") {

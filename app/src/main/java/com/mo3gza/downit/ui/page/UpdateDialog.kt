@@ -1,5 +1,7 @@
 package com.mo3gza.downit.ui.page
 
+import com.mo3gza.downit.ui.theme.brandTitle
+import com.mo3gza.downit.ui.theme.action
 import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -140,7 +142,7 @@ fun UpdateDialogImpl(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = stringResource(R.string.version_ready, title.removePrefix("v")),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 19.sp),
+                        style = MaterialTheme.typography.brandTitle,
                     )
                     if (details.isNotEmpty())
                         Text(
@@ -208,8 +210,7 @@ fun UpdateDialogImpl(
                         Text(
                             text = stringResource(R.string.download_and_install),
                             color = DownitColors.OnAccent,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
+                            style = MaterialTheme.typography.action,
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }

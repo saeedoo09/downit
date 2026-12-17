@@ -21,8 +21,10 @@ private val TypeInfo.id: String
             is TypeInfo.DirectFile -> "direct"
         }
 
+// The random tail keeps two downloads of the same link apart ("download again" while the
+// first copy still runs); before it, both shared one key and one overwrote the other.
 private fun makeId(url: String, type: TypeInfo, preferences: DownloadUtil.DownloadPreferences): String =
-    "${url}_${type.id}_${preferences.hashCode()}"
+    "${url}_${type.id}_${preferences.hashCode()}_${java.util.UUID.randomUUID().toString().take(8)}"
 
 @Serializable
 data class Task(
@@ -212,7 +214,7 @@ data class Task(
                 return ViewState(
                     url = info.originalUrl.toString(),
                     title = info.title,
-                    uploader = info.uploader ?: info.channel ?: info.uploaderId.toString(),
+                    uploader = info.uploader ?: info.channel ?: info.uploaderId.orEmpty(),
                     extractorKey = info.extractorKey,
                     duration = info.duration?.roundToInt() ?: 0,
                     thumbnailUrl = info.thumbnail.toHttpsUrl(),

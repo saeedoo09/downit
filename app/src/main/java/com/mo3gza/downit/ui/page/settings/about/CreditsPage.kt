@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.settings.about
 
+import com.mo3gza.downit.ui.theme.brandTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -87,7 +88,7 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
                 DownitBrandMark(size = 72.dp)
                 Text(
                     text = "Downit",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 21.sp),
+                    style = MaterialTheme.typography.brandTitle,
                 )
                 Text(
                     text = stringResource(R.string.version_name, versionName),

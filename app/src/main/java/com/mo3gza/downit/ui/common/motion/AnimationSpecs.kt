@@ -8,10 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Path
 import com.mo3gza.downit.ui.common.DURATION_ENTER
 
-fun PathInterpolator.toEasing(): Easing {
-    return Easing { f -> this.getInterpolation(f) }
-}
-
 private val path =
     Path().apply {
         moveTo(0f, 0f)

@@ -572,4 +572,21 @@
     <string name="section_active">Downloading</string>
     <string name="filter_files">Files</string>
     <string name="about_project">Project</string>
+    <!-- More formats page (replaces the old format sheet) -->
+    <string name="mo_video_tab">Video</string>
+    <string name="mo_audio_tab">Audio only</string>
+    <string name="mo_video_section">Video stream</string>
+    <string name="mo_audio_section">Audio stream</string>
+    <string name="mo_best">Best available</string>
+    <string name="mo_best_video_desc">Up to the quality picked on Home</string>
+    <string name="mo_best_audio_desc">Highest bitrate</string>
+    <string name="mo_playlist_desc">This link is part of a playlist. Pick the videos to download.</string>
+    <string name="mo_playlist_open">Choose videos</string>
+    <string name="mo_playlist_loading">Reading the playlist…</string>
+    <string name="mo_playlist_failed">Couldn\'t read the playlist</string>
+    <string name="mo_download_n">Download %1$d</string>
+    <string name="mo_commands_desc">Run one of your yt-dlp command templates on this link</string>
+    <string name="mo_command_started">Command started</string>
+    <string name="mo_no_formats">This site didn\'t list separate formats. Use the qualities on Home.</string>
+    <string name="waiting_wifi">Waiting for Wi-Fi. Turn on mobile data on Home to start now.</string>
 </resources>

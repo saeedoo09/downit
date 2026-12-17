@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mo3gza.downit.ui.component.MediaListItem
-import com.mo3gza.downit.ui.component.PreferenceSwitch
 import com.mo3gza.downit.ui.component.SettingItem
 import com.mo3gza.downit.ui.component.VideoFilterChip
 import com.mo3gza.downit.ui.icon.DownitIcons
@@ -58,6 +57,8 @@ class DownitTestApplication : android.app.Application() {
         super.onCreate()
         // The history database and its scope, for screens that read the real view model.
         App.context = this
+        // MMKV's native library doesn't load on the JVM: keep settings in memory instead.
+        com.mo3gza.downit.util.Kv.store = com.mo3gza.downit.util.MemoryStore()
         App.applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob())
     }
 

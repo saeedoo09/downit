@@ -29,25 +29,6 @@ fun PasteButton(onClick: () -> Unit = {}) {
 }
 
 @Composable
-fun AddButton(onClick: () -> Unit, enabled: Boolean = true) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(imageVector = DownitIcons.Add, contentDescription = stringResource(R.string.add))
-    }
-}
-
-@Composable
-fun ClearButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(
-            modifier = Modifier.size(24.dp),
-            imageVector = DownitIcons.Cancel,
-            contentDescription = stringResource(id = R.string.clear),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
 fun BackButton(onClick: () -> Unit) {
     val view = LocalView.current
     IconButton(

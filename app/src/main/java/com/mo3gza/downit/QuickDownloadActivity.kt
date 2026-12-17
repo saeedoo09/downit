@@ -126,7 +126,8 @@ class QuickDownloadActivity : ComponentActivity() {
         }
         // Only on a fresh start: after rotation the view model still holds the link.
         if (savedInstanceState == null && !take(intent)) return
-        App.startService()
+        // No service here: the queue binds it the moment a download starts (this window is
+        // still in front then), so closing without downloading leaves no notification behind.
         enableEdgeToEdge()
         // No dark veil over the app the link came from: a light blur behind the card.
         window.useBlurBehind(this, (18 * resources.displayMetrics.density).toInt())
@@ -191,7 +192,7 @@ class QuickDownloadActivity : ComponentActivity() {
                         name = if (current is HomeUiState.File) name else customName,
                         clip = cut,
                     )
-                    Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, com.mo3gza.downit.ui.page.downloadv2.startedText(downloader), Toast.LENGTH_SHORT).show()
                     close()
                 }
                 return
@@ -254,7 +255,7 @@ class QuickDownloadActivity : ComponentActivity() {
                     autoRetry = choice.autoRetry,
                     folder = choice.folder,
                 )
-                Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, com.mo3gza.downit.ui.page.downloadv2.startedText(downloader), Toast.LENGTH_SHORT).show()
                 close()
             }
         }
@@ -292,8 +293,8 @@ class QuickDownloadActivity : ComponentActivity() {
                     modifier =
                         Modifier.widthIn(max = 460.dp)
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.background, RoundedCornerShape(28.dp))
-                            .border(1.dp, hairline, RoundedCornerShape(28.dp))
+                            .background(MaterialTheme.colorScheme.background, com.mo3gza.downit.ui.theme.DownitShapes.cardLarge)
+                            .border(1.dp, hairline, com.mo3gza.downit.ui.theme.DownitShapes.cardLarge)
                             // Swallow taps so they don't reach the backdrop.
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                             .padding(horizontal = 14.dp)

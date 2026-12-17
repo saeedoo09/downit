@@ -84,6 +84,10 @@ object FullBackupUtil {
             PROXY_URL, OUTPUT_TEMPLATE, CUSTOM_OUTPUT_TEMPLATE,
         )
     private val longKeys = listOf(YT_DLP_UPDATE_INTERVAL)
+    private val folderKeys = setOf(VIDEO_DIRECTORY, AUDIO_DIRECTORY, COMMAND_DIRECTORY)
+
+    private fun isWritableDir(path: String): Boolean =
+        runCatching { java.io.File(path).let { (it.isDirectory || it.mkdirs()) && it.canWrite() } }.getOrDefault(false)
 
     fun fileName(): String =
         "Downit-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) + ".json"
@@ -139,12 +143,16 @@ object FullBackupUtil {
                 when (key) {
                     in booleanKeys -> p.booleanOrNull?.let { key.updateBoolean(it) }
                     in intKeys -> p.intOrNull?.let { key.updateInt(it) }
+                    // A folder from another phone may not exist here, or not be ours to write: keep this one's.
+                    in folderKeys -> if (p.isString && isWritableDir(p.content)) key.updateString(p.content) else null
                     in stringKeys -> if (p.isString) key.updateString(p.content) else null
                     in longKeys -> p.longOrNull?.let { key.updateLong(it) }
                     else -> null
                 }
             if (ok != null) settings++
         }
+
+        com.mo3gza.downit.App.reloadDownloadDirs()
 
         val history =
             withContext(Dispatchers.IO) {

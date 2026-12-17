@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.settings.about
 
+import com.mo3gza.downit.ui.theme.brandTitle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -358,7 +359,7 @@ internal fun AboutContent(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = "Downit $versionName",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 19.sp),
+                        style = MaterialTheme.typography.brandTitle,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.clickable(onClick = onCopyVersion),
                     )

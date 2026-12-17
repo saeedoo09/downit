@@ -16,7 +16,6 @@ import android.os.IBinder
 import androidx.core.content.getSystemService
 import com.mo3gza.downit.download.DownloaderV2
 import com.mo3gza.downit.download.DownloaderV2Impl
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.mo3gza.downit.ui.page.settings.directory.Directory
 import com.mo3gza.downit.ui.page.settings.network.CookiesViewModel
 import com.mo3gza.downit.ui.page.videolist.VideoListViewModel
@@ -63,7 +62,6 @@ class App : Application() {
             modules(
                 module {
                     single<DownloaderV2> { DownloaderV2Impl(androidContext()) }
-                    viewModel { DownloadDialogViewModel(downloader = get()) }
                     viewModel { com.mo3gza.downit.ui.page.downloadv2.HomeViewModel() }
                     viewModel { CookiesViewModel() }
                     viewModel { VideoListViewModel() }
@@ -72,6 +70,25 @@ class App : Application() {
         }
 
         context = applicationContext
+        // Any app screen coming up lets a refused download notification be shown again.
+        registerActivityLifecycleCallbacks(
+            object : ActivityLifecycleCallbacks {
+                override fun onActivityStarted(activity: android.app.Activity) =
+                    DownloadService.promoteIfRunning()
+
+                override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
+
+                override fun onActivityResumed(a: android.app.Activity) {}
+
+                override fun onActivityPaused(a: android.app.Activity) {}
+
+                override fun onActivityStopped(a: android.app.Activity) {}
+
+                override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
+
+                override fun onActivityDestroyed(a: android.app.Activity) {}
+            }
+        )
         packageInfo =
             packageManager.run {
                 if (Build.VERSION.SDK_INT >= 33)
@@ -89,7 +106,7 @@ class App : Application() {
                 YoutubeDL.init(this@App)
                 FFmpeg.init(this@App)
                 Aria2c.init(this@App)
-                DownloadUtil.refreshCookiesFile()
+                com.mo3gza.downit.util.WebCookies.refreshCookiesFile()
                 UpdateUtil.deleteOutdatedApk()
                 // Downloads left running when the app was killed, the phone restarted or the
                 // app updated: wake the queue now (yt-dlp is ready) instead of waiting for the UI.
@@ -153,33 +170,35 @@ class App : Application() {
         lateinit var connectivityManager: ConnectivityManager
         lateinit var packageInfo: PackageInfo
 
+        /** True from the moment we ask to bind until we unbind (not only once connected). */
         var isServiceRunning = false
+            private set
 
         private val connection =
             object : ServiceConnection {
-                override fun onServiceConnected(className: ComponentName, service: IBinder) {
-                    val binder = service as DownloadService.DownloadServiceBinder
-                    isServiceRunning = true
-                }
+                override fun onServiceConnected(className: ComponentName, service: IBinder) {}
 
                 override fun onServiceDisconnected(arg0: ComponentName) {}
             }
 
+        // Bind and unbind are called from a worker thread as the queue changes; the flag
+        // is set when the bind is asked for, so a task that ends before the service
+        // connects still unbinds it (otherwise its notification stays up for good).
+        @Synchronized
         fun startService() {
             if (isServiceRunning) return
-            Intent(context.applicationContext, DownloadService::class.java).also { intent ->
-                context.applicationContext.bindService(intent, connection, Context.BIND_AUTO_CREATE)
-            }
+            val intent = Intent(context.applicationContext, DownloadService::class.java)
+            isServiceRunning =
+                runCatching { context.applicationContext.bindService(intent, connection, Context.BIND_AUTO_CREATE) }
+                    .getOrDefault(false)
         }
 
+        @Synchronized
         fun stopService() {
             if (!isServiceRunning) return
-            try {
-                isServiceRunning = false
-                context.applicationContext.run { unbindService(connection) }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            isServiceRunning = false
+            runCatching { context.applicationContext.unbindService(connection) }
+                .onFailure { it.printStackTrace() }
         }
 
         val privateDownloadDir: String
@@ -205,6 +224,7 @@ class App : Application() {
 
                 Directory.CUSTOM_COMMAND -> {
                     val path = FileUtil.getRealPath(uri)
+                    PreferenceUtil.encodeString(COMMAND_DIRECTORY, path)
                 }
 
                 Directory.SDCARD -> {
@@ -216,6 +236,12 @@ class App : Application() {
                     PreferenceUtil.encodeString(SDCARD_URI, uri.toString())
                 }
             }
+        }
+
+        /** Reads the download folders from the settings again (after a restore). */
+        fun reloadDownloadDirs() {
+            videoDownloadDir = VIDEO_DIRECTORY.getString(getExternalDownloadDirectory().absolutePath)
+            audioDownloadDir = AUDIO_DIRECTORY.getString(File(videoDownloadDir, "Audio").absolutePath)
         }
 
         fun getVersionReport(): String {
@@ -245,6 +271,28 @@ class App : Application() {
 
         fun isDebugBuild(): Boolean = BuildConfig.DEBUG
 
-        @SuppressLint("StaticFieldLeak") lateinit var context: Context
+        @SuppressLint("StaticFieldLeak") private lateinit var appContext: Context
+        @SuppressLint("StaticFieldLeak") private var localized: Pair<String, Context>? = null
+
+        /**
+         * The application context, in the language picked in Settings. It never holds an
+         * activity (which would leak it and go stale after a rotation or theme change),
+         * and strings follow the app language on every Android version.
+         */
+        var context: Context
+            get() {
+                val base = appContext
+                val locales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+                if (locales.isEmpty) return base
+                val tag = locales.toLanguageTags()
+                localized?.let { (cachedTag, ctx) -> if (cachedTag == tag) return ctx }
+                val config = android.content.res.Configuration(base.resources.configuration)
+                config.setLocales(android.os.LocaleList.forLanguageTags(tag))
+                return base.createConfigurationContext(config).also { localized = tag to it }
+            }
+            set(value) {
+                appContext = value.applicationContext ?: value
+                localized = null
+            }
     }
 }

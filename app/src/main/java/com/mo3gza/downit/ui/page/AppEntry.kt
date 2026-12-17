@@ -62,7 +62,6 @@ import com.mo3gza.downit.ui.common.animatedComposableVariant
 import com.mo3gza.downit.ui.common.arg
 import com.mo3gza.downit.ui.common.id
 import com.mo3gza.downit.ui.common.slideInVerticallyComposable
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.mo3gza.downit.ui.component.DownitFloatingNav
 import com.mo3gza.downit.ui.component.DownitTopRoutes
 import com.mo3gza.downit.ui.component.navigateDownitTab
@@ -87,7 +86,7 @@ private val TopDestinations =
     listOf(Route.HOME, Route.SETTINGS_PAGE, Route.DOWNLOADS)
 
 @Composable
-fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
+fun AppEntry() {
 
     val navController = rememberNavController()
     val hazeState = remember { HazeState() }
@@ -95,7 +94,6 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
     val context = LocalContext.current
     val view = LocalView.current
     val windowWidth = LocalWindowWidthState.current
-    val sheetState by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
     val cookiesViewModel: CookiesViewModel = koinViewModel()
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -114,14 +112,10 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
     // First launch on Android 13+: ask once for notifications (download progress lives there).
     com.mo3gza.downit.ui.page.settings.AskNotificationsOnce()
 
-    val sheetValue by dialogViewModel.sheetValueFlow.collectAsStateWithLifecycle()
-    LaunchedEffect(sheetState, sheetValue) {
-        // Only pull Home forward while the configure sheet is really open; a stale
-        // Configure state must never bounce the user back from the other tabs.
-        if (sheetState is DownloadDialogViewModel.SheetState.Configure &&
-            sheetValue == DownloadDialogViewModel.SheetValue.Expanded &&
-            navController.currentDestination?.route != Route.HOME
-        ) {
+    // A link handed over from outside (share window, "open in app") always lands on Home.
+    val pendingLink by com.mo3gza.downit.ui.page.downloadv2.PendingLink.url.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingLink) {
+        if (pendingLink != null && navController.currentDestination?.route != Route.HOME) {
             navController.popBackStack(route = Route.HOME, inclusive = false, saveState = true)
         }
     }
@@ -154,7 +148,7 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
             startDestination = Route.HOME,
         ) {
             animatedComposable(Route.HOME) {
-                DownloadPageV2(dialogViewModel = dialogViewModel)
+                DownloadPageV2()
             }
             animatedComposable(Route.DOWNLOADS) { VideoListPage { onNavigateBack() } }
             settingsGraph(

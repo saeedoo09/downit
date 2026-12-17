@@ -37,61 +37,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ActionSheetPrimaryButton(
-    modifier: Modifier = Modifier,
-    containerColor: Color,
-    contentColor: Color,
-    outlineColor: Color = Color.Unspecified,
-    imageVector: ImageVector,
-    text: String,
-    onClick: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier =
-            modifier
-                .widthIn(min = 88.dp)
-                .clip(MaterialTheme.shapes.large)
-                .clickable(
-                    onClick = onClick,
-                    indication = null,
-                    interactionSource = interactionSource,
-                )
-                .padding(8.dp),
-    ) {
-        Box(
-            modifier =
-                Modifier.width(80.dp)
-                    .height(64.dp)
-                    .clip(CircleShape)
-                    .then(
-                        if (outlineColor.isSpecified)
-                            Modifier.border(
-                                width = 1.dp,
-                                outlineColor.takeOrElse { Color.Transparent },
-                                shape = CircleShape,
-                            )
-                        else Modifier
-                    )
-                    .background(containerColor)
-                    .indication(interactionSource, indication = LocalIndication.current)
-        ) {
-            Icon(
-                imageVector,
-                null,
-                modifier = Modifier.size(24.dp).align(Alignment.Center),
-                tint = contentColor,
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        ProvideTextStyle(LocalTextStyle.current.merge(MaterialTheme.typography.labelMedium)) {
-            Text(text)
-        }
-    }
-}
-
-@Composable
 fun ActionSheetItem(
     modifier: Modifier = Modifier,
     leadingIcon: @Composable (() -> Unit)? = null,

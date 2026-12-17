@@ -37,17 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 
-/**
- * Returns the provided [Dp] as an [Int] value by the [LocalDensity].
- *
- * @param slideDistance Value to the slide distance dimension, 30dp by default.
- */
-@Composable
-public fun rememberSlideDistance(slideDistance: Dp = MotionConstants.DefaultSlideDistance): Int {
-    val density = LocalDensity.current
-    return remember(density, slideDistance) { with(density) { slideDistance.roundToPx() } }
-}
-
 private const val ProgressThreshold = 0.35f
 
 private val Int.ForOutgoing: Int
@@ -152,61 +141,3 @@ public fun materialSharedAxisYOut(
                 )
         )
 
-/**
- * [materialSharedAxisZ] allows to switch a layout with shared Z-axis transition.
- *
- * @param forward whether the direction of the animation is forward.
- * @param durationMillis the duration of transition.
- */
-public fun materialSharedAxisZ(
-    forward: Boolean,
-    durationMillis: Int = MotionConstants.DefaultMotionDuration,
-): ContentTransform =
-    materialSharedAxisZIn(forward = forward, durationMillis = durationMillis) togetherWith
-        materialSharedAxisZOut(forward = forward, durationMillis = durationMillis)
-
-/**
- * [materialSharedAxisZIn] allows to switch a layout with shared Z-axis enter transition.
- *
- * @param forward whether the direction of the animation is forward.
- * @param durationMillis the duration of the enter transition.
- */
-public fun materialSharedAxisZIn(
-    forward: Boolean,
-    durationMillis: Int = MotionConstants.DefaultMotionDuration,
-): EnterTransition =
-    fadeIn(
-        animationSpec =
-            tween(
-                durationMillis = durationMillis.ForIncoming,
-                delayMillis = durationMillis.ForOutgoing,
-                easing = LinearOutSlowInEasing,
-            )
-    ) +
-        scaleIn(
-            animationSpec = tween(durationMillis = durationMillis, easing = FastOutSlowInEasing),
-            initialScale = if (forward) 0.8f else 1.1f,
-        )
-
-/**
- * [materialSharedAxisZOut] allows to switch a layout with shared Z-axis exit transition.
- *
- * @param forward whether the direction of the animation is forward.
- * @param durationMillis the duration of the exit transition.
- */
-public fun materialSharedAxisZOut(
-    forward: Boolean,
-    durationMillis: Int = MotionConstants.DefaultMotionDuration,
-): ExitTransition =
-    fadeOut(
-        animationSpec =
-            tween(
-                durationMillis = durationMillis.ForOutgoing,
-                delayMillis = 0,
-                easing = FastOutLinearInEasing,
-            )
-    ) +
-        scaleOut(
-            animationSpec = tween(durationMillis = durationMillis, easing = FastOutSlowInEasing),
-            targetScale = if (forward) 1.1f else 0.8f,
-        )

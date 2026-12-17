@@ -1,5 +1,8 @@
 package com.mo3gza.downit.ui.component
 
+import com.mo3gza.downit.ui.theme.sheetTitle
+import com.mo3gza.downit.ui.theme.rowText
+import com.mo3gza.downit.ui.theme.pageTitle
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -217,9 +221,13 @@ fun KeptSearchField(
     highlighted: Boolean = false,
     visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null,
+    /** Applied to the text field itself (tests tag it; the outer [modifier] is the capsule). */
+    fieldModifier: Modifier = Modifier,
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    // A tap anywhere on the capsule (the icon, the padding) puts the cursor in the field.
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val borderColor by animateColorAsState(
         if (focused || highlighted) MaterialTheme.colorScheme.primary else hairline,
         motionTween(KeptMotion.Select),
@@ -233,6 +241,7 @@ fun KeptSearchField(
                 .clip(DownitShapes.capsule)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .border(if (focused || highlighted) 1.5.dp else 1.dp, borderColor, DownitShapes.capsule)
+                .clickable(interactionSource = null, indication = null) { focus.requestFocus() }
                 .padding(start = 20.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -247,7 +256,7 @@ fun KeptSearchField(
             if (value.isEmpty())
                 Text(
                     text = placeholder,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                    style = MaterialTheme.typography.rowText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -259,15 +268,14 @@ fun KeptSearchField(
                 maxLines = if (singleLine) 1 else 3,
                 interactionSource = source,
                 textStyle =
-                    MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 16.sp,
+                    MaterialTheme.typography.rowText.copy(
                         color = MaterialTheme.colorScheme.onSurface,
                     ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = imeAction),
                 keyboardActions = KeyboardActions(onAny = { onImeAction() }),
                 visualTransformation = visualTransformation,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).then(fieldModifier),
             )
         }
         if (trailing != null) trailing()
@@ -357,28 +365,6 @@ fun KeptChip(
     }
 }
 
-/** A horizontally scrolling row of [KeptChip]s. */
-@Composable
-fun <T> KeptChipRow(
-    items: List<T>,
-    selected: T,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    icon: (T) -> ImageVector? = { null },
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = contentPadding,
-    ) {
-        items(items) { item ->
-            KeptChip(text = label(item), selected = item == selected, icon = icon(item), onClick = { onSelect(item) })
-        }
-    }
-}
-
 /**
  * Kept empty state: the icon in a 112dp accentSoft square (accent 1dp border,
  * 28dp corners), a Bold title, and a centred `sub` description.
@@ -411,7 +397,7 @@ fun KeptEmptyState(
         Spacer(Modifier.height(8.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.pageTitle,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
@@ -426,31 +412,6 @@ fun KeptEmptyState(
             Spacer(Modifier.height(6.dp))
             action()
         }
-    }
-}
-
-/** Kept extended FAB: accent capsule, 64dp tall, a 26dp icon and Bold text, with a soft accent shadow. */
-@Composable
-fun KeptFab(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) KeptMotion.PillPress else 1f, motionSpring(0.7f, 400f), label = "fabPress")
-    val accent = MaterialTheme.colorScheme.primary
-    Row(
-        modifier =
-            modifier
-                .height(64.dp)
-                .scale(scale)
-                .shadow(10.dp, DownitShapes.capsule, ambientColor = accent.copy(alpha = 0.12f), spotColor = accent.copy(alpha = 0.30f))
-                .clip(DownitShapes.capsule)
-                .background(accent)
-                .clickable(interactionSource = source, indication = ripple(), role = Role.Button) { onClick() }
-                .padding(horizontal = 26.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
-        Text(text, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold))
     }
 }
 
@@ -482,7 +443,7 @@ fun KeptDialog(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (icon != null) DownitIconTile(icon, danger = danger)
-            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold))
+            Text(title, style = MaterialTheme.typography.sheetTitle)
             if (!text.isNullOrEmpty())
                 Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (content != null) content()

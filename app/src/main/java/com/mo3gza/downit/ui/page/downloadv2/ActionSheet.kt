@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.ui.theme.sheetTitle
 import com.mo3gza.downit.ui.component.KeptActionTile
 import com.mo3gza.downit.ui.theme.downitCard
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +59,6 @@ import com.mo3gza.downit.download.Task.DownloadState.Running
 import com.mo3gza.downit.ui.common.LocalFixedColorRoles
 import com.mo3gza.downit.ui.component.ActionSheetItem
 import com.mo3gza.downit.ui.component.DownitModalBottomSheet
-import com.mo3gza.downit.ui.page.downloadv2.configure.PreferencesMock
 import com.mo3gza.downit.ui.theme.ErrorTonalPalettes
 import com.mo3gza.downit.ui.theme.DownitTheme
 import com.mo3gza.downit.util.Format
@@ -137,17 +137,6 @@ private fun CancelButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DownloadLogButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    KeptActionTile(
-        modifier = modifier,
-        icon = DownitIcons.TextSnippet,
-        text = stringResource(R.string.show_logs),
-        danger = false,
-        onClick = onClick,
-    )
-}
-
-@Composable
 private fun CopyURLButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     KeptActionTile(
         modifier = modifier,
@@ -196,7 +185,7 @@ fun Title(imageModel: Any?, title: String, author: String, downloadState: Downlo
                 )
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.sheetTitle,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -283,87 +272,6 @@ private fun ActionGrid(
     }
 }
 
-fun LazyListScope.ActionButtons(
-    task: Task,
-    downloadState: DownloadState,
-    viewState: ViewState,
-    onDismissRequest: () -> Unit,
-    onActionPost: (Task, UiAction) -> Unit,
-) {
-    when (downloadState) {
-        is Canceled, is Task.DownloadState.Paused -> {
-            item(key = "ResumeButton") {
-                ResumeButton(modifier = Modifier.animateItem()) {
-                    onActionPost(task, UiAction.Resume)
-                    onDismissRequest()
-                }
-            }
-        }
-        is Completed -> {
-            item(key = "PlayButton") {
-                PlayButton(modifier = Modifier.animateItem()) {
-                    onActionPost(task, UiAction.OpenFile(downloadState.filePath))
-                    onDismissRequest()
-                }
-            }
-            item(key = "ShareButton") {
-                ShareButton(modifier = Modifier.animateItem()) {
-                    onActionPost(task, UiAction.ShareFile(downloadState.filePath))
-                }
-            }
-        }
-        is Error -> {
-            item(key = "ResumeButton") {
-                ResumeButton(modifier = Modifier.animateItem()) {
-                    onActionPost(task, UiAction.Resume)
-                    onDismissRequest()
-                }
-            }
-            item(key = "ErrorReportButton") {
-                ErrorReportButton(modifier = Modifier.animateItem()) {
-                    onActionPost(task, UiAction.CopyErrorReport(downloadState.throwable))
-                }
-            }
-        }
-        is FetchingInfo,
-        ReadyWithInfo,
-        Idle,
-        is Running -> {
-            item(key = "CancelButton") {
-                CancelButton(modifier = Modifier.animateItem()) {
-                    onActionPost(task, UiAction.Cancel)
-                    onDismissRequest()
-                }
-            }
-        }
-    }
-    if (downloadState is DownloadState.Restartable || downloadState is Completed) {
-        item(key = "DeleteButton") {
-            DeleteButton(modifier = Modifier.animateItem()) {
-                onActionPost(task, UiAction.Delete)
-                onDismissRequest()
-            }
-        }
-    }
-    item(key = "CopyURLButton") {
-        CopyURLButton(modifier = Modifier.animateItem()) {
-            onActionPost(task, UiAction.CopyVideoURL)
-        }
-    }
-    item(key = "OpenVideoURLButton") {
-        OpenVideoURLButton(modifier = Modifier.animateItem()) {
-            onActionPost(task, UiAction.OpenVideoURL(viewState.url))
-        }
-    }
-    if (!viewState.thumbnailUrl.isNullOrEmpty()) {
-        item(key = "OpenThumbnailURLButton") {
-            OpenThumbnailURLButton(modifier = Modifier.animateItem()) {
-                onActionPost(task, UiAction.OpenThumbnailURL(viewState.thumbnailUrl))
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview
 @Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
@@ -428,7 +336,7 @@ private fun SheetPreview() {
                 sheetState = sheetState,
             ) {
                 SheetContent(
-                    task = Task(url = "https://www.example.com", preferences = PreferencesMock),
+                    task = Task(url = "https://www.example.com", preferences = com.mo3gza.downit.util.DownloadUtil.DownloadPreferences.EMPTY),
                     viewState = viewState,
                     downloadState = downloadState,
                     onDismissRequest = { scope.launch { sheetState.hide() } },

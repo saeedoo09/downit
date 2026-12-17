@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.ui.theme.rowTitle
 import com.mo3gza.downit.util.messageRes
 import com.mo3gza.downit.util.toSiteName
 import android.content.Intent
@@ -349,7 +350,7 @@ private fun ScheduledRow(
                 )
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.rowTitle,
                     maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )

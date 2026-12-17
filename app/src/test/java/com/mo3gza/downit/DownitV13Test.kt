@@ -1,5 +1,7 @@
 package com.mo3gza.downit
 
+import com.mo3gza.downit.util.WebCookies
+import com.mo3gza.downit.util.YoutubePoToken
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
@@ -85,25 +87,25 @@ class DownitV13Test {
 
     @Test
     fun poTokenNormalizationAndExtractorArgs() {
-        assertEquals("", DownloadUtil.YoutubePoToken.normalize("  "))
-        assertEquals("web.gvs+abc123", DownloadUtil.YoutubePoToken.normalize(" abc123 "))
+        assertEquals("", YoutubePoToken.normalize("  "))
+        assertEquals("web.gvs+abc123", YoutubePoToken.normalize(" abc123 "))
         assertEquals(
             "mweb.gvs+xyz",
-            DownloadUtil.YoutubePoToken.normalize("youtube:po_token=mweb.gvs+xyz"),
+            YoutubePoToken.normalize("youtube:po_token=mweb.gvs+xyz"),
         )
         assertEquals(
             "youtube:po_token=web.gvs+abc123",
-            DownloadUtil.YoutubePoToken.extractorArgs("abc123"),
+            YoutubePoToken.extractorArgs("abc123"),
         )
         assertEquals(
             "youtube:po_token=web.gvs+abc123;skip=translated_subs",
-            DownloadUtil.YoutubePoToken.extractorArgs("abc123", skipTranslatedSubs = true),
+            YoutubePoToken.extractorArgs("abc123", skipTranslatedSubs = true),
         )
         assertEquals(
             "youtube:skip=translated_subs",
-            DownloadUtil.YoutubePoToken.extractorArgs("", skipTranslatedSubs = true),
+            YoutubePoToken.extractorArgs("", skipTranslatedSubs = true),
         )
-        assertNull(DownloadUtil.YoutubePoToken.extractorArgs(""))
+        assertNull(YoutubePoToken.extractorArgs(""))
     }
 
     @Test
@@ -118,10 +120,10 @@ class DownitV13Test {
         val valid =
             "# Netscape HTTP Cookie File\n" +
                 ".youtube.com\tTRUE\t/\tTRUE\t1893456000\tSID\tabc\n"
-        assertTrue(DownloadUtil.isValidNetscapeCookies(valid))
-        assertFalse(DownloadUtil.isValidNetscapeCookies("not a cookies file"))
-        assertFalse(DownloadUtil.isValidNetscapeCookies(""))
-        assertFalse(DownloadUtil.isValidNetscapeCookies("# only a header\n"))
+        assertTrue(WebCookies.isValidNetscapeCookies(valid))
+        assertFalse(WebCookies.isValidNetscapeCookies("not a cookies file"))
+        assertFalse(WebCookies.isValidNetscapeCookies(""))
+        assertFalse(WebCookies.isValidNetscapeCookies("# only a header\n"))
     }
 
     private fun release(

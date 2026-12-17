@@ -574,4 +574,21 @@
     <string name="section_active">قيد التنزيل</string>
     <string name="filter_files">ملفات</string>
     <string name="about_project">المشروع</string>
+    <!-- صفحة صيغ أكتر -->
+    <string name="mo_video_tab">فيديو</string>
+    <string name="mo_audio_tab">صوت بس</string>
+    <string name="mo_video_section">مسار الفيديو</string>
+    <string name="mo_audio_section">مسار الصوت</string>
+    <string name="mo_best">أفضل المتاح</string>
+    <string name="mo_best_video_desc">لحد الجودة اللي اخترتها في الرئيسية</string>
+    <string name="mo_best_audio_desc">أعلى جودة صوت</string>
+    <string name="mo_playlist_desc">الرابط ده جزء من قائمة تشغيل. اختار الفيديوهات اللي عايز تنزلها.</string>
+    <string name="mo_playlist_open">اختيار الفيديوهات</string>
+    <string name="mo_playlist_loading">بنقرا قائمة التشغيل…</string>
+    <string name="mo_playlist_failed">معرفناش نقرا قائمة التشغيل</string>
+    <string name="mo_download_n">تنزيل %1$d</string>
+    <string name="mo_commands_desc">شغّل قالب من أوامر yt-dlp بتاعتك على الرابط ده</string>
+    <string name="mo_command_started">الأمر بدأ</string>
+    <string name="mo_no_formats">الموقع ده مقسّمش الصيغ. استخدم الجودات اللي في الرئيسية.</string>
+    <string name="waiting_wifi">مستني Wi-Fi. شغّل بيانات الموبايل من الرئيسية عشان يبدأ دلوقتي.</string>
 </resources>

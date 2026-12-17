@@ -1,5 +1,9 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.SizeTransform
+import com.mo3gza.downit.ui.theme.heroNumber
+import com.mo3gza.downit.ui.theme.heroTitle
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -61,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -181,11 +186,18 @@ fun DownloadsHero(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        // The square leads, the speed reads after it.
+        Box(Modifier.let { if (obstacles != null) it.sparkObstacle(obstacles, "square") else it }) {
+            DropSquare(mbps, paused = paused && idle)
+        }
         Column(
             modifier =
-                Modifier.let { if (obstacles != null) it.sparkObstacle(obstacles, "speed") else it }
+                Modifier.weight(1f, fill = false)
+                    .padding(start = 16.dp)
+                    .let { if (obstacles != null) it.sparkObstacle(obstacles, "speed") else it }
                     .semantics(mergeDescendants = true) { contentDescription = "$label $text MB/s" },
             verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.End,
         ) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = faint)
             // Numbers always read left to right, also in Arabic.
@@ -205,10 +217,8 @@ fun DownloadsHero(
                     stringResource(R.string.speed_demo_hint),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 )
-        }
-        Box(Modifier.let { if (obstacles != null) it.sparkObstacle(obstacles, "square") else it }) {
-            DropSquare(mbps, paused = paused && idle)
         }
     }
 }
@@ -216,7 +226,7 @@ fun DownloadsHero(
 /** Each digit that changes slides in from below; the ones that stay put don't move. */
 @Composable
 private fun RollingNumber(text: String, color: Color) {
-    val style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, fontWeight = FontWeight.Medium, textDirection = TextDirection.Ltr)
+    val style = MaterialTheme.typography.heroNumber
     val still = reducedMotion()
     Row {
         // Keyed from the right so "9.8" -> "10.1" keeps the decimals in place.
@@ -228,7 +238,9 @@ private fun RollingNumber(text: String, color: Color) {
                         targetState = ch,
                         transitionSpec = {
                             (slideInVertically(tween(450, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) { it } + fadeIn(tween(250))) togetherWith
-                                (slideOutVertically(tween(450, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) { -it } + fadeOut(tween(200)))
+                                (slideOutVertically(tween(450, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) { -it } + fadeOut(tween(200))) using
+                                // No width animation: with tabular digits it would only jiggle.
+                                SizeTransform(clip = false) { _, _ -> snap() }
                         },
                         modifier = Modifier.clipToBounds(),
                         label = "digit",
@@ -321,10 +333,11 @@ fun rememberSparksOn(afterMillis: Long = 5000): Boolean {
 
 /** The grid behind the top of the downloads page, with the number sparks over it. */
 @Composable
-fun DownloadsBackdrop(obstacles: SparkObstacles, paused: Boolean, modifier: Modifier = Modifier) {
-    val sparksOn = rememberSparksOn()
-    Box(modifier.fillMaxWidth().height(380.dp).idleGrid()) {
-        AnimatedVisibility(visible = sparksOn, enter = fadeIn(tween(400)), exit = fadeOut(tween(400))) {
+fun DownloadsBackdrop(obstacles: SparkObstacles, paused: Boolean, height: Dp, modifier: Modifier = Modifier) {
+    // Decoration belongs to the quiet page only: grid and sparks leave while something downloads.
+    val idle = rememberSparksOn()
+    AnimatedVisibility(visible = idle, enter = fadeIn(tween(400)), exit = fadeOut(tween(400)), modifier = modifier) {
+        Box(Modifier.fillMaxWidth().height(height).idleGrid()) {
             GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Numbers, paused = paused)
         }
     }
@@ -345,12 +358,7 @@ fun DownloadsHeader(obstacles: SparkObstacles, paused: Boolean, onMore: () -> Un
         ) {
             Text(
                 text = stringResource(R.string.downloads_history),
-                style =
-                    MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 42.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                style = MaterialTheme.typography.heroTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 softWrap = false,

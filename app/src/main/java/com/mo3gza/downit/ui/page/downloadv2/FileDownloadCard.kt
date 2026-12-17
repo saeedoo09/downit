@@ -1,5 +1,7 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.ui.theme.sheetTitle
+import com.mo3gza.downit.ui.theme.action
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -212,9 +214,9 @@ fun FileDownloadCard(
             modifier
                 .widthIn(max = 460.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
+                .clip(com.mo3gza.downit.ui.theme.DownitShapes.cardLarge)
                 .background(MaterialTheme.colorScheme.background)
-                .border(1.dp, hairline, RoundedCornerShape(28.dp))
+                .border(1.dp, hairline, com.mo3gza.downit.ui.theme.DownitShapes.cardLarge)
                 // Swallow taps so they don't close the dialog.
                 .clickable(interactionSource = null, indication = null) {}
                 .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 14.dp),
@@ -226,7 +228,7 @@ fun FileDownloadCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.card_title),
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.sheetTitle,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
@@ -289,7 +291,7 @@ fun FileDownloadCard(
                 Icon(DownitIcons.Clock, null, tint = if (active) accentText else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
                 Text(
                     text = picked?.let { stringResource(choices[it].second.first) } ?: stringResource(R.string.schedule),
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.action,
                     color = if (active) accentText else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )

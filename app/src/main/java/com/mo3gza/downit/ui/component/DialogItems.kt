@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.component
 
+import com.mo3gza.downit.ui.theme.rowText
 import com.mo3gza.downit.ui.icon.DownitIcons
 
 import androidx.compose.foundation.LocalIndication
@@ -73,7 +74,7 @@ fun DialogSingleChoiceItem(
         )
         Text(
             text = text,
-            style = LocalTextStyle.current.copy(fontSize = 16.sp),
+            style = MaterialTheme.typography.rowText,
             modifier = Modifier.padding(vertical = 8.dp),
         )
     }
@@ -192,8 +193,6 @@ fun DialogSwitchItem(
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.weight(1f),
         )
-        val thumbContent: (@Composable () -> Unit)? = rememberThumbContent(isChecked = value)
-
         val density = LocalDensity.current
         CompositionLocalProvider(
             LocalDensity provides Density(density.density * 0.8f, density.fontScale)

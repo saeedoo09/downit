@@ -59,8 +59,6 @@ import com.mo3gza.downit.R
 import com.mo3gza.downit.ui.common.Route
 import com.mo3gza.downit.ui.common.intState
 import com.mo3gza.downit.ui.component.BackButton
-import com.mo3gza.downit.ui.component.PreferencesHintCard
-import com.mo3gza.downit.ui.component.PreferenceSwitch
 import com.mo3gza.downit.ui.component.SettingItem
 import com.mo3gza.downit.util.PRIVATE_MODE
 import com.mo3gza.downit.util.EXTRACT_AUDIO

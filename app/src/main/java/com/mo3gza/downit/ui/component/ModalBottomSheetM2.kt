@@ -39,57 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 
-@Composable
-fun rememberSheetState(
-    showSheet: Boolean,
-    onVisibilityChange: (isVisible: Boolean) -> Unit,
-): ModalBottomSheetState {
-    val state =
-        rememberModalBottomSheetState(
-            skipHalfExpanded = true,
-            initialValue = ModalBottomSheetValue.Hidden,
-        )
-    LaunchedEffect(showSheet) {
-        if (showSheet && state.targetValue == ModalBottomSheetValue.Hidden) {
-            state.show()
-        } else if (!showSheet && state.targetValue == ModalBottomSheetValue.Expanded) {
-            state.hide()
-        }
-    }
-
-    LaunchedEffect(state.targetValue) {
-        when (state.targetValue) {
-            ModalBottomSheetValue.Hidden -> onVisibilityChange(false)
-            ModalBottomSheetValue.Expanded -> onVisibilityChange(true)
-            else -> {}
-        }
-    }
-    return state
-}
-
-@Preview
-@Composable
-private fun SheetTest() {
-    var showSheet by remember { mutableStateOf(true) }
-    val sheetState = rememberSheetState(showSheet = showSheet) { showSheet = it }
-    val scope = rememberCoroutineScope()
-    Surface {
-        Column {
-            Text("wtf")
-            Text("showSheet = $showSheet")
-            Button(onClick = { showSheet = true }) { Text("show sheet!") }
-            Button(onClick = { scope.launch { sheetState.show() } }) { Text("sheetState.hide()") }
-        }
-    }
-
-    DownitModalBottomSheetM2(sheetState = sheetState) {
-        Column {
-            Button(onClick = { scope.launch { sheetState.hide() } }) { Text("sheetState.hide()") }
-
-            Button(onClick = { showSheet = false }) { Text("showSheet = false") }
-        }
-    }
-}
 
 @Composable
 fun DownitModalBottomSheetM2(
@@ -151,34 +100,3 @@ fun DownitModalBottomSheetM2(
     ) {}
 }
 
-@OptIn(ExperimentalMaterialApi::class)
-@Composable
-fun DownitModalBottomSheetM2Variant(
-    modifier: Modifier = Modifier,
-    sheetState: ModalBottomSheetState = rememberModalBottomSheetState(ModalBottomSheetValue.Hidden),
-    sheetGesturesEnabled: Boolean = true,
-    sheetContent: @Composable ColumnScope.() -> Unit = {},
-) {
-    androidx.compose.material.ModalBottomSheetLayout(
-        modifier = modifier,
-        sheetShape =
-            RoundedCornerShape(
-                topStart = 0.dp,
-                topEnd = 0.dp,
-                bottomEnd = 0.dp,
-                bottomStart = 0.dp,
-            ),
-        sheetState = sheetState,
-        sheetBackgroundColor = Color.Transparent,
-        sheetElevation = if (sheetState.isVisible) ModalBottomSheetDefaults.Elevation else 0.dp,
-        sheetGesturesEnabled = sheetGesturesEnabled,
-        sheetContent = {
-            Column { Box(modifier = Modifier) { Column { sheetContent() } } }
-            NavigationBarSpacer(
-                modifier =
-                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .fillMaxWidth()
-            )
-        },
-    ) {}
-}

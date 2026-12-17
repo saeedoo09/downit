@@ -103,83 +103,6 @@ fun DownitTextField(
     )
 }
 
-@Composable
-fun DownitAutoFocusTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    readOnly: Boolean = false,
-    textStyle: TextStyle = LocalTextStyle.current,
-    contentDescription: String? = null,
-    label: @Composable (() -> Unit)? = null,
-    placeholder: @Composable (() -> Unit)? = null,
-    leadingIcon: @Composable (() -> Unit)? = null,
-    trailingIcon: @Composable (() -> Unit)? = null,
-    prefix: @Composable (() -> Unit)? = null,
-    suffix: @Composable (() -> Unit)? = null,
-    supportingText: @Composable (() -> Unit)? = null,
-    isError: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    singleLine: Boolean = false,
-    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    minLines: Int = 1,
-    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    shape: Shape = DownitShapes.capsule,
-    colors: TextFieldColors =
-        TextFieldDefaults.colors(
-            unfocusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            focusedContainerColor = glassFill,
-            unfocusedContainerColor = glassFill,
-            disabledContainerColor = glassFill,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
-    focusRequester: FocusRequester = remember { FocusRequester() },
-) {
-    val focusManager = LocalFocusManager.current
-
-    LaunchedEffect(Unit) {
-        delay(200)
-        focusRequester.requestFocus()
-    }
-
-    TextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier =
-            modifier
-                .then(
-                    Modifier.semantics {
-                        if (contentDescription != null) {
-                            this.contentDescription = contentDescription
-                        }
-                    }
-                )
-                .focusRequester(focusRequester = focusRequester),
-        enabled = enabled,
-        readOnly = readOnly,
-        textStyle = textStyle,
-        label = label,
-        placeholder = placeholder,
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        prefix = prefix,
-        suffix = suffix,
-        supportingText = supportingText,
-        isError = isError,
-        visualTransformation = visualTransformation,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-        singleLine = singleLine,
-        maxLines = maxLines,
-        minLines = minLines,
-        interactionSource = interactionSource,
-        shape = shape,
-        colors = colors,
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownitTextField(
@@ -242,12 +165,3 @@ fun DownitTextField(
     )
 }
 
-@Composable
-fun AdjacentLabel(modifier: Modifier = Modifier, text: String) {
-    Text(
-        text = text,
-        modifier = modifier.padding(bottom = 12.dp, start = 4.dp),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}

@@ -2,6 +2,7 @@
 
 package com.mo3gza.downit.ui.page.videolist
 
+import com.mo3gza.downit.ui.theme.sheetTitle
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.font.FontWeight
@@ -162,7 +163,7 @@ fun VideoDetailDrawerImpl(
                     SelectionContainer {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.sheetTitle,
                         )
                     }
                 }

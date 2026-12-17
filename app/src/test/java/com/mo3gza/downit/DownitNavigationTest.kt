@@ -33,7 +33,6 @@ import com.mo3gza.downit.ui.common.Route
 import com.mo3gza.downit.ui.component.DownitFloatingNav
 import com.mo3gza.downit.ui.component.DownitGlassSliderThumb
 import com.mo3gza.downit.ui.component.DownitTopRoutes
-import com.mo3gza.downit.ui.component.PreferenceSwitch
 import com.mo3gza.downit.ui.component.navigateDownitTab
 import com.mo3gza.downit.ui.icon.DownitIcons
 import com.mo3gza.downit.ui.page.downloadv2.DownitHomeContent
@@ -188,12 +187,12 @@ class DownitNavigationTest {
         var checked by mutableStateOf(false)
         composeRule.setContent {
             DownitTheme(darkTheme = true) {
-                PreferenceSwitch(
+                com.mo3gza.downit.ui.component.DownitSwitchRow(
                     title = "Wi-Fi only",
                     description = "Pause downloads on mobile data",
                     icon = DownitIcons.Wifi,
-                    isChecked = checked,
-                ) { checked = !checked }
+                    checked = checked,
+                ) { checked = it }
             }
         }
         composeRule.onNodeWithText("Wi-Fi only").performClick()

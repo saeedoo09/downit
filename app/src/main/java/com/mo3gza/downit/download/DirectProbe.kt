@@ -4,6 +4,7 @@ import android.webkit.MimeTypeMap
 import com.mo3gza.downit.util.FileKind
 import java.net.URLDecoder
 import java.util.concurrent.TimeUnit
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -29,8 +30,7 @@ data class ProbeResult(
         get() = finalUrl.isNotEmpty() && hostOf(finalUrl) != hostOf(originalUrl)
 }
 
-private fun hostOf(url: String): String =
-    runCatching { java.net.URI(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
+private fun hostOf(url: String): String = url.toHttpUrlOrNull()?.host.orEmpty().removePrefix("www.")
 
 /**
  * Looks at a link before anything is downloaded: follows short and redirected
@@ -100,11 +100,9 @@ object DirectProbe {
         val fromHeader =
             star?.groupValues?.get(1)?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }
                 ?: plain?.groupValues?.get(1)
-        val fromUrl =
-            runCatching {
-                    java.net.URI(url).path.orEmpty().substringAfterLast('/').let { URLDecoder.decode(it, "UTF-8") }
-                }
-                .getOrNull()
+        // OkHttp decodes each path segment once and accepts the spaces and Arabic letters
+        // java.net.URI refuses; URLDecoder would also turn a real "+" into a space.
+        val fromUrl = url.toHttpUrlOrNull()?.pathSegments?.lastOrNull()
         var name = sanitizeFileName((fromHeader ?: fromUrl).orEmpty().trim())
         if (name.isEmpty()) name = "download"
         if (!name.contains('.')) {

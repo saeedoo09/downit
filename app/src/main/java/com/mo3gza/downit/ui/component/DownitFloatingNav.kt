@@ -341,7 +341,8 @@ fun DownitFloatingNav(
                         animateColorAsState(
                             targetValue =
                                 if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                // Kept: the tabs not chosen are full-strength ink, not grey.
+                                else MaterialTheme.colorScheme.onSurface,
                             animationSpec = motionTween(240),
                             label = "tabTint",
                         )
@@ -382,12 +383,8 @@ fun DownitFloatingNav(
                             text = stringResource(tab.labelRes),
                             color = tabTint,
                             style =
-                                MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 12.sp,
-                                    lineHeight = 18.sp,
-                                    letterSpacing = 0.sp,
-                                ),
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,

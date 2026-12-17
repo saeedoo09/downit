@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.component
 
+import com.mo3gza.downit.ui.theme.action
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
@@ -459,7 +460,7 @@ fun DownitPillButton(
         Text(
             text = text,
             color = content,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.action,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

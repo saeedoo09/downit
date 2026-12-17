@@ -25,6 +25,7 @@ import com.mo3gza.downit.download.Task.RestartableAction.Download
 import com.mo3gza.downit.download.Task.RestartableAction.FetchInfo
 import com.mo3gza.downit.download.Task.TypeInfo
 import com.mo3gza.downit.util.AUTO_RESUME
+import com.mo3gza.downit.util.CELLULAR_DOWNLOAD
 import com.mo3gza.downit.util.DownloadUtil
 import com.mo3gza.downit.util.FailureKind
 import com.mo3gza.downit.util.FailureReporter
@@ -49,7 +50,6 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.min
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
@@ -113,6 +113,12 @@ interface DownloaderV2 {
     }
 
     fun remove(task: Task): Boolean
+
+    /** The network or the mobile-data switch changed: start what may run now. */
+    fun onNetworkRuleChanged() {}
+
+    /** False while on mobile data with "Use mobile data to download" off: new downloads wait for Wi-Fi. */
+    fun canStartNow(): Boolean = true
 
     private fun find(taskId: String): Task? = getTaskStateMap().keys.find { it.id == taskId }
 }
@@ -232,9 +238,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
             )
     }
 
-    private fun Map<Task, Task.State>.countRunning(): Int = count { (_, state) ->
-        state.downloadState is Running || state.downloadState is FetchingInfo
-    }
+    private fun Map<Task, Task.State>.countRunning(): Int = count { (_, state) -> QueueRules.holdsSlot(state.downloadState) }
 
     override fun getTaskStateMap(): SnapshotStateMap<Task, Task.State> = taskStateMap
 
@@ -254,6 +258,8 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         retryJobs.remove(task.id)?.cancel()
         (task.type as? TypeInfo.DirectFile)?.let { DirectDownloader(task.id, it.size, true).discard() }
         NotificationUtil.cancelNotification(task.notificationId)
+        lastTick.remove(task.id)
+        lastNotified.remove(task.id)
         taskStateMap.remove(task)
         return true
     }
@@ -325,6 +331,8 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         get() = state.viewState
         set(value) = mutate { it.copy(viewState = value) }
 
+    private fun Task.downloadStateOrNull(): DownloadState? = taskStateMap[this]?.downloadState
+
     private val Task.meta: Task.Meta
         get() = taskStateMap[this]?.meta ?: Task.Meta()
 
@@ -333,19 +341,26 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
     private val Task.notificationId: Int
         get() = id.hashCode()
 
-    /** Starts the next waiting task: highest priority first, then the oldest. */
-    private fun doYourWork() {
-        val limit = MAX_CONCURRENT.getInt().coerceIn(1, 5)
-        if (taskStateMap.countRunning() >= limit) return
+    override fun canStartNow(): Boolean =
+        CELLULAR_DOWNLOAD.getBoolean() || runCatching { !App.connectivityManager.isActiveNetworkMetered }.getOrDefault(true)
 
-        taskStateMap.entries
-            .filter { (_, state) -> state.downloadState == ReadyWithInfo || state.downloadState == Idle }
-            .sortedWith(
-                compareByDescending<Map.Entry<Task, Task.State>> { it.value.meta.priority }
-                    .thenBy { it.value.meta.addedAt }
-            )
-            .firstOrNull()
-            ?.let { (task, state) ->
+    override fun onNetworkRuleChanged() {
+        scope.launch(Dispatchers.Default) { doYourWork() }
+    }
+
+    private val queueLock = Any()
+
+    /** Starts the next waiting task: highest priority first, then the oldest. */
+    private fun doYourWork() = synchronized(queueLock) { startNext() }
+
+    private fun startNext() {
+        if (!QueueRules.hasFreeSlot(taskStateMap.values, MAX_CONCURRENT.getInt())) return
+        // Mobile data with the switch off: what waits stays queued until Wi-Fi (or the switch).
+        if (!canStartNow()) return
+
+        val task = QueueRules.next(taskStateMap.toMap()) ?: return
+        val state = taskStateMap[task] ?: return
+        run {
                 // One bad task must never stop the queue: mark it failed and move on.
                 runCatching {
                         when (state.downloadState) {
@@ -387,10 +402,12 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         val playlistIndex = (type as? TypeInfo.Playlist)?.index
         launchTracked({ FetchingInfo(job = it, taskId = id) }) {
             task.fetchWithRetry(playlistIndex)
-                .onSuccess {
-                    info = it
-                    viewState = Task.ViewState.fromVideoInfo(it)
-                    downloadState = ReadyWithInfo
+                .onSuccess { fetched ->
+                    // A pause or cancel that landed while yt-dlp was answering wins.
+                    mutate { st ->
+                        if (st.downloadState !is FetchingInfo) null
+                        else st.copy(videoInfo = fetched, viewState = Task.ViewState.fromVideoInfo(fetched), downloadState = ReadyWithInfo)
+                    }
                 }
                 .onFailure { throwable -> task.handleFailure(throwable, FetchInfo) }
         }
@@ -562,6 +579,8 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
     private fun Task.complete(filePath: String?) {
         lastTick.remove(id)
+        // Stopped by the user in the same moment it finished: keep it stopped.
+        if (downloadStateOrNull() !is Running) return
         val size = filePath?.let { File(it).length() }?.takeIf { it > 0 } ?: meta.totalBytes
         updateMeta { it.copy(finishedAt = System.currentTimeMillis(), filePath = filePath.orEmpty(), totalBytes = size, attempts = 0) }
         downloadState = Completed(filePath)
@@ -580,8 +599,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
     private fun isExpiredLink(t: Throwable): Boolean {
         if (t is LinkExpiredException) return true
-        val m = t.message.orEmpty()
-        return m.contains("HTTP Error 403") || m.contains("HTTP Error 410") || m.contains("expired", ignoreCase = true)
+        return QueueRules.isExpiredLinkMessage(t.message)
     }
 
     /**
@@ -592,22 +610,34 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
     private fun Task.handleFailure(throwable: Throwable, action: RestartableAction) {
         // A pause or cancel stops the process on purpose: the state is already set.
         if (throwable is YoutubeDL.CanceledException || throwable is CancellationException) return
-        if (!taskStateMap.contains(this) || downloadState is Paused || downloadState is Canceled) return
+        val current = downloadStateOrNull() ?: return
+        if (!QueueRules.acceptsFailure(current)) return
         lastTick.remove(id)
         val kind = FailureKind.classify(throwable)
 
         if (type !is TypeInfo.CustomCommand && isExpiredLink(throwable) && !meta.renewed) {
             Log.i(TAG, "link expired, fetching a fresh one: $id")
-            updateMeta { it.copy(renewed = true, finalUrl = "") }
+            val next = if (type is TypeInfo.DirectFile) ReadyWithInfo else Idle
             // yt-dlp: fetch the page again, then continue the same .part files.
             // Direct file: ask the original link for a new address, keep the saved parts.
-            downloadState = if (type is TypeInfo.DirectFile) ReadyWithInfo else Idle
+            mutate { st ->
+                if (st.downloadState is Paused || st.downloadState is Canceled) null
+                else st.copy(downloadState = next, meta = st.meta.copy(renewed = true, finalUrl = ""))
+            }
             return
         }
 
         val reason = appContext.getString(kind.messageRes(fetching = action == FetchInfo))
-        downloadState = Error(throwable = throwable, action = action)
-        updateMeta { it.copy(failureReason = reason) }
+        var failed = false
+        mutate { st ->
+            // Checked again under the lock: a pause that just landed stays a pause.
+            if (!QueueRules.acceptsFailure(st.downloadState)) null
+            else {
+                failed = true
+                st.copy(downloadState = Error(throwable = throwable, action = action), meta = st.meta.copy(failureReason = reason))
+            }
+        }
+        if (!failed) return
 
         val maxRetries = if (meta.autoRetry) RETRY_COUNT.getInt().coerceIn(0, 10) else 0
         val offline = App.connectivityManager.activeNetwork == null
@@ -620,7 +650,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
             val n = meta.attempts
             val base = RETRY_DELAY.getInt().coerceIn(1, 600).toLong()
             val cap = RETRY_MAX_DELAY.getInt().coerceIn(5, 3600).toLong()
-            val waitMs = (min(base shl n.coerceAtMost(16), cap) * 1000 * Random.nextDouble(0.8, 1.2)).toLong()
+            val waitMs = QueueRules.retryDelayMs(n, base, cap, jitter = Random.nextDouble(0.8, 1.2))
             updateMeta { it.copy(attempts = n + 1, retryAt = System.currentTimeMillis() + waitMs) }
             Log.w(TAG, "retry ${n + 1}/$maxRetries for $id in ${waitMs}ms: ${throwable.message}")
             retryJobs[id] =
@@ -664,7 +694,6 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                 if (type !is TypeInfo.DirectFile) runCatching { YoutubeDL.destroyProcessById(pre.taskId) }
                 pre.job.cancel()
                 if (paused) {
-                    updateMeta { it.copy(userPaused = true, retryAt = 0) }
                     val total = meta.totalBytes
                     NotificationUtil.notifyPaused(
                         title = viewState.title,
@@ -682,11 +711,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                     )
                 } else NotificationUtil.cancelNotification(notificationId)
             }
-            Idle -> downloadState = stoppedState(FetchInfo, null)
-            ReadyWithInfo -> downloadState = stoppedState(Download, null)
-            is Error -> downloadState = stoppedState(pre.action, null)
-            is Paused -> if (!paused) downloadState = Canceled(pre.action, pre.progress) else return false
-            else -> return false
+            else -> downloadState = QueueRules.stoppedFromWaiting(pre, paused) ?: return false
         }
         if (paused) updateMeta { it.copy(userPaused = true, retryAt = 0) }
         return true
@@ -735,6 +760,11 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                     override fun onAvailable(network: Network) {
                         scope.launch(Dispatchers.Main) { resumeAfterReconnect() }
                     }
+
+                    // Wi-Fi ↔ mobile data: queued downloads may be allowed to start now.
+                    override fun onCapabilitiesChanged(network: Network, caps: android.net.NetworkCapabilities) {
+                        doYourWork()
+                    }
                 }
             )
         }
@@ -742,12 +772,13 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
     private fun resumeAfterReconnect() {
         val maxRetries = RETRY_COUNT.getInt().coerceIn(0, 10)
+        val waitingText = appContext.getString(R.string.waiting_network)
         taskStateMap.entries.toList().forEach { (task, state) ->
             val ds = state.downloadState
             if (ds is Error && !state.meta.userPaused) {
                 val kind = FailureKind.classify(ds.throwable)
                 val waiting =
-                    state.meta.autoRetry && (kind == FailureKind.Offline || state.meta.attempts <= maxRetries)
+                    state.meta.autoRetry && (kind == FailureKind.Offline || state.meta.failureReason == waitingText || state.meta.attempts < maxRetries)
                 if (kind.retryable && waiting) {
                     retryJobs.remove(task.id)?.cancel()
                     task.updateMeta { it.copy(retryAt = 0) }
@@ -767,8 +798,13 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         val task = this
         launchTracked({ Running(job = it, taskId = id) }) {
             DownloadUtil.executeCustomCommandTask(url, id, template, preferences) { progressPercentage, _, text ->
-                    val pre = downloadState as? Running ?: return@executeCustomCommandTask
-                    downloadState = pre.copy(progress = progressPercentage / 100f, progressText = text)
+                    var running = false
+                    mutate { st ->
+                        val pre = st.downloadState as? Running ?: return@mutate null
+                        running = true
+                        st.copy(downloadState = pre.copy(progress = progressPercentage / 100f, progressText = text))
+                    }
+                    if (!running) return@executeCustomCommandTask
                     NotificationUtil.makeNotificationForCustomCommand(
                         notificationId = notificationId,
                         taskId = id,

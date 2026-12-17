@@ -39,7 +39,6 @@ import com.mo3gza.downit.ui.component.DownitSection
 import com.mo3gza.downit.ui.icon.DownitIcons
 import com.mo3gza.downit.ui.theme.DownitColors
 import com.mo3gza.downit.ui.theme.DownitShapes
-import com.tencent.mmkv.MMKV
 
 /** What the app may do on this phone, read fresh every time it's asked. */
 object AppPermissions {
@@ -89,7 +88,7 @@ fun AskNotificationsOnce() {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
-        val kv = runCatching { MMKV.defaultMMKV() }.getOrNull() ?: return@LaunchedEffect
+        val kv = runCatching { com.mo3gza.downit.util.Kv.store }.getOrNull() ?: return@LaunchedEffect
         if (kv.decodeBool(ASKED_NOTIFICATIONS, false) || AppPermissions.notificationsAllowed(context)) return@LaunchedEffect
         kv.encode(ASKED_NOTIFICATIONS, true)
         launcher.launch(Manifest.permission.POST_NOTIFICATIONS)

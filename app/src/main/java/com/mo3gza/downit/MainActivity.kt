@@ -8,22 +8,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
-import com.mo3gza.downit.App.Companion.context
 import com.mo3gza.downit.ui.common.LocalDarkTheme
 import com.mo3gza.downit.ui.common.SettingsProvider
 import com.mo3gza.downit.ui.page.AppEntry
-import com.mo3gza.downit.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.mo3gza.downit.ui.theme.DownitTheme
 import com.mo3gza.downit.util.PreferenceUtil
 import com.mo3gza.downit.util.matchUrlFromSharedText
 import com.mo3gza.downit.util.setLanguage
 import kotlinx.coroutines.runBlocking
-import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.compose.KoinContext
 
 class MainActivity : AppCompatActivity() {
-    private val dialogViewModel: DownloadDialogViewModel by viewModel()
-
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,7 +28,6 @@ class MainActivity : AppCompatActivity() {
         }
         enableEdgeToEdge()
 
-        context = this.baseContext
         if (savedInstanceState == null) handleLink(intent)
         setContent {
             KoinContext {
@@ -43,7 +37,7 @@ class MainActivity : AppCompatActivity() {
                         darkTheme = LocalDarkTheme.current.isDarkTheme(),
                         isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
                     ) {
-                        AppEntry(dialogViewModel = dialogViewModel)
+                        AppEntry()
                     }
                 }
             }

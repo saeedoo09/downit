@@ -17,7 +17,6 @@ import com.mo3gza.downit.download.Task
 import com.mo3gza.downit.ui.theme.DEFAULT_SEED_COLOR
 import com.mo3gza.downit.util.PreferenceUtil.getInt
 import com.kyant.monet.PaletteStyle
-import com.tencent.mmkv.MMKV
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -282,7 +281,8 @@ private val LongPreferenceDefaults = mapOf(YT_DLP_UPDATE_INTERVAL to DEFAULT_INT
 fun String.getStringDefault() = StringPreferenceDefaults.getOrElse(this) { "" }
 
 object PreferenceUtil {
-    private val kv: MMKV = MMKV.defaultMMKV()
+    private val kv: KeyValueStore
+        get() = Kv.store
     private val json = Json {
         ignoreUnknownKeys = true
         allowStructuredMapKeys = true

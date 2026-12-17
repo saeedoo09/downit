@@ -2,7 +2,6 @@ package com.mo3gza.downit.download
 
 import android.util.Log
 import com.mo3gza.downit.util.FileUtil
-import com.tencent.mmkv.MMKV
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -51,8 +50,8 @@ class DirectDownloader(
     val partFile: File
         get() = File(FileUtil.getExternalTempDir(), "direct").apply { mkdirs() }.resolve("$key.part")
 
-    private val store: MMKV
-        get() = MMKV.defaultMMKV()
+    private val store: com.mo3gza.downit.util.KeyValueStore
+        get() = com.mo3gza.downit.util.Kv.store
 
     /** Bytes already on disk from earlier attempts. */
     fun savedBytes(): Long = loadParts()?.sumOf { it.pos - it.start } ?: 0
