@@ -111,6 +111,9 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
         }
     }
 
+    // First launch on Android 13+: ask once for notifications (download progress lives there).
+    com.mo3gza.downit.ui.page.settings.AskNotificationsOnce()
+
     val sheetValue by dialogViewModel.sheetValueFlow.collectAsStateWithLifecycle()
     LaunchedEffect(sheetState, sheetValue) {
         // Only pull Home forward while the configure sheet is really open; a stale

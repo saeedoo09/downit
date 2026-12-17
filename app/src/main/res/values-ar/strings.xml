@@ -548,4 +548,16 @@
     <string name="downloads_summary_active">%1$s قيد التنزيل</string>
     <string name="downloads_summary_paused">%1$s متوقف</string>
     <string name="downloads_summary_queued">%1$s في الانتظار</string>
+    <string name="permissions">الأذونات</string>
+    <string name="perm_notifications">الإشعارات</string>
+    <string name="perm_notifications_desc">تقدّم التنزيل وإشعار عند انتهائه</string>
+    <string name="perm_files">الملفات</string>
+    <string name="perm_files_desc">الحفظ في أي مجلد تختاره على الهاتف</string>
+    <string name="perm_allowed">مسموح</string>
+    <string name="github_profile">حساب GitHub</string>
+    <string name="gh_profile">الحساب</string>
+    <string name="gh_repositories">المستودعات</string>
+    <string name="gh_stars">النجوم</string>
+    <string name="whats_new_glass">إضافة تأثير زجاجي</string>
+    <string name="whats_new_fixes">تحسينات في الواجهة وتجربة الاستخدام</string>
 </resources>

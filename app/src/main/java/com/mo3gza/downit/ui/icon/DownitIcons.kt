@@ -171,6 +171,7 @@ object DownitIcons {
     val Speed: ImageVector get() = Icons.Outlined.Speed
     val Spellcheck: ImageVector get() = Icons.Outlined.Spellcheck
     val Star: ImageVector get() = Icons.Outlined.StarOutline
+    val Person: ImageVector get() = Icons.Outlined.Person
     val StarFilled: ImageVector get() = Icons.Filled.Star
     val Subscriptions: ImageVector get() = Icons.Outlined.Subscriptions
     val Subtitles: ImageVector get() = Icons.Outlined.Subtitles

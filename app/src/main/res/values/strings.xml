@@ -546,4 +546,16 @@
     <string name="downloads_summary_active">%1$s downloading</string>
     <string name="downloads_summary_paused">%1$s paused</string>
     <string name="downloads_summary_queued">%1$s waiting</string>
+    <string name="permissions">Permissions</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_notifications_desc">Download progress and when a download finishes</string>
+    <string name="perm_files">Files</string>
+    <string name="perm_files_desc">Save to any folder you choose on the phone</string>
+    <string name="perm_allowed">Allowed</string>
+    <string name="github_profile">GitHub profile</string>
+    <string name="gh_profile">Profile</string>
+    <string name="gh_repositories">Repositories</string>
+    <string name="gh_stars">Stars</string>
+    <string name="whats_new_glass">Add glassy effect</string>
+    <string name="whats_new_fixes">Some UI/UX fixes</string>
 </resources>

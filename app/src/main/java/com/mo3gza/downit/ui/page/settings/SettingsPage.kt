@@ -160,6 +160,7 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                 }
             }
         }
+        item { PermissionsSection() }
         item {
             DownitSection(title = stringResource(R.string.download)) {
                 DownitSwitchRow(

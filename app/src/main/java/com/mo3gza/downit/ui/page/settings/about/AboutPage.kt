@@ -128,6 +128,7 @@ fun AboutPage(
     var engineVersion by remember { mutableStateOf(YT_DLP_VERSION.getString()) }
     var updatingEngine by remember { mutableStateOf(false) }
     var showUnavailableDialog by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
 
     val versionName = packageInfo.versionName.orEmpty()
     val lastCheckedText =
@@ -225,7 +226,19 @@ fun AboutPage(
                             }
                     }
                 }
+                com.mo3gza.downit.ui.component.DownitPillButton(
+                    text = stringResource(R.string.whats_new),
+                    icon = DownitIcons.Sparkles,
+                    height = 44.dp,
+                    onClick = { showWhatsNew = true },
+                )
             }
+        }
+        item {
+            GitHubCard(
+                owner = UpdateUtil.DOWNIT_REPO.substringBefore('/'),
+                onOpen = { uriHandler.openUri(it) },
+            )
         }
         latestRelease?.let { latest -> item { com.mo3gza.downit.ui.page.WhatsNewCard(latest) } }
         item {
@@ -331,6 +344,23 @@ fun AboutPage(
         )
 
     if (showUnavailableDialog) AutoUpdateUnavailableDialog { showUnavailableDialog = false }
+    if (showWhatsNew)
+        com.mo3gza.downit.ui.component.DownitAlertDialog(
+            onDismissRequest = { showWhatsNew = false },
+            confirmButton = { ConfirmButton(stringResource(id = R.string.got_it)) { showWhatsNew = false } },
+            icon = { Icon(DownitIcons.Sparkles, null) },
+            title = { Text(stringResource(R.string.whats_new)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(R.string.whats_new_glass, R.string.whats_new_fixes).forEach { line ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                            Box(Modifier.padding(top = 7.dp).size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                            Text(stringResource(line), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            },
+        )
 }
 
 @Composable
@@ -395,4 +425,65 @@ fun AutoUpdateUnavailableDialog(onDismissRequest: () -> Unit = {}) {
             )
         },
     )
+}
+
+/**
+ * The developer's GitHub, as in Kept's About: avatar, "GitHub profile" and the
+ * address, and under it three shortcuts (profile, repositories, stars).
+ */
+@Composable
+internal fun GitHubCard(owner: String, onOpen: (String) -> Unit) {
+    val base = "https://github.com/$owner"
+    Column(modifier = Modifier.fillMaxWidth().downitCard(RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.Radius))) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { onOpen(base) }.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(DownitIcons.Code, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                // The real avatar covers the icon once it loads; offline, the icon stays.
+                com.mo3gza.downit.ui.common.AsyncImageImpl(
+                    model = "$base.png?size=160",
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.github_profile),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+                Text(
+                    "github.com/$owner",
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+            }
+            Icon(DownitIcons.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).size(height = 1.dp, width = 0.dp).background(com.mo3gza.downit.ui.theme.hairline))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+            GitHubLink(DownitIcons.Person, stringResource(R.string.gh_profile), Modifier.weight(1f)) { onOpen(base) }
+            GitHubLink(DownitIcons.Folder, stringResource(R.string.gh_repositories), Modifier.weight(1f)) { onOpen("$base?tab=repositories") }
+            GitHubLink(DownitIcons.Star, stringResource(R.string.gh_stars), Modifier.weight(1f)) { onOpen("$base?tab=stars") }
+        }
+    }
+}
+
+@Composable
+private fun GitHubLink(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier = modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+    }
 }

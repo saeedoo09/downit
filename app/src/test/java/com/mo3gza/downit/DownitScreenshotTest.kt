@@ -429,6 +429,12 @@ class DownitScreenshotTest {
         }
     }
 
+    @Test fun aboutAr() = shot("18-github-card-ar-dark", true, true, S) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) { com.mo3gza.downit.ui.page.settings.about.GitHubCard(owner = "saeedoo09", onOpen = {}) }
+    }
+    @Test fun permissionsAr() = shot("19-permissions-ar-light", true, false, S) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) { com.mo3gza.downit.ui.page.settings.PermissionsSection() }
+    }
     @Test fun fileCardAr() = shot("14-file-card-ar-dark", true, true) { FileCardPreview() }
     @Test fun fileCardEnLight() = shot("15-file-card-en-light", false, false) { FileCardPreview() }
     @Test fun downloadsTopAr() = shot("16-downloads-top-ar-dark", true, true, D) { DownloadsTop() }
