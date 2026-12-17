@@ -73,6 +73,17 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
 import android.provider.Settings
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -372,6 +383,55 @@ fun rememberDemoSpeed(): Double {
     }
     return DemoSpeeds[i]
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 5. History separator: a thin bar, pointed at both ends, with the label in the
+//    middle ("قبل ذلك"). Thickest (2dp) next to the word, fading to nothing.
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+fun TaperedSeparator(label: String, modifier: Modifier = Modifier) {
+    val ink = if (isDownitDark) Color.White.copy(alpha = 0.28f) else Color(0xFF12161F).copy(alpha = 0.22f)
+    Row(
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp).semantics { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // "start" is the side away from the word: right in Arabic, left in English.
+        TaperLine(ink, pointAtStart = true, modifier = Modifier.weight(1f))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        TaperLine(ink, pointAtStart = false, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun TaperLine(ink: Color, pointAtStart: Boolean, modifier: Modifier) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // Which screen edge holds the point.
+    val pointLeft = pointAtStart != rtl
+    Canvas(modifier.height(2.dp)) {
+        val h = size.height
+        val w = size.width
+        val path =
+            Path().apply {
+                if (pointLeft) {
+                    moveTo(0f, h / 2); lineTo(w, 0f); lineTo(w, h)
+                } else {
+                    moveTo(w, h / 2); lineTo(0f, 0f); lineTo(0f, h)
+                }
+                close()
+            }
+        val brush =
+            if (pointLeft) Brush.horizontalGradient(listOf(Color.Transparent, ink))
+            else Brush.horizontalGradient(listOf(ink, Color.Transparent))
+        drawPath(path, brush)
+    }
+}
 ```
 
 ---
@@ -536,7 +596,13 @@ KeptSearchField(..., modifier = Modifier.sparkObstacle(obstacles, "search"))
 ---
 
 ### 5.3 السجل: «اليوم» و«قبل ذلك»
-السجل مقسوم لجزئين: اللي نزل النهاردة، واللي نزل قبل كده. الفاصل بينهم دلوقتي عنوان بسيط مؤقت، لحد ما يوصل الشكل المحدد.
+السجل مقسوم لجزئين: اللي نزل النهاردة، واللي نزل قبل كده.
+الفاصل بينهم `TaperedSeparator(stringResource(R.string.history_earlier))`:
+- شريط رفيع على الجانبين، تخنه 2dp جنب الكلمة، ومدبب من الطرف وبيتلاشى.
+- الكلمة «قبل ذلك» في النص.
+- لونه أبيض 28% على الداكن، وأسود 22% على الفاتح.
+- فيه مسافة 12dp بين الشريط والكلمة.
+- بيتقري لـ TalkBack كعنوان.
 
 ## 6. النصوص الجديدة
 
