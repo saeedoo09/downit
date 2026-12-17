@@ -278,6 +278,12 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                     downloader.refreshLink(task)
                     propertiesTask = null
                 },
+                onRemove = {
+                    view.slightHapticFeedback()
+                    propertiesTask = null
+                    downloader.cancel(task)
+                    downloader.remove(task)
+                },
             )
         }
     }

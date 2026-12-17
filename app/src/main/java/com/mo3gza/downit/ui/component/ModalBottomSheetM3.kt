@@ -30,15 +30,8 @@ import com.mo3gza.downit.ui.theme.DownitShapes
 @Composable
 fun DownitModalBottomSheet(
     modifier: Modifier = Modifier,
-    sheetState: SheetState =
-        with(LocalDensity.current) {
-            SheetState(
-                initialValue = SheetValue.Expanded,
-                skipPartiallyExpanded = true,
-                velocityThreshold = { 56.dp.toPx() },
-                positionalThreshold = { 125.dp.toPx() },
-            )
-        },
+    // Remembered: a new state on every recomposition reset the sheet while it was open.
+    sheetState: SheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     onDismissRequest: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(horizontal = 28.dp),
     properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,

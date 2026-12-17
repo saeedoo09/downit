@@ -55,6 +55,13 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         MMKV.initialize(this)
+        context = applicationContext
+        applicationScope = CoroutineScope(SupervisorJob())
+        // The crash screen runs in its own process: there it needs settings only, not a
+        // second download queue, yt-dlp or alarms.
+        if (isCrashProcess()) return
+        // Set first, so a crash anywhere below is reported instead of freezing the app.
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> startCrashReportActivity(e, fatal = true) }
 
         startKoin {
             androidLogger()
@@ -69,7 +76,6 @@ class App : Application() {
             )
         }
 
-        context = applicationContext
         // Any app screen coming up lets a refused download notification be shown again.
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {
@@ -95,11 +101,19 @@ class App : Application() {
                     getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
                 else getPackageInfo(packageName, 0)
             }
-        applicationScope = CoroutineScope(SupervisorJob())
         // No dynamic colour: Downit keeps one fixed identity.
 
         clipboard = getSystemService()!!
         connectivityManager = getSystemService()!!
+
+        // Before the queue can wake below: resumed downloads need the folders and channels.
+        videoDownloadDir = VIDEO_DIRECTORY.getString(getExternalDownloadDirectory().absolutePath)
+
+        audioDownloadDir = AUDIO_DIRECTORY.getString(File(videoDownloadDir, "Audio").absolutePath)
+        if (!PreferenceUtil.containsKey(COMMAND_DIRECTORY)) {
+            COMMAND_DIRECTORY.updateString(videoDownloadDir)
+        }
+        if (Build.VERSION.SDK_INT >= 26) NotificationUtil.createNotificationChannel()
 
         applicationScope.launch((Dispatchers.IO)) {
             try {
@@ -116,14 +130,6 @@ class App : Application() {
                 withContext(Dispatchers.Main) { startCrashReportActivity(th) }
             }
         }
-
-        videoDownloadDir = VIDEO_DIRECTORY.getString(getExternalDownloadDirectory().absolutePath)
-
-        audioDownloadDir = AUDIO_DIRECTORY.getString(File(videoDownloadDir, "Audio").absolutePath)
-        if (!PreferenceUtil.containsKey(COMMAND_DIRECTORY)) {
-            COMMAND_DIRECTORY.updateString(videoDownloadDir)
-        }
-        if (Build.VERSION.SDK_INT >= 26) NotificationUtil.createNotificationChannel()
 
         // Scheduled downloads: start what is due, re-arm alarms, and wake on unmetered Wi-Fi.
         runCatching {
@@ -146,20 +152,36 @@ class App : Application() {
                 },
             )
         }
-
-        Thread.setDefaultUncaughtExceptionHandler { _, e -> startCrashReportActivity(e) }
     }
 
-    private fun startCrashReportActivity(th: Throwable) {
+    private fun isCrashProcess(): Boolean {
+        val name =
+            if (Build.VERSION.SDK_INT >= 28) getProcessName()
+            else runCatching { File("/proc/self/cmdline").readText().trim('\u0000', ' ') }.getOrDefault("")
+        return name.endsWith(":crash")
+    }
+
+    /**
+     * Shows the error in the crash screen (its own process). For a crash, this process is then
+     * ended: left alive with a dead main thread, the app froze on a blank screen instead.
+     */
+    private fun startCrashReportActivity(th: Throwable, fatal: Boolean = false) {
         th.printStackTrace()
-        startActivity(
-            Intent(this, CrashReportActivity::class.java)
-                .setAction("$packageName.error_report")
-                .apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    putExtra("error_report", getVersionReport() + "\n" + th.stackTraceToString())
-                }
-        )
+        runCatching {
+            val report = runCatching { getVersionReport() }.getOrDefault("") + "\n" + th.stackTraceToString()
+            startActivity(
+                Intent(this, CrashReportActivity::class.java)
+                    .setAction("$packageName.error_report")
+                    .apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        putExtra("error_report", report)
+                    }
+            )
+        }
+        if (fatal) {
+            android.os.Process.killProcess(android.os.Process.myPid())
+            kotlin.system.exitProcess(10)
+        }
     }
 
     companion object {

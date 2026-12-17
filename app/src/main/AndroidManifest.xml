@@ -43,6 +43,7 @@
         <activity
             android:name=".CrashReportActivity"
             android:exported="false"
+            android:process=":crash"
             android:label="CrashReportActivity"
             android:theme="@style/Theme.Downit" />
         <activity

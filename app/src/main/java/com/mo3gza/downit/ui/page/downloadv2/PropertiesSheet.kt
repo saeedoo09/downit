@@ -66,6 +66,8 @@ fun PropertiesContent(
     state: Task.State,
     onPriority: (Int) -> Unit,
     onRefreshLink: () -> Unit,
+    /** Takes it off the list (a half-downloaded file is discarded); null hides the button. */
+    onRemove: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -159,6 +161,15 @@ fun PropertiesContent(
         }
 
         if (ds is Completed && path != null && File(path).isFile) VerifyPanel(File(path))
+
+        if (onRemove != null)
+            DownitPillButton(
+                text = stringResource(R.string.remove),
+                icon = DownitIcons.Delete,
+                danger = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onRemove,
+            )
     }
 }
 

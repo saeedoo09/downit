@@ -260,6 +260,9 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         NotificationUtil.cancelNotification(task.notificationId)
         lastTick.remove(task.id)
         lastNotified.remove(task.id)
+        // A worker that is still winding down may read the task once more (a last
+        // progress line, its notification title): keep the final state for it.
+        taskStateMap[task]?.let { removedStates[task] = it }
         taskStateMap.remove(task)
         return true
     }
@@ -298,8 +301,11 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         task.downloadState = if (task.type is TypeInfo.DirectFile) ReadyWithInfo else Idle
     }
 
+    private val removedStates = ConcurrentHashMap<Task, Task.State>()
+
     private var Task.state: Task.State
-        get() = taskStateMap[this]!!
+        get() = taskStateMap[this] ?: removedStates[this]
+            ?: Task.State(Canceled(action = Task.RestartableAction.Download), null, Task.ViewState())
         set(value) {
             taskStateMap[this] = value
         }

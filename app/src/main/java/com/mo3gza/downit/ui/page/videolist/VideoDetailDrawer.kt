@@ -11,7 +11,6 @@ import com.mo3gza.downit.ui.icon.DownitIcons
 
 import android.content.Intent
 import android.content.res.Configuration
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,11 +18,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.ModalBottomSheetState
-import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -50,14 +49,12 @@ import com.mo3gza.downit.ui.common.HapticFeedback.slightHapticFeedback
 import com.mo3gza.downit.ui.component.FilledTonalButtonWithIcon
 import com.mo3gza.downit.ui.component.LongTapTextButton
 import com.mo3gza.downit.ui.component.OutlinedButtonWithIcon
-import com.mo3gza.downit.ui.component.DownitModalBottomSheetM2
 import com.mo3gza.downit.ui.theme.DownitTheme
 import com.mo3gza.downit.util.FileUtil
 import com.mo3gza.downit.util.ToastUtil
 
 @Composable
 fun VideoDetailDrawer(
-    sheetState: ModalBottomSheetState,
     info: DownloadedVideoInfo,
     isFileAvailable: Boolean = true,
     onDismissRequest: () -> Unit = {},
@@ -67,7 +64,6 @@ fun VideoDetailDrawer(
     val view = LocalView.current
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
-    BackHandler(sheetState.targetValue == ModalBottomSheetValue.Expanded) { onDismissRequest() }
 
     val onReDownload =
         remember(info) {
@@ -86,7 +82,6 @@ fun VideoDetailDrawer(
     val shareTitle = stringResource(id = R.string.share)
     with(info) {
         VideoDetailDrawerImpl(
-            sheetState = sheetState,
             title = videoTitle,
             author = videoAuthor,
             url = videoUrl,
@@ -113,26 +108,9 @@ fun VideoDetailDrawer(
     }
 }
 
-@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun DrawerPreview() {
-    DownitTheme {
-        VideoDetailDrawerImpl(
-            sheetState =
-                ModalBottomSheetState(
-                    ModalBottomSheetValue.Expanded,
-                    density = LocalDensity.current,
-                ),
-            onReDownload = {},
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoDetailDrawerImpl(
-    sheetState: ModalBottomSheetState =
-        ModalBottomSheetState(ModalBottomSheetValue.Hidden, density = LocalDensity.current),
     title: String = stringResource(id = R.string.video_title_sample_text),
     author: String = stringResource(id = R.string.video_creator_sample_text),
     url: String = "https://www.example.com",
@@ -145,10 +123,11 @@ fun VideoDetailDrawerImpl(
 ) {
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
-    DownitModalBottomSheetM2(
-        sheetState = sheetState,
+    // Its own window above the floating nav, so the buttons are never hidden behind it.
+    com.mo3gza.downit.ui.component.DownitModalBottomSheet(
+        onDismissRequest = onDismissRequest,
         contentPadding = PaddingValues(horizontal = 20.dp),
-        sheetContent = {
+    ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -218,6 +197,6 @@ fun VideoDetailDrawerImpl(
                         )
                 }
             }
-        },
-    )
+            Spacer(Modifier.navigationBarsPadding())
+    }
 }

@@ -226,7 +226,6 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
     val dayContext = androidx.compose.ui.platform.LocalContext.current
     // File times read once per list change, not on every recomposition.
     val savedTimes = remember(fullVideoList) { fullVideoList.associate { it.id to it.savedAt() } }
-    val sheetState = rememberModalBottomSheetState(initialValue = ModalBottomSheetValue.Hidden)
     val hostState = remember { SnackbarHostState() }
 
     var currentVideoInfo by remember { mutableStateOf(DownloadedVideoInfo()) }
@@ -305,7 +304,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
         }
     }
 
-    LaunchedEffect(sheetState.targetValue, isSelectEnabled) {
+    LaunchedEffect(showBottomSheet, isSelectEnabled) {
         if (showBottomSheet || isSelectEnabled) {
             softKeyboardController?.hide()
         }
@@ -462,11 +461,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                                 onShowContextMenu = {
                                     view.slightHapticFeedback()
                                     currentVideoInfo = info
-                                    scope.launch {
-                                        showBottomSheet = true
-                                        delay(50)
-                                        sheetState.show()
-                                    }
+                                    showBottomSheet = true
                                 },
                             )
                         }
@@ -565,12 +560,9 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
     if (showBottomSheet) {
         val isFileAvailable = fileSizeMap[currentVideoInfo.id] != 0L
         VideoDetailDrawer(
-            sheetState = sheetState,
             info = currentVideoInfo,
             isFileAvailable = isFileAvailable,
-            onDismissRequest = {
-                scope.launch { sheetState.hide() }.invokeOnCompletion { showBottomSheet = false }
-            },
+            onDismissRequest = { showBottomSheet = false },
             onDelete = { showRemoveDialog = true },
         )
     }
