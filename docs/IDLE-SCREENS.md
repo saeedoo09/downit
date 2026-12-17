@@ -19,8 +19,9 @@
 | تلاشي الشبكة في الخلفية | آخر 120dp من الشبكة في الشاشتين |
 | الأزرق على الداكن | `#8DB2F5` (على الفاتح `primary`) |
 | درجات وضوح العناصر الطايرة | 10% · 16% · 24% · 34% · 48% · 65% |
-| حجم العنصر الطاير | من ×0.7 لـ ×1.9 (الكلمات لحد ×1.25) |
-| مدة ظهور العنصر الواحد | من 5.5 لـ 9 ثواني |
+| حجم العنصر الطاير | من ×0.7 لـ ×1.6 (الكلمات لحد ×1.25) |
+| مدة ظهور العنصر الواحد | من 5.5 لـ 10.5 ثانية (نفس السرعة في الشاشتين) |
+| عدد العناصر | 22 في كل شاشة |
 | خط العناصر | أرقام 13sp · كلمات 11sp · أسهم 18sp SemiBold |
 | عداد السرعة في الخمول | 12.4 → 12.8 → 13.1 → 12.6 → 12.2 → 13.0 → 12.5، رقم كل 1.6 ثانية |
 | سرعة السهم في المربع | `6.2 − min(MB/s,20)×0.25` ثانية، أقل حاجة 2.6 (في الخمول ≈ 3.1 ث) |
@@ -33,13 +34,16 @@
 - **التنزيلات:** أعلى الصفحة (حوالي 422dp)، والتوهج فوق.
 
 ### ب) العناصر الطايرة `GridSparks`
-- عناصر بتظهر في مربع من الشبكة: تطلع 8dp لفوق وهي بتظهر (12% من مدتها)، تفضل (لحد 55%)، تختفي وهي طالعة 4dp (لحد 70%)، وبعدين تستنى شوية وتظهر **في مربع تاني**.
+- عناصر بتظهر في مربع من الشبكة: تطلع 8dp لفوق وهي بتظهر (12% من مدتها)، تفضل (لحد 55%)، تختفي وهي طالعة 4dp (لحد 68%)، وبعدين تستنى شوية وتظهر **في مربع تاني**.
 - كل مرة بتظهر بحجم جديد ووضوح جديد، ولونها أزرق (55%) أو أبيض.
 - مربعين مش بيتاخدوا في نفس الوقت، والعنصر مش بيرجع لنفس مربعه اللي فات.
 - بيبعدوا 14dp عن أي حاجة متعلّم عليها `sparkObstacle` (العنوان، السويتش، المواقع، السرعة، المربع، البحث).
 - كلمتي Download وUpload مش بيظهروا قريب من الحواف (أقل من 70dp) عشان ماتتقصش.
-- **الرئيسية:** `SparkSet.Mixed` فيها 12 عنصر: أرقام 50%، Download 12%، Upload 10%، ↓ 14%، ↑ 14%.
-- **التنزيلات:** `SparkSet.Numbers` فيها أرقام بس.
+- **الرئيسية:** `SparkSet.Mixed` فيها 22 عنصر: أرقام 50%، Download 12%، Upload 10%، ↓ 14%، ↑ 14%.
+- **التنزيلات:** `SparkSet.Numbers` فيها 22 عنصر، أرقام بس.
+- مش بتظهر تحت الـ status bar.
+- في الرئيسية مش بتظهر ورا شكل المواقع خالص: مساحته كلها ممنوعة، مش الأيقونات بس.
+- الكلمة بتحجز المربعين اللي جنبها، فمفيش رقم يلزق فيها.
 - مخفية عن TalkBack، وبتتقفل لو المستخدم قافل الحركة من الموبايل.
 
 ### ج) الرئيسية
@@ -74,6 +78,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -226,7 +232,7 @@ fun GridSparks(
     obstacles: SparkObstacles,
     modifier: Modifier = Modifier,
     set: SparkSet = SparkSet.Mixed,
-    count: Int = 12,
+    count: Int = 22,
 ) {
     val context = LocalContext.current
     val still = remember {
@@ -236,6 +242,7 @@ fun GridSparks(
     val accent = if (isDownitDark) Color(0xFF8DB2F5) else MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurface
     val density = LocalDensity.current
+    val statusBarDp = with(density) { WindowInsets.statusBars.getTop(this).toDp().value }
     var origin by remember { mutableStateOf(Offset.Zero) }
 
     BoxWithConstraints(
@@ -270,11 +277,17 @@ fun GridSparks(
                     val text = randomSpark(set, rnd)
                     val wide = text.length > 4
                     val taken = sparks.mapNotNull { it.cell }.toSet()
+                    // A word spills into the squares beside it, so those count as taken too.
+                    val near = sparks.filter { it.text.length > 4 }.mapNotNull { it.cell }
+                        .flatMap { (c, r) -> listOf(c - 1 to r, c + 1 to r) }.toSet()
                     val free =
                         (0 until rows).flatMap { r -> (0 until cols).map { c -> c to r } }.filter { (c, r) ->
                             val cx = firstX + c * CELL_DP + CELL_DP / 2f
                             val cy = r * CELL_DP + CELL_DP / 2f
-                            (c to r) != last && (c to r) !in taken && !blocked(cx, cy) &&
+                            val y = origin.y / density.density + r * CELL_DP
+                            (c to r) != last && (c to r) !in taken && (c to r) !in near && !blocked(cx, cy) &&
+                                y >= statusBarDp && // never under the status bar
+                                (!wide || (c - 1 to r) !in taken && (c + 1 to r) !in taken) &&
                                 (!wide || cx in 70f..(widthDp - 70f)) // words never touch the edges
                         }
                     if (free.isEmpty()) {
@@ -283,13 +296,13 @@ fun GridSparks(
                     }
                     val cell = free[rnd.nextInt(free.size)]
                     spark.text = text
-                    spark.scale = rnd.nextDouble(0.7, if (wide) 1.25 else 1.9).toFloat()
+                    spark.scale = rnd.nextDouble(0.7, if (wide) 1.25 else 1.6).toFloat()
                     spark.strength = Strengths[rnd.nextInt(Strengths.size)]
                     spark.blue = rnd.nextFloat() < 0.55f
                     spark.cell = cell
                     last = cell
                     spark.progress.snapTo(0f)
-                    spark.progress.animateTo(1f, tween(rnd.nextInt(5500, 9000), easing = LinearEasing))
+                    spark.progress.animateTo(1f, tween(rnd.nextInt(5500, 10500), easing = LinearEasing))
                     spark.cell = null
                 }
             }
@@ -314,20 +327,20 @@ fun GridSparks(
                     maxLines = 1,
                     modifier =
                         Modifier.wrapContentSize(unbounded = true).graphicsLayer {
-                            // 0–12%: rise 8dp and fade in · 12–55%: stay · 55–70%: fade out rising 4dp · then gone
+                            // 0–12%: rise 8dp and fade in · 12–55%: stay · 55–68%: fade out rising 4dp · then gone
                             val p = spark.progress.value
                             val a =
                                 when {
                                     p < 0.12f -> p / 0.12f
                                     p < 0.55f -> 1f
-                                    p < 0.70f -> 1f - (p - 0.55f) / 0.15f
+                                    p < 0.68f -> 1f - (p - 0.55f) / 0.13f
                                     else -> 0f
                                 }
                             val dy =
                                 when {
                                     p < 0.12f -> 8f * (1f - p / 0.12f)
                                     p < 0.55f -> 0f
-                                    else -> -4f * ((p - 0.55f) / 0.15f).coerceAtMost(1f)
+                                    else -> -4f * ((p - 0.55f) / 0.13f).coerceAtMost(1f)
                                 }
                             alpha = a * spark.strength
                             translationY = dy.dp.toPx()
@@ -373,7 +386,7 @@ Box(Modifier.fillMaxSize()) {
     // الشبكة + العناصر الطايرة: من فوق لحد قبل صندوق الرابط، في وضع الخمول بس
     if (idle) {
         Box(Modifier.fillMaxWidth().height(430.dp).idleGrid(glowY = 0.55f)) {
-            GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Mixed, count = 12)
+            GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Mixed)
         }
     }
     Column(/* نفس الـ Column الحالي */) {
@@ -511,7 +524,7 @@ fun DownloadsHero(obstacles: SparkObstacles, modifier: Modifier = Modifier, down
 val obstacles = rememberSparkObstacles()
 // صندوق الشبكة اللي ورا الـ LazyColumn (380dp ويتحرك مع السكرول):
 Box(Modifier.fillMaxWidth().height(380.dp).graphicsLayer { translationY = gridShift }.idleGrid()) {
-    GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Numbers, count = 12)
+    GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Numbers)
 }
 // في الهيدر:
 DownitTitleBar(title = ..., modifier = Modifier.sparkObstacle(obstacles, "title"), ...)
@@ -522,6 +535,9 @@ KeptSearchField(..., modifier = Modifier.sparkObstacle(obstacles, "search"))
 
 ---
 
+### 5.3 السجل: «اليوم» و«قبل ذلك»
+السجل مقسوم لجزئين: اللي نزل النهاردة، واللي نزل قبل كده. الفاصل بينهم دلوقتي عنوان بسيط مؤقت، لحد ما يوصل الشكل المحدد.
+
 ## 6. النصوص الجديدة
 
 ```xml
@@ -529,14 +545,18 @@ KeptSearchField(..., modifier = Modifier.sparkObstacle(obstacles, "search"))
 <string name="speed_demo_label">عرض توضيحي · لا توجد تنزيلات الآن</string>
 <string name="speed_demo_hint">الصق رابطًا في الرئيسية لبدء التنزيل</string>
 <string name="paste_hint">الصق رابطًا من أي موقع من هذه المواقع</string>
+<string name="history_today">اليوم</string>
+<string name="history_earlier">قبل ذلك</string>
 
 <!-- values/strings.xml -->
 <string name="speed_demo_label">Preview · nothing downloading</string>
 <string name="speed_demo_hint">Paste a link on Home to start a download</string>
 <string name="paste_hint">Paste a link from any of these sites</string>
+<string name="history_today">Today</string>
+<string name="history_earlier">Earlier</string>
 ```
 
 ## 7. ملاحظات
-- العناصر الطايرة بترسم بـ `graphicsLayer` (شفافية/حجم/حركة)، فمش بتعمل recomposition كل فريم. الـ recomposition بيحصل بس لما عنصر ينط لمربع جديد (كل 5–9 ثواني لكل عنصر).
+- العناصر الطايرة بترسم بـ `graphicsLayer` (شفافية/حجم/حركة)، فمش بتعمل recomposition كل فريم. الـ recomposition بيحصل بس لما عنصر ينط لمربع جديد (كل 5.5–10.5 ثانية لكل عنصر).
 - لو المستخدم قافل الحركة من الموبايل (Animator duration = 0): العناصر الطايرة مش بتظهر، والعداد والسهم بيثبتوا.
 - القيم الوهمية في الخمول مكتوب جنبها «عرض توضيحي»، عشان محدش يفتكر إن فيه تنزيل شغال.
