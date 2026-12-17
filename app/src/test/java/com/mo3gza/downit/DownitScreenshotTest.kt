@@ -204,20 +204,41 @@ class DownitScreenshotTest {
         )
     }
 
+    private val readyState =
+        HomeUiState.Ready(
+            url = "https://youtube.com/watch?v=abc123",
+            info = com.mo3gza.downit.util.VideoInfo(title = "Design lecture — part one", uploader = "YouTube", duration = 767.0),
+            qualities =
+                listOf(1080, 720, 480, 360, 240).map { QualityOption(it, it * 90_000.0, ext = if (it > 720) "webm" else "mp4") },
+            audioSize = 12_000_000.0,
+            audioOptions =
+                listOf(
+                    com.mo3gza.downit.ui.page.downloadv2.AudioOption("251", 160, "opus", 15_000_000.0),
+                    com.mo3gza.downit.ui.page.downloadv2.AudioOption("140", 129, "m4a", 12_400_000.0),
+                ),
+        )
+
+    @Composable
+    private fun HomeAudio() {
+        DownitHomeContent(
+            url = "https://youtube.com/watch?v=abc123",
+            state = readyState,
+            selectedHeight = 0,
+            favoriteHeight = 720,
+            audioFormatId = "140",
+            subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
+            actions = actions,
+        )
+    }
+
     @Composable
     private fun Home() {
         DownitHomeContent(
             url = "https://youtube.com/watch?v=abc123",
-            state =
-                HomeUiState.Ready(
-                    url = "https://youtube.com/watch?v=abc123",
-                    info = com.mo3gza.downit.util.VideoInfo(title = "Design lecture — part one", uploader = "YouTube", duration = 767.0),
-                    qualities =
-                        listOf(1080, 720, 480, 360, 240).map { QualityOption(it, it * 90_000.0) },
-                    audioSize = 12_000_000.0,
-                ),
+            state = readyState,
             selectedHeight = 720,
             favoriteHeight = 720,
+            folder = System.getProperty("java.io.tmpdir").orEmpty(),
             subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
             actions = actions,
             running = HomeRunning("Lofi beats to relax · 3 hours", null, "45% · 7.9 MB/s · 0:30 left", 0.45f) {},
@@ -421,6 +442,30 @@ class DownitScreenshotTest {
     }
 
     @Composable
+    private fun HomeFile() {
+        DownitHomeContent(
+            url = "https://rap7c5roebejl0.streamruby.net/file.vtt",
+            state = fileState,
+            selectedHeight = 0,
+            favoriteHeight = 0,
+            subtitles = com.mo3gza.downit.ui.page.downloadv2.SubtitleMode.None,
+            actions = actions,
+            fileCard = { file ->
+                com.mo3gza.downit.ui.page.downloadv2.FileDownloadCard(
+                    inline = true,
+                    state = file,
+                    name = "مشاهدة فيلم Drishyam 3 2026 مترجم.vtt",
+                    onNameChange = {},
+                    onEditUrl = {},
+                    onClose = {},
+                    onDownload = {},
+                    onSchedule = { _, _ -> },
+                )
+            },
+        )
+    }
+
+    @Composable
     private fun DownloadsTop() {
         val downloader = org.koin.compose.koinInject<com.mo3gza.downit.download.DownloaderV2>()
         androidx.compose.runtime.remember {
@@ -472,6 +517,8 @@ class DownitScreenshotTest {
     }
     @Test fun fileCardAr() = shot("14-file-card-ar-dark", true, true) { FileCardPreview() }
     @Test fun fileCardEnLight() = shot("15-file-card-en-light", false, false) { FileCardPreview() }
+    @Test fun homeFileAr() = shot("22-home-file-ar-dark", true, true) { HomeFile() }
+    @Test fun homeAudioAr() = shot("23-home-audio-ar-dark", true, true) { HomeAudio() }
     @Test fun downloadsTopAr() = shot("16-downloads-top-ar-dark", true, true, D) { DownloadsTop() }
     @Test fun downloadsTopArLight() = shot("17-downloads-top-ar-light", true, false, D) { DownloadsTop() }
     @Test fun homeIdleAr() = shot("01-home-idle-ar-light", true, false) { HomeIdle() }

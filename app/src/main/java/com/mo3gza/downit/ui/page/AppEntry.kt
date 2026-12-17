@@ -1,5 +1,9 @@
 package com.mo3gza.downit.ui.page
 
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.runtime.remember
@@ -164,6 +168,22 @@ fun AppEntry() {
 
         // Downit: floating glass navigation over the top destinations.
         if (currentRoute in DownitTopRoutes) {
+            // Content fades out before the bar and never shows under it, down to the
+            // gesture line.
+            val bg = MaterialTheme.colorScheme.background
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .height(com.mo3gza.downit.ui.theme.NavSpec.Height + 12.dp + 28.dp)
+                    .background(Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.85f), 1f to bg))
+            )
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .windowInsetsBottomHeight(WindowInsets.navigationBars)
+                    .background(bg)
+            )
             DownitFloatingNav(
                 currentRoute = currentRoute,
                 hazeState = hazeState,

@@ -69,13 +69,13 @@ internal fun CompactShareContent(
     var advanced by rememberSaveable { mutableStateOf(initiallyAdvanced) }
     val info = ready.info
     val all = ready.qualities
-    val mainHeights = HomeMainHeights.filter { h -> all.any { it.height == h } }
+    val mainHeights = HomeMainHeights.filter { h -> all.any { it.label == h } }
     val main =
-        ((if (mainHeights.isNotEmpty()) all.filter { it.height in mainHeights } else all.take(3)) +
+        ((if (mainHeights.isNotEmpty()) all.filter { it.label in mainHeights } else all.take(3)) +
             all.filter { it.height == selectedHeight }.take(1)).distinct()
     val rest = all.filter { it !in main }
     fun label(q: QualityOption): String =
-        "${q.height}p" + (q.sizeBytes.toLong().takeIf { it > 0 }?.let { " · " + it.toCompactSize() } ?: "")
+        "${q.label}p" + (q.sizeBytes.toLong().takeIf { it > 0 }?.let { " · " + it.toCompactSize() } ?: "")
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.animateContentSize()) {
         // The video, small: thumbnail beside the title.

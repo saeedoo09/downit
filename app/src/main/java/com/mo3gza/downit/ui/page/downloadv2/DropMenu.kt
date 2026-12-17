@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
@@ -143,19 +144,63 @@ fun DropMenuItem(icon: ImageVector, text: String, onClick: () -> Unit) {
     }
 }
 
-/** A titled row of chips inside [DropMenu] (sort by, show). */
+/**
+ * One line of [DropMenu] for a choice (sort by, show): the icon, the title and the current
+ * value. A tap opens the options under it as short lines; picking one closes them again.
+ */
 @Composable
 fun <T> DropMenuChips(icon: ImageVector, title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val current = options.firstOrNull { it.first == selected }?.second.orEmpty()
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "chevron")
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            Text(
+                current,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+            Icon(
+                com.mo3gza.downit.ui.icon.DownitIcons.ExpandMore,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = turn },
+            )
         }
-        androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            options.forEach { (value, label) -> KeptChip(text = label, selected = value == selected, onClick = { onSelect(value) }) }
+        androidx.compose.animation.AnimatedVisibility(visible = open) {
+            Column(Modifier.fillMaxWidth().padding(start = 34.dp, end = 10.dp, bottom = 4.dp)) {
+                options.forEach { (value, label) ->
+                    val on = value == selected
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .clip(com.mo3gza.downit.ui.theme.DownitShapes.row)
+                                .clickable {
+                                    onSelect(value)
+                                    open = false
+                                }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (on)
+                            Icon(com.mo3gza.downit.ui.icon.DownitIcons.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.ui.theme.downitCard
+import androidx.compose.foundation.layout.fillMaxSize
 import com.mo3gza.downit.ui.theme.sheetTitle
 import com.mo3gza.downit.ui.theme.action
 import android.content.Context
@@ -97,26 +99,26 @@ data class FileCardChoice(val autoRetry: Boolean, val folder: String)
 private const val RECENT_FOLDERS = "recent_file_folders"
 
 /** Accent for text on the dark card: the brand blue is too dark to read there. */
-private val accentText: Color
+internal val accentText: Color
     @Composable get() = if (isDownitDark) Color(0xFF8DB2F5) else MaterialTheme.colorScheme.primary
 
 /** "Download/Downit/Documents" instead of the full /storage/emulated/0/... path. */
-private fun shortPath(path: String): String {
+internal fun shortPath(path: String): String {
     val root = Environment.getExternalStorageDirectory().absolutePath
     return path.removePrefix(root).trimStart('/').ifEmpty { path }
 }
 
 /** Free and total bytes where [dir] lives (or its nearest existing parent). */
-private fun spaceOf(dir: File): Pair<Long, Long>? {
+internal fun spaceOf(dir: File): Pair<Long, Long>? {
     var d: File? = dir
     while (d != null && !d.exists()) d = d.parentFile
     return runCatching { StatFs((d ?: return null).absolutePath).let { it.availableBytes to it.totalBytes } }.getOrNull()
 }
 
-private fun recentFolders(): List<String> =
+internal fun recentFolders(): List<String> =
     runCatching { RECENT_FOLDERS.getString() }.getOrDefault("").split('\n').filter { it.isNotBlank() }
 
-private fun rememberFolder(path: String) {
+internal fun rememberFolder(path: String) {
     RECENT_FOLDERS.updateString((listOf(path) + recentFolders().filter { it != path }).take(4).joinToString("\n"))
 }
 
@@ -193,6 +195,8 @@ fun FileDownloadCard(
     onDownload: (FileCardChoice) -> Unit,
     onSchedule: (ScheduleChoice, FileCardChoice) -> Unit,
     modifier: Modifier = Modifier,
+    /** On Home under the link box: fills the space, no close button (the box has an X). */
+    inline: Boolean = false,
 ) {
     val p = state.probe
     val host = remember(state.url) { runCatching { Uri.parse(p.finalUrl.ifEmpty { state.url }).host?.removePrefix("www.") }.getOrNull().orEmpty() }
@@ -211,27 +215,43 @@ fun FileDownloadCard(
 
     Column(
         modifier =
-            modifier
-                .widthIn(max = 460.dp)
-                .fillMaxWidth()
-                .clip(com.mo3gza.downit.ui.theme.DownitShapes.cardLarge)
-                .background(MaterialTheme.colorScheme.background)
-                .border(1.dp, hairline, com.mo3gza.downit.ui.theme.DownitShapes.cardLarge)
-                // Swallow taps so they don't close the dialog.
-                .clickable(interactionSource = null, indication = null) {}
-                .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            if (inline)
+                modifier.fillMaxSize().downitCard().padding(12.dp)
+            else
+                modifier
+                    .widthIn(max = 460.dp)
+                    .fillMaxWidth()
+                    .clip(com.mo3gza.downit.ui.theme.DownitShapes.cardLarge)
+                    .background(MaterialTheme.colorScheme.background)
+                    .border(1.dp, hairline, com.mo3gza.downit.ui.theme.DownitShapes.cardLarge)
+                    // Swallow taps so they don't close the dialog.
+                    .clickable(interactionSource = null, indication = null) {}
+                    .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (inline) 10.dp else 12.dp),
     ) {
         // Header: what it is and where it comes from.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             DownitIconTile(icon = p.kind.icon, size = 44.dp)
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.card_title),
+                    text =
+                        if (inline)
+                            stringResource(p.kind.labelRes) + if (p.size > 0) " · \u2066" + p.size.toCompactSize() + "\u2069" else ""
+                        else stringResource(R.string.card_title),
                     style = MaterialTheme.typography.sheetTitle,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(
+                if (inline) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = host,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    ResumeBadge(p.resumable)
+                } else Text(
                     text = stringResource(R.string.card_from, stringResource(p.kind.labelRes), host),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -239,14 +259,14 @@ fun FileDownloadCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            DownitCircleButton(icon = DownitIcons.Close, contentDescription = stringResource(R.string.close), size = 40.dp, onClick = onClose)
+            if (!inline) DownitCircleButton(icon = DownitIcons.Close, contentDescription = stringResource(R.string.close), size = 40.dp, onClick = onClose)
         }
 
         Column(
-            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            modifier = Modifier.weight(1f, fill = inline).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            FileSection(state = state, name = name, onNameChange = onNameChange, onEditUrl = onEditUrl)
+            FileSection(state = state, name = name, onNameChange = onNameChange, onEditUrl = onEditUrl, compact = inline)
             FolderSection(state = state, folder = folder, onFolder = { folder = it })
             RetrySwitch(checked = autoRetry, onChange = { autoRetry = it })
             AnimatedVisibility(
@@ -335,7 +355,14 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FileSection(state: HomeUiState.File, name: String, onNameChange: (String) -> Unit, onEditUrl: (String) -> Unit) {
+private fun FileSection(
+    state: HomeUiState.File,
+    name: String,
+    onNameChange: (String) -> Unit,
+    onEditUrl: (String) -> Unit,
+    /** On Home: the name alone; link, size and resume are already above it. */
+    compact: Boolean = false,
+) {
     val p = state.probe
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -343,6 +370,34 @@ private fun FileSection(state: HomeUiState.File, name: String, onNameChange: (St
     var draft by remember(state.url) { mutableStateOf(state.url) }
     val ext = remember(name) { name.substringAfterLast('.', "").takeIf { it.isNotEmpty() && it.length <= 6 && it != name } }
     val stem = if (ext != null) name.removeSuffix(".$ext") else name
+    val nameField: @Composable () -> Unit = {
+        KeptSearchField(
+            value = stem,
+            onValueChange = { onNameChange(if (ext != null) "$it.$ext" else it) },
+            placeholder = stringResource(R.string.file_name),
+            leadingIcon = DownitIcons.Edit,
+            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+            compact = compact,
+            trailing =
+                ext?.let {
+                    {
+                        Text(
+                            text = ".$it",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Ltr),
+                            color = accentText,
+                            modifier =
+                                Modifier.clip(RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                },
+        )
+    }
+    if (compact) {
+        nameField()
+        return
+    }
 
     CardSection {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -384,27 +439,7 @@ private fun FileSection(state: HomeUiState.File, name: String, onNameChange: (St
             }
         }
         SectionLabel(stringResource(R.string.card_save_as))
-        KeptSearchField(
-            value = stem,
-            onValueChange = { onNameChange(if (ext != null) "$it.$ext" else it) },
-            placeholder = stringResource(R.string.file_name),
-            leadingIcon = DownitIcons.Edit,
-            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
-            trailing =
-                ext?.let {
-                    {
-                        Text(
-                            text = ".$it",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Ltr),
-                            color = accentText,
-                            modifier =
-                                Modifier.clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
-                    }
-                },
-        )
+        nameField()
         Text(
             text =
                 if (p.size > 0)

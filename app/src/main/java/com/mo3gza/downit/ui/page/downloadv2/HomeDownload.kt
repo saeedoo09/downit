@@ -88,10 +88,12 @@ object HomeDownload {
             else -> ""
         }
 
-    private fun expectedBytes(state: HomeUiState, selectedHeight: Int): Long =
+    /** Bytes the picked quality (or audio stream) should take; 0 when unknown. */
+    fun expectedBytes(state: HomeUiState, selectedHeight: Int, audioFormatId: String = ""): Long =
         when (state) {
             is HomeUiState.Ready ->
-                (if (selectedHeight == 0) state.audioSize
+                (if (selectedHeight == 0)
+                    state.audioOptions.firstOrNull { it.formatId == audioFormatId }?.sizeBytes ?: state.audioSize
                     else state.qualities.firstOrNull { it.height == selectedHeight }?.sizeBytes ?: 0.0)
                     .toLong()
             is HomeUiState.File -> state.probe.size
@@ -99,7 +101,14 @@ object HomeDownload {
         }
 
     /** Looks for a reason to ask first; null means go ahead. Reads the history: call off the main thread. */
-    suspend fun check(state: HomeUiState, selectedHeight: Int, name: String, downloader: DownloaderV2): DownloadProblem? {
+    suspend fun check(
+        state: HomeUiState,
+        selectedHeight: Int,
+        name: String,
+        downloader: DownloaderV2,
+        audioFormatId: String = "",
+        folder: String = "",
+    ): DownloadProblem? {
         val url =
             when (state) {
                 is HomeUiState.Ready -> state.url
@@ -129,9 +138,9 @@ object HomeDownload {
                 return DownloadProblem.Duplicate(at = existing.lastModified(), path = existing.absolutePath, inQueue = false)
         }
 
-        val need = expectedBytes(state, selectedHeight)
+        val need = expectedBytes(state, selectedHeight, audioFormatId)
         if (need > 0) {
-            val dir = if (selectedHeight == 0 && state is HomeUiState.Ready) App.audioDownloadDir else App.videoDownloadDir
+            val dir = folder.ifBlank { defaultDir(audio = selectedHeight == 0 && state is HomeUiState.Ready) }
             val have = freeBytes(dir)
             if (have in 0 until need + SPACE_MARGIN) return DownloadProblem.NoSpace(need, have)
         }
@@ -142,6 +151,9 @@ object HomeDownload {
         if (path.startsWith("content://")) true else File(path).exists()
 
     private fun savedAt(path: String): Long? = File(path).takeIf { it.exists() }?.lastModified()
+
+    /** Where a video (or audio) goes when no folder was picked in the card. */
+    fun defaultDir(audio: Boolean): String = if (audio) App.audioDownloadDir else App.videoDownloadDir
 
     /** Free bytes on the volume holding [dir], or -1 when it can't be read. */
     private fun freeBytes(dir: String): Long {
@@ -160,13 +172,26 @@ object HomeDownload {
         clip: ClipRange?,
         autoRetry: Boolean = true,
         folder: String = "",
+        audioFormatId: String = "",
+        /** False: "Queue" in the card. It waits, paused, until the user starts it. */
+        startNow: Boolean = true,
     ) {
         when (state) {
             is HomeUiState.Ready -> {
-                val prefs = homeDownloadPreferences(selectedHeight, subtitles, name, clip)
+                val prefs = homeDownloadPreferences(selectedHeight, subtitles, name, clip, audioFormatId, folder)
                 val task = Task(url = state.url, preferences = prefs)
                 val view = Task.ViewState.fromVideoInfo(state.info).let { v -> name?.let { v.copy(title = it) } ?: v }
-                downloader.enqueue(task, Task.State(Task.DownloadState.ReadyWithInfo, state.info, view))
+                downloader.enqueue(
+                    task,
+                    if (startNow) Task.State(Task.DownloadState.ReadyWithInfo, state.info, view)
+                    else
+                        Task.State(
+                            downloadState = Task.DownloadState.Paused(Task.RestartableAction.Download),
+                            videoInfo = state.info,
+                            viewState = view,
+                            meta = Task.Meta(userPaused = true),
+                        ),
+                )
             }
             is HomeUiState.File -> {
                 val p = state.probe

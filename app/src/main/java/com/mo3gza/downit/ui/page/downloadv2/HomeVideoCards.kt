@@ -55,67 +55,6 @@ import com.mo3gza.downit.util.toDurationText
 import com.mo3gza.downit.util.toFileSizeText
 
 @Composable
-internal fun VideoCard(state: HomeUiState.Ready) {
-    val info = state.info
-    Column(modifier = Modifier.fillMaxWidth().downitCard().padding(8.dp)) {
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .clip(DownitShapes.inner(8.dp))
-                    .background(DownitColors.Navy),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (!info.thumbnail.isNullOrEmpty()) {
-                AsyncImageImpl(
-                    model = info.thumbnail,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            val duration = info.duration?.toInt() ?: 0
-            if (duration > 0) {
-                Text(
-                    text = duration.toDurationText(),
-                    color = Color.White,
-                    style = MaterialTheme.typography.micro,
-                    modifier =
-                        Modifier.align(Alignment.BottomEnd)
-                            .padding(10.dp)
-                            .clip(DownitShapes.capsule)
-                            .background(Color.Black.copy(alpha = 0.55f))
-                            .padding(horizontal = 9.dp, vertical = 3.dp),
-                )
-            }
-        }
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
-            Text(
-                text = info.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = com.mo3gza.downit.ui.component.pageStartAlign(),
-                modifier = Modifier.fillMaxWidth(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val uploader = (info.uploader ?: info.channel)?.takeIf { it.isNotEmpty() && it != "null" }
-            if (uploader != null) {
-                Text(
-                    text = uploader,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = com.mo3gza.downit.ui.component.pageStartAlign(),
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
 internal fun VideoSkeleton() {
     val transition = rememberInfiniteTransition(label = "skeleton")
     val alpha by
@@ -126,26 +65,40 @@ internal fun VideoSkeleton() {
             label = "skeletonAlpha",
         )
     val block = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    // The same shape as the card that replaces it: video row, name, a row of qualities.
     Column(
-        modifier = Modifier.fillMaxWidth().downitCard().padding(10.dp).alpha(alpha),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth().downitCard().padding(12.dp).alpha(alpha),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(DownitShapes.inner(10.dp)).background(block)
-        )
-        Box(Modifier.padding(horizontal = 8.dp).fillMaxWidth(0.8f).height(14.dp).clip(CircleShape).background(block))
-        Box(Modifier.padding(horizontal = 8.dp).fillMaxWidth(0.45f).height(12.dp).clip(CircleShape).background(block))
-        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width = 112.dp, height = 63.dp).clip(DownitShapes.inner(10.dp)).background(block))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.fillMaxWidth(0.9f).height(14.dp).clip(CircleShape).background(block))
+                Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(CircleShape).background(block))
+                Box(Modifier.fillMaxWidth(0.35f).height(10.dp).clip(CircleShape).background(block))
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(52.dp).clip(DownitShapes.capsule).background(block))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(4) { Box(Modifier.size(width = 76.dp, height = 56.dp).clip(DownitShapes.row).background(block)) }
+        }
     }
 }
 
 @Composable
-internal fun ErrorCard(onRetry: () -> Unit) {
-    Column(Modifier.fillMaxWidth().downitCard()) {
+internal fun ErrorCard(onRetry: () -> Unit, reason: FetchFailure = FetchFailure.Other) {
+    val (title, desc, icon) =
+        when (reason) {
+            FetchFailure.NoMedia -> Triple(R.string.fetch_no_media, R.string.fetch_no_media_desc, DownitIcons.ErrorOutline)
+            FetchFailure.Login -> Triple(R.string.fetch_login, R.string.fetch_login_desc, DownitIcons.Cookie)
+            FetchFailure.Offline -> Triple(R.string.fetch_offline, R.string.fetch_offline_desc, DownitIcons.WifiOff)
+            FetchFailure.Other -> Triple(R.string.fetch_failed, R.string.fetch_failed_desc, DownitIcons.ErrorOutline)
+        }
+    Column(Modifier.fillMaxWidth().downitCard(), verticalArrangement = Arrangement.Center) {
         com.mo3gza.downit.ui.component.KeptEmptyState(
-            icon = DownitIcons.ErrorOutline,
-            title = stringResource(R.string.fetch_failed),
-            description = stringResource(R.string.fetch_failed_desc),
+            icon = icon,
+            title = stringResource(title),
+            description = stringResource(desc),
             action = {
                 com.mo3gza.downit.ui.component.DownitPillButton(
                     text = stringResource(R.string.retry),
@@ -154,182 +107,5 @@ internal fun ErrorCard(onRetry: () -> Unit) {
                 )
             },
         )
-    }
-}
-
-@Composable
-internal fun QualityList(
-    ready: HomeUiState.Ready,
-    selectedHeight: Int,
-    favoriteHeight: Int,
-    subtitles: SubtitleMode,
-    actions: HomeActions,
-    clip: ClipRange? = null,
-    initiallyAdvanced: Boolean = false,
-) {
-    var advanced by rememberSaveable { mutableStateOf(initiallyAdvanced) }
-    val all = ready.qualities
-    val mainHeights = HomeMainHeights.filter { h -> all.any { it.height == h } }
-    val main =
-        if (mainHeights.isNotEmpty()) all.filter { it.height in mainHeights }
-        else all.take(3)
-    val rest = all.filter { it !in main }
-
-    com.mo3gza.downit.ui.component.DownitSectionHeader(
-        stringResource(R.string.quality_title),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 0.dp),
-    )
-    Column(
-        modifier = Modifier.fillMaxWidth().downitCard().padding(6.dp).animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        main.forEach { q ->
-            QualityRow(
-                title = "${q.height}p",
-                subtitle = qualityName(q.height),
-                size = q.sizeBytes,
-                selected = selectedHeight == q.height,
-                favorite = favoriteHeight == q.height,
-                onClick = { actions.onSelect(q.height) },
-                onFavorite = { actions.onToggleFavorite(q.height) },
-            )
-        }
-        QualityRow(
-            title = stringResource(R.string.audio_mp3),
-            subtitle = stringResource(R.string.quality_audio_desc),
-            size = ready.audioSize,
-            selected = selectedHeight == 0,
-            favorite = false,
-            icon = DownitIcons.Music,
-            onClick = { actions.onSelect(0) },
-            onFavorite = null,
-        )
-        AnimatedVisibility(visible = advanced && rest.isNotEmpty()) {
-            Column {
-                rest.forEach { q ->
-                    QualityRow(
-                        title = "${q.height}p",
-                        subtitle = qualityName(q.height),
-                        size = q.sizeBytes,
-                        selected = selectedHeight == q.height,
-                        favorite = favoriteHeight == q.height,
-                        onClick = { actions.onSelect(q.height) },
-                        onFavorite = { actions.onToggleFavorite(q.height) },
-                    )
-                }
-            }
-        }
-        if (rest.isNotEmpty()) {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .clip(DownitShapes.row)
-                        .clickable { advanced = !advanced }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.advanced_options),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = DownitIcons.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp).then(if (advanced) Modifier.alpha(0.6f) else Modifier),
-                )
-            }
-        }
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth().downitCard().padding(6.dp),
-    ) {
-        if (selectedHeight != 0) SubtitleChoice(subtitles, actions.onSubtitlesChange)
-        val duration = ready.info.duration?.toInt() ?: 0
-        if (duration > 2) ClipPicker(duration = duration, clip = clip, onChange = actions.onClipChange)
-        com.mo3gza.downit.ui.component.DownitNavRow(
-            title = stringResource(R.string.more_options),
-            icon = DownitIcons.Tune,
-            onClick = actions.onMoreFormats,
-        )
-    }
-}
-
-@Composable
-internal fun qualityName(height: Int): String =
-    stringResource(
-        when {
-            height >= 2160 -> R.string.quality_4k
-            height >= 1440 -> R.string.quality_2k
-            height >= 1080 -> R.string.quality_fhd
-            height >= 720 -> R.string.quality_hd
-            height >= 360 -> R.string.quality_sd
-            else -> R.string.quality_low
-        }
-    )
-
-@Composable
-internal fun QualityRow(
-    title: String,
-    subtitle: String,
-    size: Double,
-    selected: Boolean,
-    favorite: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    onClick: () -> Unit,
-    onFavorite: (() -> Unit)?,
-) {
-    val shape = DownitShapes.row
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(shape)
-                .then(
-                    if (selected) Modifier.background(accentWash).border(1.5.dp, MaterialTheme.colorScheme.primary, shape)
-                    else Modifier.border(1.dp, Color.Transparent, shape)
-                )
-                .clickable { onClick() }
-                .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        com.mo3gza.downit.ui.component.DownitIconTile(icon ?: DownitIcons.Movie)
-        Spacer(Modifier.size(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (size > 0) {
-            Text(
-                text = size.toFileSizeText(),
-                style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr, fontFeatureSettings = "tnum"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
-        }
-        if (onFavorite != null) {
-            Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).clickable { onFavorite() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (favorite) DownitIcons.StarFilled else DownitIcons.Star,
-                    contentDescription = stringResource(R.string.favorite_quality_set),
-                    tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        } else {
-            Spacer(Modifier.size(40.dp))
-        }
     }
 }

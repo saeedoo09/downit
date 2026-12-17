@@ -74,8 +74,6 @@ import com.mo3gza.downit.ui.page.downloadv2.rememberDownloadGuard
 import com.mo3gza.downit.ui.page.downloadv2.HomeActions
 import com.mo3gza.downit.ui.page.downloadv2.HomeUiState
 import com.mo3gza.downit.ui.page.downloadv2.HomeViewModel
-import com.mo3gza.downit.ui.page.downloadv2.QualityList
-import com.mo3gza.downit.ui.page.downloadv2.VideoCard
 import com.mo3gza.downit.ui.page.downloadv2.VideoSkeleton
 import com.mo3gza.downit.ui.page.downloadv2.homeDownloadPreferences
 import com.mo3gza.downit.ui.theme.DownitTheme
@@ -316,7 +314,7 @@ class QuickDownloadActivity : ComponentActivity() {
                                     actions = actions,
                                     clip = clip,
                                 )
-                            is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry)
+                            is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry, reason = s.reason)
                             else -> VideoSkeleton()
                         }
                     }

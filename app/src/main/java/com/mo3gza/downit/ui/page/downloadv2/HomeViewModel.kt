@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.App
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mo3gza.downit.util.DownloadUtil
@@ -21,13 +22,53 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** One video quality the link offers: a height in pixels and its approximate size. */
-data class QualityOption(val height: Int, val sizeBytes: Double)
+/**
+ * One video quality the link offers. [height] is what yt-dlp is asked for; [label] is the
+ * short side, what people call the quality: a 1080×1920 phone video is "1080p", not "1920p".
+ */
+data class QualityOption(val height: Int, val sizeBytes: Double, val label: Int = height, val ext: String = "")
+
+/** One audio-only stream the link offers, for "Audio only": [abr] in kbps, 0 when unknown. */
+data class AudioOption(val formatId: String, val abr: Int, val ext: String, val sizeBytes: Double)
+
+/** Why a link could not be read, so the card can say it instead of a generic failure. */
+enum class FetchFailure {
+    /** The page has no video and it isn't a file either. */
+    NoMedia,
+    /** Private, age-gated or behind a login: cookies may help. */
+    Login,
+    Offline,
+    Other;
+
+    companion object {
+        private val login =
+            listOf(
+                "sign in", "login", "log in", "cookies", "private video", "members-only", "members only",
+                "confirm your age", "age-restricted", "authentication", "this content isn't available",
+            )
+
+        fun from(t: Throwable): FetchFailure {
+            val m = (t.message ?: t.toString()).lowercase()
+            return when {
+                login.any(m::contains) -> Login
+                else ->
+                    when (com.mo3gza.downit.util.FailureKind.classify(m)) {
+                        com.mo3gza.downit.util.FailureKind.Offline -> Offline
+                        com.mo3gza.downit.util.FailureKind.Unsupported -> NoMedia
+                        com.mo3gza.downit.util.FailureKind.Unavailable ->
+                            if ("no video" in m || "does not exist" in m) NoMedia else Login
+                        else -> Other
+                    }
+            }
+        }
+    }
+}
 
 sealed interface HomeUiState {
     data object Idle : HomeUiState
 
-    data class Fetching(val url: String) : HomeUiState
+    /** [checking]: still finding out what the link is (a page or a file). */
+    data class Fetching(val url: String, val checking: Boolean = true) : HomeUiState
 
     data class Ready(
         val url: String,
@@ -36,12 +77,14 @@ sealed interface HomeUiState {
         val qualities: List<QualityOption>,
         /** Approximate size of the audio-only download, 0 when unknown. */
         val audioSize: Double,
+        /** Audio-only streams, best first; empty when the site lists none. */
+        val audioOptions: List<AudioOption> = emptyList(),
     ) : HomeUiState
 
     /** A plain file (zip, apk, pdf...): downloaded directly, no qualities to pick. */
     data class File(val url: String, val probe: com.mo3gza.downit.download.ProbeResult) : HomeUiState
 
-    data class Error(val url: String) : HomeUiState
+    data class Error(val url: String, val reason: FetchFailure = FetchFailure.Other) : HomeUiState
 }
 
 /** Heights shown up front; every other available height lives under "Advanced options". */
@@ -81,6 +124,23 @@ class HomeViewModel : ViewModel() {
     private val mClip = MutableStateFlow<ClipRange?>(null)
     val clip: StateFlow<ClipRange?> = mClip.asStateFlow()
 
+    /** With "Audio only": the stream picked, "" for MP3 (the converted default). */
+    private val mAudioId = MutableStateFlow("")
+    val audioFormatId: StateFlow<String> = mAudioId.asStateFlow()
+
+    /** Folder picked in the card; "" = the usual folder. Kept from link to link. */
+    private val mFolder = MutableStateFlow("")
+    val folder: StateFlow<String> = mFolder.asStateFlow()
+
+    fun selectAudio(formatId: String) {
+        mAudioId.value = formatId
+        mSelected.value = 0
+    }
+
+    fun setFolder(path: String) {
+        mFolder.value = path
+    }
+
     fun setSubtitles(mode: SubtitleMode) {
         mSubtitles.value = mode
     }
@@ -98,6 +158,7 @@ class HomeViewModel : ViewModel() {
         mName.value = null
         mClip.value = null
         mSubtitles.value = SubtitleMode.None
+        mAudioId.value = ""
     }
 
     private var fetchJob: Job? = null
@@ -143,6 +204,8 @@ class HomeViewModel : ViewModel() {
                     return@launch
                 }
                 mDestination.value = probe?.finalUrl?.takeIf { probe.redirected }
+                // A page, not a file: now it's yt-dlp reading the video.
+                mState.value = HomeUiState.Fetching(matched, checking = false)
                 val target = mDestination.value ?: matched
                 fun fetch(link: String) =
                     DownloadUtil.fetchVideoInfoFromUrl(
@@ -165,7 +228,10 @@ class HomeViewModel : ViewModel() {
                         if (cache.size > CACHE_SIZE) cache.remove(cache.keys.first())
                         show(ready)
                     }
-                    .onFailure { mState.value = HomeUiState.Error(matched) }
+                    .onFailure {
+                        val offline = App.connectivityManager.activeNetwork == null
+                        mState.value = HomeUiState.Error(matched, if (offline) FetchFailure.Offline else FetchFailure.from(it))
+                    }
             }
     }
 
@@ -236,22 +302,45 @@ class HomeViewModel : ViewModel() {
             val qualities =
                 byHeight
                     .map { (height, list) ->
-                        val video = list.maxOf { it.size() }
+                        val best = list.maxBy { it.size() }
+                        val video = best.size()
                         val needsAudio = list.none { it.containsAudio() }
-                        QualityOption(height, video + if (needsAudio) audioSize else 0.0)
+                        val width = list.firstNotNullOfOrNull { it.width?.toInt()?.takeIf { w -> w > 0 } } ?: height
+                        QualityOption(
+                            height,
+                            video + if (needsAudio) audioSize else 0.0,
+                            label = minOf(width, height),
+                            ext = best.videoExt?.takeIf { it.isNotEmpty() && it != "none" } ?: best.ext.orEmpty(),
+                        )
                     }
                     .sortedByDescending { it.height }
-            return HomeUiState.Ready(url, info, qualities, audioSize)
+            return HomeUiState.Ready(url, info, qualities, audioSize, audioOptions(formats))
         }
 
-        /** The favourite (or the nearest below it), else the best up to 1080p, else the best. */
+        /** Audio-only streams, one per format and bitrate, best first (at most 4). */
+        internal fun audioOptions(formats: List<Format>): List<AudioOption> =
+            formats
+                .filter { it.containsAudio() && !it.containsVideo() && !it.formatId.isNullOrEmpty() }
+                .map { f ->
+                    val ext = f.audioExt?.takeIf { it.isNotEmpty() && it != "none" } ?: f.ext.orEmpty()
+                    AudioOption(f.formatId!!, ((f.abr ?: f.tbr ?: 0.0) + 0.5).toInt(), ext, f.size())
+                }
+                .groupBy { it.ext to it.abr }
+                .map { (_, same) -> same.maxBy { it.sizeBytes } }
+                .sortedWith(compareByDescending<AudioOption> { it.abr }.thenByDescending { it.sizeBytes })
+                .take(4)
+
+        /**
+         * The favourite (or the nearest below it), else the best up to 1080p, else the best.
+         * Compared by [QualityOption.label], so a phone video's 1080p counts as 1080p.
+         */
         internal fun pickDefault(qualities: List<QualityOption>, favorite: Int): Int {
             if (qualities.isEmpty()) return 0
             if (favorite > 0) {
-                qualities.firstOrNull { it.height <= favorite }?.let { return it.height }
+                qualities.firstOrNull { it.label <= favorite }?.let { return it.height }
                 return qualities.last().height
             }
-            return qualities.firstOrNull { it.height <= 1080 }?.height ?: qualities.last().height
+            return qualities.firstOrNull { it.label <= 1080 }?.height ?: qualities.last().height
         }
 
         private fun Format.size(): Double = fileSize ?: fileSizeApprox ?: 0.0

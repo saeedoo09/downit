@@ -556,8 +556,9 @@
     <string name="gh_profile">Profile</string>
     <string name="gh_repositories">Repositories</string>
     <string name="gh_stars">Stars</string>
-    <string name="whats_new_glass">Add glassy effect</string>
-    <string name="whats_new_fixes">Some UI/UX fixes</string>
+    <string name="whats_new_home">Home fits on one screen: the download card fills what’s under the link, no scrolling</string>
+    <string name="whats_new_files">Files (zip, apk, pdf…) get their own card in the same place</string>
+    <string name="whats_new_fixes">Fixes: phone-video qualities, paused downloads, the mobile-data switch, Facebook titles</string>
     <string name="paste_hint">Paste a link from any of these sites</string>
     <string name="speed_demo_label">Preview · nothing downloading</string>
     <string name="speed_demo_hint">Paste a link on Home to start a download</string>
@@ -589,4 +590,23 @@
     <string name="mo_command_started">Command started</string>
     <string name="mo_no_formats">This site didn\'t list separate formats. Use the qualities on Home.</string>
     <string name="waiting_wifi">Waiting for Wi-Fi. Turn on mobile data on Home to start now.</string>
+    <string name="checking_link">Checking the link…</string>
+    <string name="fetch_no_media">No video or file here</string>
+    <string name="fetch_no_media_desc">This link has nothing Downit can download. Try the video’s own page.</string>
+    <string name="fetch_login">The site wants you signed in</string>
+    <string name="fetch_login_desc">It’s private, age-restricted or members-only. Add your cookies in Settings, then try again.</string>
+    <string name="fetch_offline">No internet</string>
+    <string name="fetch_offline_desc">Connect, then try again.</string>
+    <string name="favorite_hint">Long-press a quality to make it your favorite</string>
+    <string name="favorite_set_to">%1$s is now your favorite</string>
+    <string name="favorite_cleared">Favorite quality cleared</string>
+    <string name="cut_pick">Pick the part to keep</string>
+    <string name="done">Done</string>
+    <string name="hero_resume">Resume ›</string>
+    <string name="mode_audio_only">Audio only</string>
+    <string name="formats_more_chip">More formats</string>
+    <string name="queue_add">Queue</string>
+    <string name="queued_paused">Added to the queue. Start it from Downloads when you like.</string>
+    <string name="space_will_take">Takes %1$s · %2$s free of %3$s</string>
+    <string name="space_not_enough">Not enough space: needs %1$s, only %2$s free. Pick another folder or a smaller quality.</string>
 </resources>

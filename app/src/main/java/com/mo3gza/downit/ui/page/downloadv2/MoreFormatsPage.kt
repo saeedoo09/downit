@@ -64,6 +64,8 @@ data class HomePicks(
     val subtitles: SubtitleMode,
     val name: String?,
     val clip: ClipRange?,
+    /** Folder picked in the card; "" = the usual folder. */
+    val folder: String = "",
 )
 
 /** The yt-dlp `-f` value for a pick on this page; "" leaves the choice to the quality on Home. */
@@ -164,7 +166,7 @@ internal fun MoreFormatsContent(
 
     fun preferences(): DownloadUtil.DownloadPreferences {
         val height = if (audioOnly) 0 else picks.height.takeIf { it > 0 } ?: 1080
-        val base = homeDownloadPreferences(height, picks.subtitles, picks.name, picks.clip)
+        val base = homeDownloadPreferences(height, picks.subtitles, picks.name, picks.clip, folder = picks.folder)
         return base.copy(formatIdString = formatStringFor(audioOnly, video, audio, height))
     }
 

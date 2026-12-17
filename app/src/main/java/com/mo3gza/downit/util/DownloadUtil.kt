@@ -119,7 +119,7 @@ object DownloadUtil {
             execute(request, playlistURL).out.run {
                 val playlistInfo = jsonFormat.decodeFromString<PlaylistResult>(this)
                 if (playlistInfo.type != "playlist") {
-                    jsonFormat.decodeFromString<VideoInfo>(this)
+                    jsonFormat.decodeFromString<VideoInfo>(this).let { it.copy(title = SiteTitle.clean(it.title)) }
                 } else playlistInfo
             }
         }
@@ -132,7 +132,7 @@ object DownloadUtil {
         request.runCatching {
             val response: YoutubeDLResponse =
                 YoutubeDL.getInstance().execute(request, taskKey, null)
-            jsonFormat.decodeFromString(response.out)
+            jsonFormat.decodeFromString<VideoInfo>(response.out).let { it.copy(title = SiteTitle.clean(it.title)) }
         }
 
     @CheckResult
@@ -244,6 +244,8 @@ object DownloadUtil {
         val mergeToMkv: Boolean,
         /** Cut exactly at the chosen times (re-encodes around the cuts: slower). */
         val forceKeyframes: Boolean = false,
+        /** Folder picked in the download card for this one download; empty = the usual folder. */
+        val downloadDir: String = "",
     ) {
         companion object {
             val EMPTY =
@@ -633,6 +635,7 @@ object DownloadUtil {
 
                     if (extractAudio || (videoInfo.vcodec == "none")) {
                         if (privateDirectory) pathBuilder.append(App.privateDownloadDir)
+                        else if (downloadDir.isNotBlank()) pathBuilder.append(downloadDir)
                         else pathBuilder.append(audioDownloadDir)
                         addOptionsForAudioDownloads(
                             id = videoInfo.id,
@@ -641,6 +644,7 @@ object DownloadUtil {
                         )
                     } else {
                         if (privateDirectory) pathBuilder.append(App.privateDownloadDir)
+                        else if (downloadDir.isNotBlank()) pathBuilder.append(downloadDir)
                         else {
                             pathBuilder.append(videoDownloadDir)
                             if (TYPE_FOLDERS.getBoolean()) pathBuilder.append("/").append(FileKind.Video.folder)
@@ -672,6 +676,9 @@ object DownloadUtil {
                         )
                     }
                     if (videoClips.isNotEmpty() && forceKeyframes) addOption("--force-keyframes-at-cuts")
+                    // The file gets the title without "2M views · 21K reactions |" in front.
+                    if (newTitle.isEmpty())
+                        addCommands(listOf("--replace-in-metadata", "title", SiteTitle.PY_PATTERN, ""))
                     if (newTitle.isNotEmpty()) {
                         addCommands(listOf("--replace-in-metadata", "title", ".+", newTitle))
                     }

@@ -558,8 +558,9 @@
     <string name="gh_profile">الحساب</string>
     <string name="gh_repositories">المستودعات</string>
     <string name="gh_stars">النجوم</string>
-    <string name="whats_new_glass">إضافة تأثير زجاجي</string>
-    <string name="whats_new_fixes">تحسينات في الواجهة وتجربة الاستخدام</string>
+    <string name="whats_new_home">الرئيسية في شاشة واحدة: كارت التنزيل ماليه اللي تحت اللينك من غير سكرول</string>
+    <string name="whats_new_files">الملفات (zip وapk وpdf…) ليها كارت في نفس المكان</string>
+    <string name="whats_new_fixes">إصلاحات: جودة فيديوهات الموبايل، والتنزيلات المتوقفة، ومفتاح بيانات الموبايل، وعناوين فيسبوك</string>
     <string name="paste_hint">الصق رابطًا من أي موقع من هذه المواقع</string>
     <string name="speed_demo_label">عرض توضيحي · لا توجد تنزيلات الآن</string>
     <string name="speed_demo_hint">الصق رابطًا في الرئيسية لبدء التنزيل</string>
@@ -591,4 +592,23 @@
     <string name="mo_command_started">الأمر بدأ</string>
     <string name="mo_no_formats">الموقع ده مقسّمش الصيغ. استخدم الجودات اللي في الرئيسية.</string>
     <string name="waiting_wifi">مستني Wi-Fi. شغّل بيانات الموبايل من الرئيسية عشان يبدأ دلوقتي.</string>
+    <string name="checking_link">بشوف اللينك…</string>
+    <string name="fetch_no_media">مفيش فيديو ولا ملف هنا</string>
+    <string name="fetch_no_media_desc">اللينك ده مفيهوش حاجة ينفع تتنزل. جرّب لينك صفحة الفيديو نفسها.</string>
+    <string name="fetch_login">الموقع عايزك تسجّل دخول</string>
+    <string name="fetch_login_desc">الفيديو خاص أو لسن معيّن أو للمشتركين بس. ضيف الكوكيز من الإعدادات وجرّب تاني.</string>
+    <string name="fetch_offline">مفيش نت</string>
+    <string name="fetch_offline_desc">اتصل بالنت وجرّب تاني.</string>
+    <string name="favorite_hint">دوس مطوّل على جودة عشان تبقى المفضلة</string>
+    <string name="favorite_set_to">%1$s بقت الجودة المفضلة</string>
+    <string name="favorite_cleared">اتشالت الجودة المفضلة</string>
+    <string name="cut_pick">اختار الجزء اللي عايزه</string>
+    <string name="done">تمام</string>
+    <string name="hero_resume">كمّل ›</string>
+    <string name="mode_audio_only">صوت بس</string>
+    <string name="formats_more_chip">صيغ أكتر</string>
+    <string name="queue_add">للطابور</string>
+    <string name="queued_paused">اتضاف للطابور، شغّله من التنزيلات وقت ما تحب.</string>
+    <string name="space_will_take">هياخد %1$s · متاح %2$s من %3$s</string>
+    <string name="space_not_enough">المساحة مش كفاية: محتاج %1$s والمتاح %2$s بس. غيّر الفولدر أو اختار جودة أصغر.</string>
 </resources>

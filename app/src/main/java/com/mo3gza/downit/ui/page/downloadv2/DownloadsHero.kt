@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.SizeTransform
 import com.mo3gza.downit.ui.theme.heroNumber
@@ -174,9 +175,15 @@ fun DownloadsHero(
 ) {
     val speed = rememberTotalSpeed(downloader)
     val idle = speed == null
-    val demo = rememberDemoSpeed(paused = paused || !idle)
-    val mbps = if (idle) demo else speed!! / 1_048_576.0
-    val label = stringResource(if (idle) R.string.speed_demo_label else R.string.current_speed)
+    // Nothing moving but something paused: not an empty screen, so no sample numbers.
+    val pausedCount =
+        downloader.getTaskStateMap().values.count { it.downloadState is com.mo3gza.downit.download.Task.DownloadState.Paused }
+    val waiting = idle && pausedCount > 0
+    val demo = rememberDemoSpeed(paused = paused || !idle || waiting)
+    val mbps = if (waiting) 0.0 else if (idle) demo else speed!! / 1_048_576.0
+    val label =
+        if (waiting) stringResource(R.string.downloads_summary_paused, pausedCount.toString())
+        else stringResource(if (idle) R.string.speed_demo_label else R.string.current_speed)
     val text = String.format(Locale.US, "%.1f", mbps)
     val faint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
     val numberColor =
@@ -188,7 +195,7 @@ fun DownloadsHero(
     ) {
         // The square leads, the speed reads after it.
         Box(Modifier.let { if (obstacles != null) it.sparkObstacle(obstacles, "square") else it }) {
-            DropSquare(mbps, paused = paused && idle)
+            DropSquare(mbps, paused = (paused && idle) || waiting)
         }
         Column(
             modifier =
@@ -212,7 +219,17 @@ fun DownloadsHero(
                     )
                 }
             }
-            if (idle)
+            if (waiting)
+                Text(
+                    stringResource(R.string.hero_resume),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier =
+                        Modifier.clip(com.mo3gza.downit.ui.theme.DownitShapes.capsule)
+                            .clickable { downloader.resumeAll() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            else if (idle)
                 Text(
                     stringResource(R.string.speed_demo_hint),
                     style = MaterialTheme.typography.labelMedium,
@@ -338,7 +355,7 @@ fun DownloadsBackdrop(obstacles: SparkObstacles, paused: Boolean, height: Dp, mo
     val idle = rememberSparksOn()
     AnimatedVisibility(visible = idle, enter = fadeIn(tween(400)), exit = fadeOut(tween(400)), modifier = modifier) {
         Box(Modifier.fillMaxWidth().height(height).idleGrid()) {
-            GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Numbers, paused = paused)
+            GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Glow, paused = paused)
         }
     }
 }

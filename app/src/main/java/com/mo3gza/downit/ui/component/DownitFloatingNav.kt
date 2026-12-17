@@ -297,7 +297,9 @@ fun DownitFloatingNav(
             level == NavStyle.SIMPLE || (!shaderPath && !blurPath) ->
                 Box(Modifier.fillMaxSize().background(flat))
             else -> {
-                // Full / Blur: tint over the blurred backdrop + a soft top highlight.
+                // Full / Blur: a mostly opaque base so list text under the bar never reads
+                // through it, then the tint and a soft top highlight.
+                Box(Modifier.fillMaxSize().background(flat.copy(alpha = 0.78f)))
                 Box(Modifier.fillMaxSize().background(tint))
                 Box(
                     Modifier.fillMaxSize()

@@ -1,6 +1,11 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import com.mo3gza.downit.ui.theme.NavSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.AnimatedVisibility
@@ -102,6 +107,12 @@ data class HomeActions(
     val onDownload: () -> Unit,
     val onMoreFormats: () -> Unit,
     val onSchedule: (com.mo3gza.downit.download.ScheduleChoice) -> Unit = {},
+    /** "Queue": added paused, started later from Downloads. */
+    val onQueue: () -> Unit = {},
+    /** An audio-only stream picked ("" = MP3). */
+    val onSelectAudio: (String) -> Unit = {},
+    /** Folder picked in the card ("" = the usual one). */
+    val onFolder: (String) -> Unit = {},
 )
 
 /** The download running now, for the compact thumbnail card under the link box. */
@@ -138,6 +149,8 @@ fun DownitHomeContent(
     running: HomeRunning? = null,
     name: String = "",
     clip: ClipRange? = null,
+    folder: String = "",
+    audioFormatId: String = "",
     destination: String? = null,
     showDataSwitch: Boolean = false,
     dataAllowed: Boolean = false,
@@ -145,6 +158,8 @@ fun DownitHomeContent(
     clipUrl: String? = null,
     onUseClip: () -> Unit = {},
     onDismissClip: () -> Unit = {},
+    /** The plain-file card, shown in the same place as the video card. */
+    fileCard: @Composable (HomeUiState.File) -> Unit = {},
 ) {
     val idle = state is HomeUiState.Idle
     // The full idle layout (fan + low box) only while nothing else is on screen.
@@ -174,13 +189,18 @@ fun DownitHomeContent(
                     .graphicsLayer { translationY = -scroll.value.toFloat() }
                     .idleGrid(glowY = if (showcase) 0.62f else 0.4f)
             ) {
-                GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Mixed, paused = rest.resting)
+                GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Glow, paused = rest.resting)
             }
         }
+        // With a link in, the screen holds still: sites, link box, then the card down to
+        // the nav. Only the card's own middle can scroll, and only if it has to.
+        val linkMode = !idle
+        val sitesScale by animateFloatAsState(if (linkMode) 0.4f else 0.72f, spring(dampingRatio = 0.85f, stiffness = 380f), label = "sitesScale")
         Column(
             modifier =
                 Modifier.fillMaxSize()
-                    .verticalScroll(scroll)
+                    // Typing the name: the keyboard shrinks the card, whose middle scrolls.
+                    .then(if (linkMode) Modifier.imePadding() else Modifier.verticalScroll(scroll))
                     .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -209,15 +229,15 @@ fun DownitHomeContent(
                     modifier = Modifier.padding(top = 4.dp).sparkObstacle(obstacles, "clip"),
                 )
             }
-            Spacer(Modifier.height(gap))
+            Spacer(Modifier.height(if (linkMode) 0.dp else gap))
             AnimatedVisibility(
-                visible = showcase,
+                visible = showcase || linkMode,
                 enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(200)) + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
                 exit = fadeOut(tween(120)) + shrinkVertically(),
             ) {
                 SupportedSites(
-                    scale = 0.72f,
-                    modifier = Modifier.padding(bottom = 24.dp).sparkObstacle(obstacles, "sites"),
+                    scale = sitesScale,
+                    modifier = Modifier.padding(bottom = if (linkMode) 8.dp else 24.dp).sparkObstacle(obstacles, "sites"),
                 )
             }
             Box(
@@ -229,6 +249,7 @@ fun DownitHomeContent(
                 LinkBox(
                     url = url,
                     fetching = state is HomeUiState.Fetching,
+                    checking = (state as? HomeUiState.Fetching)?.checking == true,
                     ready = state is HomeUiState.Ready || state is HomeUiState.File,
                     onUrlChange = actions.onUrlChange,
                     onPaste = actions.onPaste,
@@ -250,7 +271,7 @@ fun DownitHomeContent(
                 )
             }
             AnimatedVisibility(
-                visible = running != null,
+                visible = running != null && idle,
                 enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(220)) + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
                 exit = fadeOut(tween(150)) + shrinkVertically(),
             ) {
@@ -258,63 +279,46 @@ fun DownitHomeContent(
                 if (running != null) last = running
                 last?.let { RunningCard(it, Modifier.padding(top = 14.dp)) }
             }
-            AnimatedVisibility(
-                visible = !idle,
-                enter = fadeIn(com.mo3gza.downit.ui.component.motionTween(200)) + slideInVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)) { it / 6 } + expandVertically(com.mo3gza.downit.ui.component.motionSpring(0.85f, 380f)),
-                exit = fadeOut(tween(120)) + shrinkVertically(),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+            if (linkMode) {
+                // The card fills what is left above the nav.
+                Box(
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        // Down to 8dp above the floating bar (its height and margin, no slack),
+                        // which itself sits above the system navigation.
+                        .navigationBarsPadding()
+                        .padding(top = 10.dp, bottom = NavSpec.Height + NavSpec.BottomMargin + 8.dp)
                 ) {
-                    when (state) {
-                        is HomeUiState.Ready -> {
-                            VideoCard(state = state)
-                            NameField(name = name, onChange = actions.onNameChange)
-                            QualityList(
-                                ready = state,
-                                selectedHeight = selectedHeight,
-                                favoriteHeight = favoriteHeight,
-                                subtitles = subtitles,
-                                actions = actions,
-                                clip = clip,
-                            )
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = state,
+                        contentKey = { it::class },
+                        transitionSpec = {
+                            fadeIn(com.mo3gza.downit.ui.component.motionTween(200)) togetherWith fadeOut(tween(120))
+                        },
+                        label = "homeCard",
+                        modifier = Modifier.fillMaxSize(),
+                    ) { shown ->
+                        when (shown) {
+                            is HomeUiState.Ready ->
+                                ReadyCard(
+                                    state = shown,
+                                    name = name,
+                                    selectedHeight = selectedHeight,
+                                    favoriteHeight = favoriteHeight,
+                                    subtitles = subtitles,
+                                    clip = clip,
+                                    folder = folder,
+                                    audioFormatId = audioFormatId,
+                                    actions = actions,
+                                )
+                            is HomeUiState.File -> fileCard(shown)
+                            is HomeUiState.Error -> ErrorCard(reason = shown.reason, onRetry = actions.onRetry)
+                            else -> VideoSkeleton()
                         }
-                        // A plain file opens the download card in the middle of the screen instead.
-                        is HomeUiState.File -> Unit
-                        is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry)
-                        else -> VideoSkeleton()
                     }
                 }
-            }
-            Spacer(Modifier.height(reserved + if (state is HomeUiState.Ready) 96.dp else 16.dp))
-        }
-        AnimatedVisibility(
-            visible = state is HomeUiState.Ready,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
-        ) {
-            val bg = MaterialTheme.colorScheme.background
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.35f to bg.copy(alpha = 0.92f), 1f to bg))
-                        .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = reserved + 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                com.mo3gza.downit.ui.component.DownitCircleButton(
-                    icon = DownitIcons.Schedule,
-                    contentDescription = stringResource(R.string.schedule),
-                    tint = MaterialTheme.colorScheme.primary,
-                    onClick = { actions.onSchedule(com.mo3gza.downit.download.ScheduleChoice.NoTime) },
-                )
-                DownitDownloadButton(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.download),
-                    onClick = actions.onDownload,
-                )
+            } else {
+                Spacer(Modifier.height(reserved + 16.dp))
             }
         }
     }
@@ -408,6 +412,7 @@ internal fun LinkBox(
     fetching: Boolean,
     ready: Boolean,
     onUrlChange: (String) -> Unit,
+    checking: Boolean = false,
     onPaste: () -> Unit,
     onClear: () -> Unit,
     onDownload: () -> Unit,
@@ -423,7 +428,7 @@ internal fun LinkBox(
             highlighted = fetching,
             fieldModifier = Modifier.testTag("downit_url_field"),
             trailing = {
-                // Empty: "Paste". With a link: an X to clear and "Download".
+                // Empty: "Paste". With a link: only an X; "Download" lives in the card below.
                 val hasUrl = url.isNotEmpty()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (hasUrl)
@@ -432,7 +437,7 @@ internal fun LinkBox(
                             contentDescription = stringResource(R.string.clear_link),
                             onClick = onClear,
                         )
-                    Row(
+                    if (!hasUrl) Row(
                         modifier =
                             Modifier.clip(DownitShapes.capsule)
                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = if (hasUrl && fetching) 0.55f else 1f))
@@ -470,7 +475,7 @@ internal fun LinkBox(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = stringResource(R.string.fetching_preview),
+                    text = stringResource(if (checking) R.string.checking_link else R.string.fetching_preview),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

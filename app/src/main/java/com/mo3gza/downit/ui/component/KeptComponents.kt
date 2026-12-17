@@ -53,7 +53,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -61,7 +60,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -147,14 +145,15 @@ fun KeptSegmented(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** 44dp tall with smaller text, for cards. */
+    compact: Boolean = false,
 ) {
     val tick = rememberDownitTick()
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BoxWithConstraints(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .height(if (compact) 44.dp else 56.dp)
                 .clip(DownitShapes.capsule)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .border(1.dp, hairline, DownitShapes.capsule)
@@ -163,7 +162,8 @@ fun KeptSegmented(
         val segment = maxWidth / options.size.coerceAtLeast(1)
         val offset by animateDpAsState(segment * selectedIndex, motionSpring(0.85f, 380f), label = "segment")
         Box(
-            Modifier.offset(x = if (rtl) -offset else offset)
+            // offset() already mirrors in right-to-left; flipping it again pushed the pill out.
+            Modifier.offset(x = offset)
                 .width(segment)
                 .fillMaxHeight()
                 .clip(DownitShapes.capsule)
@@ -177,6 +177,10 @@ fun KeptSegmented(
                     motionTween(KeptMotion.Fast),
                     label = "segmentText",
                 )
+                // A hairline between two options that are both off, so their labels never
+                // read as one phrase ("In the video Separate file").
+                if (i > 0 && i != selectedIndex && i - 1 != selectedIndex)
+                    Box(Modifier.align(Alignment.CenterVertically).width(1.dp).height(18.dp).background(hairline))
                 Box(
                     modifier =
                         Modifier.weight(1f)
@@ -187,13 +191,14 @@ fun KeptSegmented(
                                     tick()
                                     onSelect(i)
                                 }
-                            },
+                            }
+                            .padding(horizontal = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = label,
                         color = color,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = if (compact) MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold) else MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -223,6 +228,8 @@ fun KeptSearchField(
     trailing: (@Composable () -> Unit)? = null,
     /** Applied to the text field itself (tests tag it; the outer [modifier] is the capsule). */
     fieldModifier: Modifier = Modifier,
+    /** 44dp tall instead of 52dp, for cards. */
+    compact: Boolean = false,
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -237,7 +244,7 @@ fun KeptSearchField(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = 58.dp)
+                .heightIn(min = if (compact) 46.dp else 58.dp)
                 .clip(DownitShapes.capsule)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .border(if (focused || highlighted) 1.5.dp else 1.dp, borderColor, DownitShapes.capsule)
@@ -513,7 +520,8 @@ fun KeptProgressBar(
             .clip(DownitShapes.capsule)
             .background(accent.copy(alpha = if (isDownitDark) 0.20f else 0.12f))
     ) {
-        if (progress == null) {
+        // Paused with no known progress: an empty, still track. Moving means working.
+        if (progress == null && !paused) {
             val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "indet")
             val x by t.animateFloat(
                 initialValue = -0.35f,

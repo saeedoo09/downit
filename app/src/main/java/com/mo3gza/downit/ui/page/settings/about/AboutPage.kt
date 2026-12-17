@@ -243,7 +243,7 @@ fun AboutPage(
             title = { Text(stringResource(R.string.whats_new)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf(R.string.whats_new_glass, R.string.whats_new_fixes).forEach { line ->
+                    listOf(R.string.whats_new_home, R.string.whats_new_files, R.string.whats_new_fixes).forEach { line ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                             Box(Modifier.padding(top = 7.dp).size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
                             Text(stringResource(line), style = MaterialTheme.typography.bodyMedium)
@@ -433,7 +433,6 @@ internal fun AboutContent(
                 )
             }
         }
-        latestRelease?.let { latest -> item { com.mo3gza.downit.ui.page.WhatsNewCard(latest) } }
         // 2 · Download engine
         item {
             DownitSection(title = stringResource(R.string.download_engine)) {
@@ -546,12 +545,19 @@ internal fun GitHubCard(owner: String, onOpen: (String) -> Unit) {
 
 @Composable
 private fun GitHubLink(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Row(
-        modifier = modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    // Icon over the label: a third of the card is too narrow for both side by side
+    // ("Repositories" got cut to "Repositor").
+    Column(
+        modifier = modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
 }

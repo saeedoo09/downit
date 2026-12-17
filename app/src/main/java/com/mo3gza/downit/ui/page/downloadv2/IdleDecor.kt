@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import androidx.compose.foundation.background
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -129,6 +130,9 @@ enum class SparkSet {
 
     /** Home: numbers, "Download", "Upload", ↓ and ↑. */
     Mixed,
+
+    /** No text: a grid square lights up softly, then fades. Used on both pages. */
+    Glow,
 }
 
 private const val CELL_DP = 48
@@ -144,6 +148,7 @@ private fun randomSpark(set: SparkSet, rnd: Random): String {
             }
         return String.format(Locale.US, "%.1f", v)
     }
+    if (set == SparkSet.Glow) return ""
     if (set == SparkSet.Numbers) return number()
     val r = rnd.nextFloat()
     return when {
@@ -275,6 +280,27 @@ fun GridSparks(
             if (c >= cols || r >= rows) return@forEach // the box shrank since it was placed
             val arrow = spark.text == "\u2193" || spark.text == "\u2191"
             val word = spark.text.length > 4
+            if (spark.text.isEmpty()) {
+                // A lit square: the same in/stay/out rhythm, no text to read.
+                Box(
+                    Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft)
+                        .absoluteOffset((firstX + c * CELL_DP).dp + 1.dp, (r * CELL_DP).dp + 1.dp)
+                        .size(CELL_DP.dp - 1.dp)
+                        .graphicsLayer {
+                            val p = spark.progress.value
+                            val a =
+                                when {
+                                    p < 0.15f -> p / 0.15f
+                                    p < 0.55f -> 1f
+                                    p < 0.75f -> 1f - (p - 0.55f) / 0.2f
+                                    else -> 0f
+                                }
+                            alpha = a * spark.strength * 0.45f
+                        }
+                        .background(if (spark.blue) accent else ink.copy(alpha = 0.6f))
+                )
+                return@forEach
+            }
             Box(
                 // absoluteOffset: the grid is drawn left to right in Arabic too, so the squares must not mirror.
                 modifier =

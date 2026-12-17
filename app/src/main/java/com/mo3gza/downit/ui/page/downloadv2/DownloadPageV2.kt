@@ -75,13 +75,17 @@ fun homeDownloadPreferences(
     subtitles: SubtitleMode = SubtitleMode.None,
     name: String? = null,
     clip: ClipRange? = null,
+    /** With audio only: the stream picked; "" = MP3 as the settings say. */
+    audioFormatId: String = "",
+    /** Folder picked in the card; "" = the usual folder. */
+    folder: String = "",
 ): DownloadUtil.DownloadPreferences {
     val audio = selectedHeight == 0
     val base = DownloadUtil.DownloadPreferences.createFromPreferences()
     val withSubs = !audio && subtitles != SubtitleMode.None
     return base.copy(
         extractAudio = audio,
-        formatIdString = if (audio) "" else formatForHeight(selectedHeight),
+        formatIdString = if (audio) audioFormatId else formatForHeight(selectedHeight),
         downloadSubtitle = withSubs,
         embedSubtitle = withSubs && subtitles == SubtitleMode.Embedded,
         keepSubtitle = false,
@@ -92,6 +96,7 @@ fun homeDownloadPreferences(
         outputTemplate = name?.takeIf { it.isNotBlank() }?.let { com.mo3gza.downit.util.FileNameTemplate.literalOutput(it) } ?: base.outputTemplate,
         videoClips = clip?.let { listOf(com.mo3gza.downit.util.VideoClip(it.start, it.end)) } ?: emptyList(),
         forceKeyframes = clip?.accurate == true,
+        downloadDir = folder,
     )
 }
 
@@ -120,6 +125,8 @@ fun DownloadPageV2(
     val subtitles by homeViewModel.subtitles.collectAsStateWithLifecycle()
     val customName by homeViewModel.customName.collectAsStateWithLifecycle()
     val clip by homeViewModel.clip.collectAsStateWithLifecycle()
+    val audioFormatId by homeViewModel.audioFormatId.collectAsStateWithLifecycle()
+    val folder by homeViewModel.folder.collectAsStateWithLifecycle()
     val destination by homeViewModel.destination.collectAsStateWithLifecycle()
     val suggestedName = remember(state, selectedHeight) { HomeDownload.suggestedName(state, selectedHeight) }
     val guard = rememberDownloadGuard()
@@ -151,6 +158,38 @@ fun DownloadPageV2(
             )
         }
 
+    /** Download (or just queue, paused) what the card shows, after the duplicate and space checks. */
+    fun startHome(startNow: Boolean) {
+        view.slightHapticFeedback()
+        val current = state
+        if (current is HomeUiState.Ready || current is HomeUiState.File) {
+            val name = customName ?: suggestedName
+            val height = selectedHeight
+            val subs = subtitles
+            val cut = clip
+            val audioId = audioFormatId
+            val dir = if (current is HomeUiState.Ready) folder else ""
+            guard.run(
+                guardScope,
+                check = { HomeDownload.check(current, height, name, downloader, audioId, dir) },
+            ) {
+                HomeDownload.enqueue(
+                    downloader,
+                    current,
+                    height,
+                    subs,
+                    name = if (current is HomeUiState.File) name else customName,
+                    clip = cut,
+                    folder = dir,
+                    audioFormatId = audioId,
+                    startNow = startNow,
+                )
+                view.context.makeToast(if (startNow) startedText(downloader) else R.string.queued_paused)
+                homeViewModel.clear()
+            }
+        }
+    }
+
     val actions =
         HomeActions(
             onUrlChange = homeViewModel::onUrlChange,
@@ -176,36 +215,18 @@ fun DownloadPageV2(
             onSubtitlesChange = homeViewModel::setSubtitles,
             onNameChange = { homeViewModel.setName(it.takeIf { n -> n != suggestedName }) },
             onClipChange = homeViewModel::setClip,
-            onDownload = {
+            onDownload = { startHome(true) },
+            onQueue = { startHome(false) },
+            onSelectAudio = {
                 view.slightHapticFeedback()
-                val current = state
-                if (current is HomeUiState.Ready || current is HomeUiState.File) {
-                    val name = customName ?: suggestedName
-                    val height = selectedHeight
-                    val subs = subtitles
-                    val cut = clip
-                    guard.run(
-                        guardScope,
-                        check = { HomeDownload.check(current, height, name, downloader) },
-                    ) {
-                        HomeDownload.enqueue(
-                            downloader,
-                            current,
-                            height,
-                            subs,
-                            name = if (current is HomeUiState.File) name else customName,
-                            clip = cut,
-                        )
-                        view.context.makeToast(startedText(downloader))
-                        homeViewModel.clear()
-                    }
-                }
+                homeViewModel.selectAudio(it)
             },
+            onFolder = homeViewModel::setFolder,
             onSchedule = { choice ->
                 view.slightHapticFeedback()
                 val ready = state as? HomeUiState.Ready
                 if (ready != null) {
-                    val prefs = homeDownloadPreferences(selectedHeight, subtitles, customName, clip)
+                    val prefs = homeDownloadPreferences(selectedHeight, subtitles, customName, clip, audioFormatId, folder)
                     com.mo3gza.downit.download.ScheduledDownloads.schedule(
                         context = view.context.applicationContext,
                         url = ready.url,
@@ -274,6 +295,8 @@ fun DownloadPageV2(
             favoriteHeight = favoriteHeight,
             subtitles = subtitles,
             actions = actions,
+            folder = folder,
+            audioFormatId = audioFormatId,
             clipUrl = clipUrl,
             onUseClip = {
                 view.slightHapticFeedback()
@@ -286,48 +309,50 @@ fun DownloadPageV2(
             clip = clip,
             destination = destination,
             running = running,
-        )
-        (state as? HomeUiState.File)?.let { file ->
-            val context = androidx.compose.ui.platform.LocalContext.current
-            FileDownloadDialog(
-                state = file,
-                name = customName ?: suggestedName,
-                onNameChange = actions.onNameChange,
-                onEditUrl = homeViewModel::onUrlChange,
-                onClose = homeViewModel::clear,
-                onDownload = { choice ->
-                    view.slightHapticFeedback()
-                    val name = customName ?: suggestedName
-                    guard.run(guardScope, check = { HomeDownload.check(file, 0, name, downloader) }) {
-                        HomeDownload.enqueue(
-                            downloader,
+            fileCard = { file ->
+                val context = androidx.compose.ui.platform.LocalContext.current
+                FileDownloadCard(
+                    inline = true,
+                    state = file,
+                    name = customName ?: suggestedName,
+                    onNameChange = actions.onNameChange,
+                    onEditUrl = homeViewModel::onUrlChange,
+                    onClose = homeViewModel::clear,
+                    onDownload = { choice ->
+                        view.slightHapticFeedback()
+                        val name = customName ?: suggestedName
+                        guard.run(guardScope, check = { HomeDownload.check(file, 0, name, downloader) }) {
+                            HomeDownload.enqueue(
+                                downloader,
+                                file,
+                                0,
+                                subtitles,
+                                name = name,
+                                clip = null,
+                                autoRetry = choice.autoRetry,
+                                folder = choice.folder,
+                            )
+                            context.makeToast(startedText(downloader))
+                            homeViewModel.clear()
+                        }
+                    },
+                    onSchedule = { whenTo, choice ->
+                        view.slightHapticFeedback()
+                        HomeDownload.scheduleFile(
+                            context.applicationContext,
                             file,
-                            0,
-                            subtitles,
-                            name = name,
-                            clip = null,
-                            autoRetry = choice.autoRetry,
-                            folder = choice.folder,
+                            customName ?: suggestedName,
+                            whenTo,
+                            choice.autoRetry,
+                            choice.folder,
                         )
-                        context.makeToast(startedText(downloader))
+                        context.makeToast(R.string.schedule_added)
                         homeViewModel.clear()
-                    }
-                },
-                onSchedule = { whenTo, choice ->
-                    view.slightHapticFeedback()
-                    HomeDownload.scheduleFile(
-                        context.applicationContext,
-                        file,
-                        customName ?: suggestedName,
-                        whenTo,
-                        choice.autoRetry,
-                        choice.folder,
-                    )
-                    context.makeToast(R.string.schedule_added)
-                    homeViewModel.clear()
-                },
-            )
-        }
+                    },
+                )
+            },
+        )
+
         DownloadGuardDialogs(guard)
     }
 
@@ -336,7 +361,7 @@ fun DownloadPageV2(
     if (moreFor != null) {
         MoreFormatsPage(
             ready = moreFor,
-            picks = HomePicks(selectedHeight, subtitles, customName, clip),
+            picks = HomePicks(selectedHeight, subtitles, customName, clip, folder),
             onDismiss = { showMore = false },
             onQueued = {
                 showMore = false
