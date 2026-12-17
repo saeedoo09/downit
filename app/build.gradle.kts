@@ -66,10 +66,10 @@ android {
         applicationId = "com.mo3gza.downit"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
+        versionCode = 6
         buildConfigField("String", "REPORT_URL", "\"$reportUrl\"")
 
-        versionName = "1.4"
+        versionName = "1.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
