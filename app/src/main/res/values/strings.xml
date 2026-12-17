@@ -597,7 +597,7 @@
     <string name="fetch_login_desc">It’s private, age-restricted or members-only. Add your cookies in Settings, then try again.</string>
     <string name="fetch_offline">No internet</string>
     <string name="fetch_offline_desc">Connect, then try again.</string>
-    <string name="favorite_hint">Long-press a quality to make it your favorite</string>
+    <string name="favorite_hint">Long-press a quality: favorite</string>
     <string name="favorite_set_to">%1$s is now your favorite</string>
     <string name="favorite_cleared">Favorite quality cleared</string>
     <string name="cut_pick">Pick the part to keep</string>

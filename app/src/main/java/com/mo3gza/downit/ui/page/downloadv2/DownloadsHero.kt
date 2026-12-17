@@ -355,7 +355,7 @@ fun DownloadsBackdrop(obstacles: SparkObstacles, paused: Boolean, height: Dp, mo
     val idle = rememberSparksOn()
     AnimatedVisibility(visible = idle, enter = fadeIn(tween(400)), exit = fadeOut(tween(400)), modifier = modifier) {
         Box(Modifier.fillMaxWidth().height(height).idleGrid()) {
-            GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Glow, paused = paused)
+            GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Numbers, paused = paused)
         }
     }
 }

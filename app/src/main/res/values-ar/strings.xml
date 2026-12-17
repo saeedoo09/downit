@@ -599,7 +599,7 @@
     <string name="fetch_login_desc">الفيديو خاص أو لسن معيّن أو للمشتركين بس. ضيف الكوكيز من الإعدادات وجرّب تاني.</string>
     <string name="fetch_offline">مفيش نت</string>
     <string name="fetch_offline_desc">اتصل بالنت وجرّب تاني.</string>
-    <string name="favorite_hint">دوس مطوّل على جودة عشان تبقى المفضلة</string>
+    <string name="favorite_hint">دوس مطوّل على جودة = المفضلة</string>
     <string name="favorite_set_to">%1$s بقت الجودة المفضلة</string>
     <string name="favorite_cleared">اتشالت الجودة المفضلة</string>
     <string name="cut_pick">اختار الجزء اللي عايزه</string>

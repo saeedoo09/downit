@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -108,6 +111,10 @@ internal fun ReadyCard(
     val space = remember(dir) { if (dir.isEmpty()) null else spaceOf(File(dir))?.takeIf { it.second > 0 } }
     val enough = space == null || need <= 0 || need < space.first
 
+    // The card is sized to fit one screen: a large system font would push its last rows out
+    // of sight, so inside it text grows no bigger than the default size.
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1f))) {
     Column(modifier = modifier.fillMaxSize().downitCard().padding(10.dp)) {
         Column(
             modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState()),
@@ -182,6 +189,7 @@ internal fun ReadyCard(
                 onClick = actions.onDownload,
             )
         }
+    }
     }
     if (cutOpen && clip != null) {
         CutSheet(duration = duration, clip = clip, onChange = actions.onClipChange, onDismiss = { cutOpen = false })
@@ -426,7 +434,7 @@ internal fun VideoHeaderRow(state: HomeUiState.Ready) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
             modifier =
-                Modifier.size(width = 112.dp, height = 63.dp).clip(DownitShapes.inner(10.dp)).background(DownitColors.Navy)
+                Modifier.size(width = 104.dp, height = 58.dp).clip(DownitShapes.inner(10.dp)).background(DownitColors.Navy)
         ) {
             if (!info.thumbnail.isNullOrEmpty())
                 AsyncImageImpl(

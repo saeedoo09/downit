@@ -189,7 +189,7 @@ fun DownitHomeContent(
                     .graphicsLayer { translationY = -scroll.value.toFloat() }
                     .idleGrid(glowY = if (showcase) 0.62f else 0.4f)
             ) {
-                GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Glow, paused = rest.resting)
+                GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Mixed, paused = rest.resting)
             }
         }
         // With a link in, the screen holds still: sites, link box, then the card down to
