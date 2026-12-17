@@ -16,7 +16,7 @@
 | مقاس مربع الشبكة | 48dp، خط في نص الشاشة بالظبط |
 | لون خطوط الشبكة | داكن: أبيض 3.5% · فاتح: أسود 5% |
 | التوهج | الأزرق الأساسي 10% داكن / 6% فاتح، نصف قطر 65% من العرض |
-| تلاشي الشبكة في الخلفية | الرئيسية من 70% · التنزيلات من 40% |
+| تلاشي الشبكة في الخلفية | آخر 120dp من الشبكة في الشاشتين |
 | الأزرق على الداكن | `#8DB2F5` (على الفاتح `primary`) |
 | درجات وضوح العناصر الطايرة | 10% · 16% · 24% · 34% · 48% · 65% |
 | حجم العنصر الطاير | من ×0.7 لـ ×1.9 (الكلمات لحد ×1.25) |
@@ -28,7 +28,7 @@
 ## 2. العناصر
 
 ### أ) الشبكة `Modifier.idleGrid()`
-خطوط رفيعة كل 48dp، وتوهج أزرق خفيف، وتلاشي لتحت في لون الصفحة.
+خطوط رفيعة كل 48dp، وتوهج أزرق خفيف، وآخر 120dp بيتلاشى في لون الصفحة (نفس التلاشي في الشاشتين).
 - **الرئيسية:** من أعلى الشاشة لحد قبل صندوق الرابط (حوالي 430dp)، والتوهج حوالين شكل المواقع.
 - **التنزيلات:** أعلى الصفحة (حوالي 422dp)، والتوهج فوق.
 
@@ -103,6 +103,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mo3gza.downit.ui.theme.isDownitDark
@@ -116,10 +117,10 @@ import kotlinx.coroutines.delay
 
 /**
  * @param glowY where the glow sits, as a fraction of the height (0 = top).
- * @param fadeFrom where the fade into the page background starts (0..1).
+ * @param fadeHeight how much of the bottom fades into the page (same on every screen).
  */
 @Composable
-fun Modifier.idleGrid(glowY: Float = 0.05f, fadeFrom: Float = 0.4f): Modifier {
+fun Modifier.idleGrid(glowY: Float = 0.05f, fadeHeight: Dp = 120.dp): Modifier {
     val dark = isDownitDark
     val line = if (dark) Color.White.copy(alpha = 0.035f) else Color.Black.copy(alpha = 0.05f)
     val glow = MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.10f else 0.06f)
@@ -140,7 +141,8 @@ fun Modifier.idleGrid(glowY: Float = 0.05f, fadeFrom: Float = 0.4f): Modifier {
         val c = Offset(size.width / 2, size.height * glowY)
         val r = size.width * 0.65f
         drawCircle(Brush.radialGradient(listOf(glow, Color.Transparent), center = c, radius = r), r, c)
-        drawRect(Brush.verticalGradient(fadeFrom to Color.Transparent, 1f to bg))
+        val fade = fadeHeight.toPx().coerceAtMost(size.height)
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, bg), startY = size.height - fade, endY = size.height))
     }
 }
 
@@ -370,7 +372,7 @@ val obstacles = rememberSparkObstacles()
 Box(Modifier.fillMaxSize()) {
     // الشبكة + العناصر الطايرة: من فوق لحد قبل صندوق الرابط، في وضع الخمول بس
     if (idle) {
-        Box(Modifier.fillMaxWidth().height(430.dp).idleGrid(glowY = 0.55f, fadeFrom = 0.7f)) {
+        Box(Modifier.fillMaxWidth().height(430.dp).idleGrid(glowY = 0.55f)) {
             GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Mixed, count = 12)
         }
     }
