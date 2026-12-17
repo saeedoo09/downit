@@ -1,0 +1,540 @@
+# Downit — عناصر وضع الخمول (الرئيسية + التنزيلات)
+
+ملف واحد فيه وصف كل عنصر اتضاف في التصور، والكود بتاعه.
+التصور: https://claude.ai/artifact/JNZ93y7dHV1d7Q3YxrmF6p (لوحتا «الرئيسية · خمول» و«التنزيلات · خمول»).
+
+> الكود في القسم «الكود المشترك» اتعمله build جوه المشروع ونجح (`compileGenericDebugKotlin`).
+> مقتطفات التركيب في الشاشتين (القسمين 3 و4) دليل للتعديل ومتعملهاش build لوحدها.
+> ولا حاجة من دي اتجربت على موبايل.
+
+---
+
+## 1. القيم الثابتة (Tokens)
+
+| العنصر | القيمة |
+|---|---|
+| مقاس مربع الشبكة | 48dp، خط في نص الشاشة بالظبط |
+| لون خطوط الشبكة | داكن: أبيض 3.5% · فاتح: أسود 5% |
+| التوهج | الأزرق الأساسي 10% داكن / 6% فاتح، نصف قطر 65% من العرض |
+| تلاشي الشبكة في الخلفية | الرئيسية من 70% · التنزيلات من 40% |
+| الأزرق على الداكن | `#8DB2F5` (على الفاتح `primary`) |
+| درجات وضوح العناصر الطايرة | 10% · 16% · 24% · 34% · 48% · 65% |
+| حجم العنصر الطاير | من ×0.7 لـ ×1.9 (الكلمات لحد ×1.25) |
+| مدة ظهور العنصر الواحد | من 5.5 لـ 9 ثواني |
+| خط العناصر | أرقام 13sp · كلمات 11sp · أسهم 18sp SemiBold |
+| عداد السرعة في الخمول | 12.4 → 12.8 → 13.1 → 12.6 → 12.2 → 13.0 → 12.5، رقم كل 1.6 ثانية |
+| سرعة السهم في المربع | `6.2 − min(MB/s,20)×0.25` ثانية، أقل حاجة 2.6 (في الخمول ≈ 3.1 ث) |
+
+## 2. العناصر
+
+### أ) الشبكة `Modifier.idleGrid()`
+خطوط رفيعة كل 48dp، وتوهج أزرق خفيف، وتلاشي لتحت في لون الصفحة.
+- **الرئيسية:** من أعلى الشاشة لحد قبل صندوق الرابط (حوالي 430dp)، والتوهج حوالين شكل المواقع.
+- **التنزيلات:** أعلى الصفحة (حوالي 422dp)، والتوهج فوق.
+
+### ب) العناصر الطايرة `GridSparks`
+- عناصر بتظهر في مربع من الشبكة: تطلع 8dp لفوق وهي بتظهر (12% من مدتها)، تفضل (لحد 55%)، تختفي وهي طالعة 4dp (لحد 70%)، وبعدين تستنى شوية وتظهر **في مربع تاني**.
+- كل مرة بتظهر بحجم جديد ووضوح جديد، ولونها أزرق (55%) أو أبيض.
+- مربعين مش بيتاخدوا في نفس الوقت، والعنصر مش بيرجع لنفس مربعه اللي فات.
+- بيبعدوا 14dp عن أي حاجة متعلّم عليها `sparkObstacle` (العنوان، السويتش، المواقع، السرعة، المربع، البحث).
+- كلمتي Download وUpload مش بيظهروا قريب من الحواف (أقل من 70dp) عشان ماتتقصش.
+- **الرئيسية:** `SparkSet.Mixed` فيها 12 عنصر: أرقام 50%، Download 12%، Upload 10%، ↓ 14%، ↑ 14%.
+- **التنزيلات:** `SparkSet.Numbers` فيها أرقام بس.
+- مخفية عن TalkBack، وبتتقفل لو المستخدم قافل الحركة من الموبايل.
+
+### ج) الرئيسية
+1. **من غير عنوان ولا نقط:** شلنا `DownitTitleBar` و"Downit".
+2. **سويتش بيانات الجوال أصغر:** كبسولة ارتفاعها 36dp، أيقونة 14dp، خط 12sp، والسويتش ×0.8، وفي الركن.
+3. **شكل المواقع أصغر:** ×0.72، والخطوط اللي بتوصل للأيقونات وضوحها 40% بدل 55%، عشان ميبقاش أول حاجة تشد العين.
+4. **صندوق الرابط تحت شكل المواقع.**
+5. **زرار «لصق» ← «تنزيل»:**
+   - لو الصندوق فاضي، الزرار مكتوب عليه «لصق» وبيلصق.
+   - لو فيه رابط، الزرار يبقى «تنزيل» بأيقونة سهم، وجنبه زرار X للمسح.
+   - «تنزيل» لو الجودات جاهزة بيبدأ التنزيل، ولو لسه بيبعت أو حصل خطأ بيعيد المحاولة.
+   - تحت الصندوق سطر توضيحي: «الصق رابطًا من أي موقع من هذه المواقع».
+
+### د) التنزيلات (مفيش تنزيلات شغالة)
+1. **الجزء العلوي ظاهر دايمًا** (كان بيختفي).
+2. **العداد:** فوقه «عرض توضيحي · لا توجد تنزيلات الآن»، وبيعدّي على أرقام وهمية كل 1.6 ثانية، والأرقام بتطلع من تحت زي التنزيل الحقيقي.
+3. **المربع المايل -4°:** السهم بينزل بنفس سرعة التنزيل الحقيقي (≈ 3.1 ث)، وبنفس الوضوح (البرواز 22%، السهم 60%).
+4. **تحت العداد:** «الصق رابطًا في الرئيسية لبدء التنزيل».
+5. **أرقام طايرة في الشبكة:** `SparkSet.Numbers`.
+6. أول ما يبدأ تنزيل حقيقي، كل ده يتحول للسرعة الحقيقية.
+
+---
+
+## 3. الكود المشترك — `ui/page/downloadv2/IdleDecor.kt`
+
+```kotlin
+package com.mo3gza.downit.ui.page.downloadv2
+
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mo3gza.downit.ui.theme.isDownitDark
+import java.util.Locale
+import kotlin.random.Random
+import kotlinx.coroutines.delay
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. The grid: thin lines every 48dp, a faint blue glow, fading into the page.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * @param glowY where the glow sits, as a fraction of the height (0 = top).
+ * @param fadeFrom where the fade into the page background starts (0..1).
+ */
+@Composable
+fun Modifier.idleGrid(glowY: Float = 0.05f, fadeFrom: Float = 0.4f): Modifier {
+    val dark = isDownitDark
+    val line = if (dark) Color.White.copy(alpha = 0.035f) else Color.Black.copy(alpha = 0.05f)
+    val glow = MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.10f else 0.06f)
+    val bg = MaterialTheme.colorScheme.background
+    return clipToBounds().drawBehind {
+        val step = 48.dp.toPx()
+        val stroke = 1.dp.toPx()
+        var x = (size.width / 2) % step
+        while (x < size.width) {
+            drawLine(line, Offset(x, 0f), Offset(x, size.height), stroke)
+            x += step
+        }
+        var y = step
+        while (y < size.height) {
+            drawLine(line, Offset(0f, y), Offset(size.width, y), stroke)
+            y += step
+        }
+        val c = Offset(size.width / 2, size.height * glowY)
+        val r = size.width * 0.65f
+        drawCircle(Brush.radialGradient(listOf(glow, Color.Transparent), center = c, radius = r), r, c)
+        drawRect(Brush.verticalGradient(fadeFrom to Color.Transparent, 1f to bg))
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. Things the sparks must not cover (title, switch, sites, search, ...).
+//    Each one marks itself with Modifier.sparkObstacle(obstacles).
+// ─────────────────────────────────────────────────────────────────────────────
+
+class SparkObstacles {
+    internal val rects: SnapshotStateList<Rect> = mutableStateListOf()
+    internal val byKey = HashMap<Any, Int>()
+
+    internal fun put(key: Any, rect: Rect) {
+        val i = byKey[key]
+        if (i == null) {
+            byKey[key] = rects.size
+            rects.add(rect)
+        } else if (rects[i] != rect) rects[i] = rect
+    }
+}
+
+@Composable fun rememberSparkObstacles() = remember { SparkObstacles() }
+
+/** Marks this element (its bounds on screen) as a place sparks keep away from. */
+fun Modifier.sparkObstacle(obstacles: SparkObstacles, key: Any): Modifier =
+    onGloballyPositioned { obstacles.put(key, it.boundsInRoot()) }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3. Sparks: numbers / words / arrows that appear in one grid square, stay a
+//    moment, fade out, then come back in a different square, each time with a
+//    new size and a new strength.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum class SparkSet {
+    /** Downloads page: speed numbers only. */
+    Numbers,
+
+    /** Home: numbers, "Download", "Upload", ↓ and ↑. */
+    Mixed,
+}
+
+private const val CELL_DP = 48
+private val Strengths = floatArrayOf(0.10f, 0.16f, 0.24f, 0.34f, 0.48f, 0.65f)
+
+private fun randomSpark(set: SparkSet, rnd: Random): String {
+    fun number(): String {
+        val v =
+            when (rnd.nextInt(3)) {
+                0 -> rnd.nextDouble(0.2, 2.9)
+                1 -> rnd.nextDouble(3.0, 9.9)
+                else -> rnd.nextDouble(10.0, 48.0)
+            }
+        return String.format(Locale.US, "%.1f", v)
+    }
+    if (set == SparkSet.Numbers) return number()
+    val r = rnd.nextFloat()
+    return when {
+        r < 0.50f -> number()
+        r < 0.62f -> "Download"
+        r < 0.72f -> "Upload"
+        r < 0.86f -> "\u2193"
+        else -> "\u2191"
+    }
+}
+
+private class Spark {
+    var cell by mutableStateOf<Pair<Int, Int>?>(null)
+    var text by mutableStateOf("")
+    var scale by mutableStateOf(1f)
+    var strength by mutableStateOf(0f)
+    var blue by mutableStateOf(true)
+    val progress = Animatable(0f)
+}
+
+/**
+ * Fills its box with [count] sparks. Draw it in the same box as [idleGrid] so
+ * the squares line up. Turns itself off when the phone asks for no animations.
+ */
+@Composable
+fun GridSparks(
+    obstacles: SparkObstacles,
+    modifier: Modifier = Modifier,
+    set: SparkSet = SparkSet.Mixed,
+    count: Int = 12,
+) {
+    val context = LocalContext.current
+    val still = remember {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+    if (still) return
+    val accent = if (isDownitDark) Color(0xFF8DB2F5) else MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onSurface
+    val density = LocalDensity.current
+    var origin by remember { mutableStateOf(Offset.Zero) }
+
+    BoxWithConstraints(
+        modifier
+            .clipToBounds()
+            .onGloballyPositioned { origin = it.boundsInRoot().topLeft }
+            .clearAndSetSemantics {} // decoration only, nothing for TalkBack
+    ) {
+        val widthDp = maxWidth.value
+        val heightDp = maxHeight.value
+        // Columns line up with idleGrid: one line sits on the centre.
+        val firstX = (widthDp / 2f) % CELL_DP
+        val cols = ((widthDp - firstX) / CELL_DP).toInt()
+        val rows = ((heightDp - 30f) / CELL_DP).toInt() // the faded bottom stays empty
+        val sparks = remember(count) { List(count) { Spark() } }
+
+        fun blocked(cx: Float, cy: Float): Boolean =
+            with(density) {
+                val px = Offset(origin.x + cx.dp.toPx(), origin.y + cy.dp.toPx())
+                val margin = 14.dp.toPx()
+                obstacles.rects.any { r ->
+                    px.x in (r.left - margin)..(r.right + margin) && px.y in (r.top - margin)..(r.bottom + margin)
+                }
+            }
+
+        sparks.forEachIndexed { index, spark ->
+            LaunchedEffect(spark, cols, rows) {
+                val rnd = Random(index * 7919 + System.nanoTime())
+                delay(rnd.nextLong(0, 6000)) // start at different moments
+                var last: Pair<Int, Int>? = null
+                while (true) {
+                    val text = randomSpark(set, rnd)
+                    val wide = text.length > 4
+                    val taken = sparks.mapNotNull { it.cell }.toSet()
+                    val free =
+                        (0 until rows).flatMap { r -> (0 until cols).map { c -> c to r } }.filter { (c, r) ->
+                            val cx = firstX + c * CELL_DP + CELL_DP / 2f
+                            val cy = r * CELL_DP + CELL_DP / 2f
+                            (c to r) != last && (c to r) !in taken && !blocked(cx, cy) &&
+                                (!wide || cx in 70f..(widthDp - 70f)) // words never touch the edges
+                        }
+                    if (free.isEmpty()) {
+                        delay(1500)
+                        continue
+                    }
+                    val cell = free[rnd.nextInt(free.size)]
+                    spark.text = text
+                    spark.scale = rnd.nextDouble(0.7, if (wide) 1.25 else 1.9).toFloat()
+                    spark.strength = Strengths[rnd.nextInt(Strengths.size)]
+                    spark.blue = rnd.nextFloat() < 0.55f
+                    spark.cell = cell
+                    last = cell
+                    spark.progress.snapTo(0f)
+                    spark.progress.animateTo(1f, tween(rnd.nextInt(5500, 9000), easing = LinearEasing))
+                    spark.cell = null
+                }
+            }
+        }
+
+        sparks.forEach { spark ->
+            val cell = spark.cell ?: return@forEach
+            val (c, r) = cell
+            val arrow = spark.text == "\u2193" || spark.text == "\u2191"
+            val word = spark.text.length > 4
+            Box(
+                modifier = Modifier.offset((firstX + c * CELL_DP).dp, (r * CELL_DP).dp).size(CELL_DP.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = spark.text,
+                    color = if (spark.blue) accent else ink,
+                    fontSize = if (arrow) 18.sp else if (word) 11.sp else 13.sp,
+                    fontWeight = if (arrow) FontWeight.SemiBold else FontWeight.Medium,
+                    style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
+                    softWrap = false,
+                    maxLines = 1,
+                    modifier =
+                        Modifier.wrapContentSize(unbounded = true).graphicsLayer {
+                            // 0–12%: rise 8dp and fade in · 12–55%: stay · 55–70%: fade out rising 4dp · then gone
+                            val p = spark.progress.value
+                            val a =
+                                when {
+                                    p < 0.12f -> p / 0.12f
+                                    p < 0.55f -> 1f
+                                    p < 0.70f -> 1f - (p - 0.55f) / 0.15f
+                                    else -> 0f
+                                }
+                            val dy =
+                                when {
+                                    p < 0.12f -> 8f * (1f - p / 0.12f)
+                                    p < 0.55f -> 0f
+                                    else -> -4f * ((p - 0.55f) / 0.15f).coerceAtMost(1f)
+                                }
+                            alpha = a * spark.strength
+                            translationY = dy.dp.toPx()
+                            scaleX = spark.scale
+                            scaleY = spark.scale
+                        },
+                )
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 4. Downloads page with nothing running: the speed counter keeps moving with
+//    sample values, at the same pace (and the same arrow speed) as a real one.
+// ─────────────────────────────────────────────────────────────────────────────
+
+private val DemoSpeeds = doubleArrayOf(12.4, 12.8, 13.1, 12.6, 12.2, 13.0, 12.5)
+
+/** Steps through [DemoSpeeds] every 1.6 s, in MB/s. */
+@Composable
+fun rememberDemoSpeed(): Double {
+    var i by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1600)
+            i = (i + 1) % DemoSpeeds.size
+        }
+    }
+    return DemoSpeeds[i]
+}
+```
+
+---
+
+## 4. التركيب في الرئيسية — `DownitHome.kt` / `SupportedSites.kt`
+
+### 4.1 ترتيب الشاشة (بدل العنوان + الصندوق فوق المواقع)
+
+```kotlin
+val obstacles = rememberSparkObstacles()
+Box(Modifier.fillMaxSize()) {
+    // الشبكة + العناصر الطايرة: من فوق لحد قبل صندوق الرابط، في وضع الخمول بس
+    if (idle) {
+        Box(Modifier.fillMaxWidth().height(430.dp).idleGrid(glowY = 0.55f, fadeFrom = 0.7f)) {
+            GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Mixed, count = 12)
+        }
+    }
+    Column(/* نفس الـ Column الحالي */) {
+        // بدل DownitTitleBar: السويتش لوحده في الركن
+        Row(Modifier.fillMaxWidth().padding(top = 44.dp), horizontalArrangement = Arrangement.End) {
+            DataSwitchPill(
+                visible = showDataSwitch,
+                checked = dataAllowed,
+                onCheckedChange = onDataAllowedChange,
+                modifier = Modifier.sparkObstacle(obstacles, "switch"),
+            )
+        }
+        // CopiedLinkBar زي ما هو
+        AnimatedVisibility(visible = idle /* نفس الدخول والخروج */) {
+            SupportedSites(
+                scale = 0.72f,
+                modifier = Modifier.padding(top = 12.dp).sparkObstacle(obstacles, "sites"),
+            )
+        }
+        LinkBox(
+            url = url,
+            fetching = state is HomeUiState.Fetching,
+            ready = state is HomeUiState.Ready,
+            onUrlChange = actions.onUrlChange,
+            onPaste = actions.onPaste,
+            onClear = actions.onClear,
+            onDownload = actions.onDownload,
+            onRetry = actions.onRetry,
+        )
+        if (idle) Text(stringResource(R.string.paste_hint), style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+        // باقي المحتوى (الجودات، الكروت...) زي ما هو
+    }
+}
+```
+
+### 4.2 `SupportedSites` — حجم أصغر وخطوط أهدى
+
+```kotlin
+fun SupportedSites(modifier: Modifier = Modifier, scale: Float = 1f) {
+    // الارتفاع: 214.dp * scale
+    // val k = min(1f, size.width / (2f * 166.dp.toPx())) * scale
+    // كل مقاسات الـ dp جوه الرسم (30/24/19/18/2) تتضرب في scale
+    // drawLine(ink.copy(alpha = 0.40f * p), ...)   // كانت 0.55
+    // DownitBrandMark(size = 40.dp * scale, ...)
+}
+```
+
+### 4.3 `DataSwitchPill` — أصغر
+
+```kotlin
+Row(
+    modifier = Modifier.height(36.dp).clip(shape)
+        .background(MaterialTheme.colorScheme.surfaceContainer)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+        .clickable { /* زي ما هو */ }
+        .padding(start = 12.dp, end = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Icon(DownitIcons.SignalCellular4Bar, null, tint = ink, modifier = Modifier.size(14.dp))
+    Spacer(Modifier.width(8.dp))
+    Text(stringResource(R.string.mobile_data), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    Spacer(Modifier.width(8.dp))
+    DownitSwitch(checked = checked, modifier = Modifier.graphicsLayer { scaleX = 0.8f; scaleY = 0.8f })
+}
+```
+
+### 4.4 `LinkBox` — «لصق» يتحول لـ «تنزيل»
+
+```kotlin
+trailing = {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (url.isNotEmpty())
+            KeptSmallIconButton(icon = DownitIcons.Close, contentDescription = stringResource(R.string.clear_link), onClick = onClear)
+        val hasUrl = url.isNotEmpty()
+        Row(
+            modifier = Modifier.clip(DownitShapes.capsule)
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable { if (!hasUrl) onPaste() else if (ready) onDownload() else onRetry() }
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(if (hasUrl) DownitIcons.Download else DownitIcons.Paste, null,
+                tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+            Text(stringResource(if (hasUrl) R.string.download else R.string.paste),
+                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+        }
+    }
+}
+```
+
+
+---
+
+## 5. التركيب في التنزيلات — `DownloadsHero.kt` / `VideoListPage.kt`
+
+### 5.1 `DownloadsHero` — ظاهر دايمًا ومعاه عرض في الخمول
+
+```kotlin
+@Composable
+fun DownloadsHero(obstacles: SparkObstacles, modifier: Modifier = Modifier, downloader: DownloaderV2 = koinInject()) {
+    val speed = rememberTotalSpeed(downloader)         // null = مفيش تنزيل شغال
+    val demo = rememberDemoSpeed()
+    val idle = speed == null
+    val mbps = if (idle) demo else speed!! / 1_048_576.0
+    val text = String.format(Locale.US, "%.1f", mbps)
+    val faint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+    Row(
+        modifier = modifier.fillMaxWidth().height(150.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(Modifier.sparkObstacle(obstacles, "speed"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(if (idle) R.string.speed_demo_label else R.string.current_speed),
+                style = MaterialTheme.typography.labelSmall, color = faint)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RollingNumber(text)
+                    Text("MB/s", style = MaterialTheme.typography.labelSmall, color = faint, modifier = Modifier.padding(bottom = 4.dp))
+                }
+            }
+            if (idle) Text(stringResource(R.string.speed_demo_hint), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Box(Modifier.sparkObstacle(obstacles, "square")) { DropSquare(mbps) }   // نفس سرعة السهم
+    }
+}
+```
+
+### 5.2 `VideoListPage` — الشبكة + الأرقام الطايرة
+
+```kotlin
+val obstacles = rememberSparkObstacles()
+// صندوق الشبكة اللي ورا الـ LazyColumn (380dp ويتحرك مع السكرول):
+Box(Modifier.fillMaxWidth().height(380.dp).graphicsLayer { translationY = gridShift }.idleGrid()) {
+    GridSparks(obstacles, Modifier.fillMaxSize(), set = SparkSet.Numbers, count = 12)
+}
+// في الهيدر:
+DownitTitleBar(title = ..., modifier = Modifier.sparkObstacle(obstacles, "title"), ...)
+DownloadsHero(obstacles)
+// خانة البحث:
+KeptSearchField(..., modifier = Modifier.sparkObstacle(obstacles, "search"))
+```
+
+---
+
+## 6. النصوص الجديدة
+
+```xml
+<!-- values-ar/strings.xml -->
+<string name="speed_demo_label">عرض توضيحي · لا توجد تنزيلات الآن</string>
+<string name="speed_demo_hint">الصق رابطًا في الرئيسية لبدء التنزيل</string>
+<string name="paste_hint">الصق رابطًا من أي موقع من هذه المواقع</string>
+
+<!-- values/strings.xml -->
+<string name="speed_demo_label">Preview · nothing downloading</string>
+<string name="speed_demo_hint">Paste a link on Home to start a download</string>
+<string name="paste_hint">Paste a link from any of these sites</string>
+```
+
+## 7. ملاحظات
+- العناصر الطايرة بترسم بـ `graphicsLayer` (شفافية/حجم/حركة)، فمش بتعمل recomposition كل فريم. الـ recomposition بيحصل بس لما عنصر ينط لمربع جديد (كل 5–9 ثواني لكل عنصر).
+- لو المستخدم قافل الحركة من الموبايل (Animator duration = 0): العناصر الطايرة مش بتظهر، والعداد والسهم بيثبتوا.
+- القيم الوهمية في الخمول مكتوب جنبها «عرض توضيحي»، عشان محدش يفتكر إن فيه تنزيل شغال.
