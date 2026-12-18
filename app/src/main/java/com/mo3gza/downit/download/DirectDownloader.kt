@@ -41,7 +41,8 @@ class DirectDownloader(
     private val size: Long,
     private val resumable: Boolean,
 ) {
-    private data class Part(val start: Long, val end: Long, var pos: Long) {
+    // pos is written by its worker and read by the progress saver on another thread.
+    private data class Part(val start: Long, val end: Long, @Volatile var pos: Long) {
         val done: Boolean
             get() = end >= 0 && pos > end
     }
@@ -109,7 +110,8 @@ class DirectDownloader(
             saveParts(parts)
 
             val counter = AtomicLong(parts.sumOf { it.pos - it.start })
-            coroutineScope {
+            // Saved in finally too: a pause keeps the last bytes, not the last half-second tick.
+            try { coroutineScope {
                 val reporter = launch {
                     var last = counter.get()
                     var smooth = 0.0
@@ -134,9 +136,11 @@ class DirectDownloader(
                 val workers = parts.filter { !it.done }.map { part -> launch { fetchPart(url, part, counter) } }
                 workers.forEach { it.join() }
                 reporter.cancel()
+            } } finally {
+                saveParts(parts)
             }
-            saveParts(parts)
-            if (size > 0 && partFile.length() != size) throw IOException("Incomplete file")
+            // The file is preallocated, so its length says nothing: every range must be done.
+            if (parts.any { it.end >= 0 && !it.done }) throw IOException("Incomplete file")
             store.removeValueForKey(key)
             partFile
         }
@@ -181,6 +185,9 @@ class DirectDownloader(
                         throw LinkExpiredException(response.code)
                     !response.isSuccessful -> throw IOException("HTTP Error ${response.code}")
                     ranged && response.code != 206 -> throw NotResumableException()
+                    // A server that answers with other bytes than asked would corrupt the file.
+                    ranged && rangeStart(response.header("Content-Range")).let { it != null && it != part.pos } ->
+                        throw NotResumableException()
                 }
                 val body = response.body
                 RandomAccessFile(partFile, "rw").use { raf ->
@@ -209,6 +216,10 @@ class DirectDownloader(
     }
 
     companion object {
+        /** The first byte of a `Content-Range: bytes a-b/total` header, or null when absent or unreadable. */
+        internal fun rangeStart(header: String?): Long? =
+            header?.let { Regex("""bytes\s+(\d+)-""").find(it)?.groupValues?.get(1)?.toLongOrNull() }
+
         fun sha1(text: String): String =
             MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
     }

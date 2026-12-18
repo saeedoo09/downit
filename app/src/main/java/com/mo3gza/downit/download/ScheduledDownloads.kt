@@ -136,8 +136,18 @@ object ScheduledDownloads {
         val task =
             item.direct?.let { Task(url = item.url, type = it, preferences = item.preferences) }
                 ?: Task(url = item.url, preferences = item.preferences)
-        downloader.enqueue(task)
-        if (!item.autoRetry) downloader.setAutoRetry(task, false)
+        // The retry choice goes in with the task: set afterwards, a failure in the first
+        // moments could already have been retried.
+        val title = item.direct?.fileName ?: item.title.ifBlank { item.url }
+        downloader.enqueue(
+            task,
+            Task.State(
+                Task.DownloadState.Idle,
+                null,
+                Task.ViewState(url = item.url, title = title),
+                Task.Meta(autoRetry = item.autoRetry),
+            ),
+        )
     }
 
     /** Start everything whose time has come. */

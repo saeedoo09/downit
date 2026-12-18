@@ -43,11 +43,13 @@ object DirectFiles {
     /** Moves the finished `.part` into place and records it; returns the final path (or SD-card URI). */
     fun finish(task: Task, part: File, file: Task.TypeInfo.DirectFile): String {
         val prefs = task.preferences
-        val kind = FileKind.of(file.fileName, file.mime)
+        // Cleaned again here: a task restored from a backup file never went through the probe.
+        val name = sanitizeFileName(file.fileName).ifBlank { "download" }
+        val kind = FileKind.of(name, file.mime)
         val path =
             if (prefs.sdcard && prefs.sdcardUri.isNotEmpty()) {
                 val staging = context.getSdcardTempDir(DirectDownloader.sha1(task.id)).apply { mkdirs() }
-                val staged = File(staging, file.fileName)
+                val staged = File(staging, name)
                 if (!part.renameTo(staged)) {
                     part.copyTo(staged, overwrite = true)
                     part.delete()
@@ -55,7 +57,7 @@ object DirectFiles {
                 FileUtil.moveFilesToSdcard(staging, prefs.sdcardUri).getOrThrow().first()
             } else {
                 val dir = targetDir(task, kind).apply { mkdirs() }
-                val dest = uniqueFile(dir, file.fileName)
+                val dest = uniqueFile(dir, name)
                 if (!part.renameTo(dest)) {
                     // Different volume: copy, then drop the part.
                     part.copyTo(dest, overwrite = false)

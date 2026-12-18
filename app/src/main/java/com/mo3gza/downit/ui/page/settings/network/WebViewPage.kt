@@ -36,7 +36,6 @@ import com.mo3gza.downit.util.PreferenceUtil.updateString
 import com.mo3gza.downit.util.USER_AGENT_STRING
 import com.mo3gza.downit.util.connectWithDelimiter
 
-private const val TAG = "WebViewPage"
 
 data class Cookie(
     val domain: String = "",
@@ -79,7 +78,6 @@ private fun String.toDomain(): String {
 fun WebViewPage(cookiesViewModel: CookiesViewModel, onDismissRequest: () -> Unit) {
 
     val state by cookiesViewModel.stateFlow.collectAsStateWithLifecycle()
-    Log.d(TAG, state.editingCookieProfile.url)
 
     val cookieManager = CookieManager.getInstance()
     val cookieSet = remember { mutableSetOf<Cookie>() }
@@ -139,7 +137,7 @@ fun WebViewPage(cookiesViewModel: CookiesViewModel, onDismissRequest: () -> Unit
                     view: WebView?,
                     request: WebResourceRequest?,
                 ): Boolean {
-                    return if (request?.url?.scheme?.contains("http") == true)
+                    return if (request?.url?.scheme?.lowercase() in setOf("http", "https"))
                         super.shouldOverrideUrlLoading(view, request)
                     else true
                 }

@@ -34,7 +34,7 @@ class CrashReportActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val errorMessage: String = intent.getStringExtra("error_report").toString()
+        val errorMessage: String = intent.getStringExtra("error_report").orEmpty()
 
         setContent {
             SettingsProvider(WindowWidthSizeClass.Compact) {

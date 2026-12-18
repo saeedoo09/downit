@@ -254,11 +254,14 @@ fun DownloadPageV2(
     var clipUrl by remember { mutableStateOf<String?>(null) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     androidx.compose.runtime.DisposableEffect(lifecycle) {
+        // One pending check at a time, dropped when the page goes away.
+        var pending: Runnable? = null
         val observer =
             androidx.lifecycle.LifecycleEventObserver { _, event ->
-                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME)
-                    view.postDelayed(
-                        {
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    pending?.let(view::removeCallbacks)
+                    pending =
+                        Runnable {
                             val text = runCatching { clipboardManager.getText()?.text }.getOrNull().orEmpty()
                             val link = com.mo3gza.downit.util.matchUrlFromString(text)
                             val seen = com.mo3gza.downit.util.PreferenceUtil.run { com.mo3gza.downit.util.LAST_CLIP.getString() }
@@ -266,12 +269,15 @@ fun DownloadPageV2(
                                 link.takeIf {
                                     it.isNotEmpty() && it.hashCode().toString() != seen && homeViewModel.url.value.isEmpty()
                                 }
-                        },
-                        400,
-                    )
+                        }
+                    view.postDelayed(pending, 400)
+                }
             }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            pending?.let(view::removeCallbacks)
+        }
     }
     fun markClipSeen() {
         clipUrl?.let { com.mo3gza.downit.util.PreferenceUtil.run { com.mo3gza.downit.util.LAST_CLIP.updateString(it.hashCode().toString()) } }

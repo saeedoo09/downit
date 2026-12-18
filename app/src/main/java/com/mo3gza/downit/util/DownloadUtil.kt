@@ -544,6 +544,8 @@ object DownloadUtil {
         playlistItem: Int = 0,
         taskId: String,
         downloadPreferences: DownloadPreferences,
+        /** True once the user paused or cancelled: no further retry is started. */
+        isCancelled: () -> Boolean = { false },
         progressCallback: ((Float, Long, String) -> Unit)?,
     ): Result<List<String>> {
         if (videoInfo == null)
@@ -704,7 +706,6 @@ object DownloadUtil {
                     // afterwards (the old scan matched the title inside the path).
                     if (!sdcard) addCommands(listOf("--print-to-file", "after_move:filepath", pathsFile.absolutePath))
 
-                    for (s in request.buildCommand()) Log.d(TAG, s)
                 }
                 .runCatching {
                     executeWithRetries(
@@ -721,6 +722,7 @@ object DownloadUtil {
                             )!!
                         },
                         callback = progressCallback,
+                        isCancelled = isCancelled,
                     )
                 }
                 .onFailure { th ->
@@ -762,6 +764,7 @@ object DownloadUtil {
         pickedFormat: String = "",
         youtubeArgs: (client: String) -> String = { "youtube:player_client=$it" },
         callback: ((Float, Long, String) -> Unit)?,
+        isCancelled: () -> Boolean = { false },
     ): YoutubeDLResponse {
         var attempt = 0
         while (true) {
@@ -778,9 +781,16 @@ object DownloadUtil {
                 ) {
                     throw e // the downloader resumes it when a connection returns
                 }
+                if (isCancelled()) throw e
                 attempt++
-                Log.w(TAG, "download failed ($kind), retry $attempt/${RetryLadder.MAX_RETRIES}: ${e.message}")
-                Thread.sleep(1500L * attempt)
+                Log.w(TAG, "download failed ($kind), retry $attempt/${RetryLadder.MAX_RETRIES}")
+                // Short slices: a pause or cancel during the wait stops here instead of
+                // starting yt-dlp again behind a task the UI shows as stopped.
+                val until = System.currentTimeMillis() + 1500L * attempt
+                while (System.currentTimeMillis() < until) {
+                    if (isCancelled()) throw e
+                    Thread.sleep(100)
+                }
                 RetryLadder.options(attempt, pickedFormat.isNotEmpty(), audioOnly, youtubeArgs).forEach { (key, value) ->
                     if (value == null) request.addOption(key) else request.addOption(key, value)
                 }
@@ -874,7 +884,8 @@ object DownloadUtil {
                     }
                     addOption(
                         "--config-locations",
-                        FileUtil.writeContentToFile(template.template, context.getConfigFile())
+                        // One file per task: two commands running together no longer overwrite each other's.
+                        FileUtil.writeContentToFile(template.template, context.getConfigFile("_" + taskId.hashCode().toUInt()))
                             .absolutePath,
                     )
                     if (cookies) {
@@ -916,7 +927,8 @@ object DownloadUtil {
                     }
                     addOption(
                         "--config-locations",
-                        FileUtil.writeContentToFile(template.template, context.getConfigFile())
+                        // One file per task: two commands running together no longer overwrite each other's.
+                        FileUtil.writeContentToFile(template.template, context.getConfigFile("_" + taskId.hashCode().toUInt()))
                             .absolutePath,
                     )
                     if (cookies) {

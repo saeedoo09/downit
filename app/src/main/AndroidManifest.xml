@@ -31,7 +31,7 @@
 
     <application
         android:name=".App"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
@@ -78,7 +78,11 @@
             android:name=".DownloadService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="specialUse" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started downloads of videos and files, kept running until they finish" />
+        </service>
 
         <activity
             android:name=".MainActivity"
@@ -113,7 +117,9 @@
                 android:resource="@xml/provider_paths" />
         </provider>
 
-        <receiver android:name=".NotificationActionReceiver" />
+        <receiver
+            android:name=".NotificationActionReceiver"
+            android:exported="false" />
         <receiver
             android:name=".download.ScheduledDownloadReceiver"
             android:exported="false">

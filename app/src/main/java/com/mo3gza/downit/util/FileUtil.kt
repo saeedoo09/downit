@@ -7,7 +7,6 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
-import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.annotation.CheckResult
 import androidx.core.content.FileProvider
@@ -15,7 +14,6 @@ import androidx.documentfile.provider.DocumentFile
 import com.mo3gza.downit.App.Companion.context
 import com.mo3gza.downit.R
 import java.io.File
-import okhttp3.internal.closeQuietly
 
 const val AUDIO_REGEX = "(mp3|aac|opus|m4a)$"
 const val THUMBNAIL_REGEX = "\\.(jpg|png)$"
@@ -123,7 +121,7 @@ object FileUtil {
     fun scanFileToMediaLibraryPostDownload(title: String, downloadDir: String): List<String> =
         File(downloadDir)
             .walkTopDown()
-            .filter { it.isFile && it.absolutePath.contains(title) }
+            .filter { title.isNotBlank() && it.isFile && it.absolutePath.contains(title) }
             .map { it.absolutePath }
             .toMutableList()
             .apply {
@@ -165,19 +163,19 @@ object FileUtil {
                             destDir,
                             mimeType,
                             it.name,
-                        ) ?: return@forEach
+                        ) ?: throw java.io.IOException("Couldn't create ${it.name} on the SD card")
 
-                    val inputStream = it.inputStream()
-                    val outputStream =
-                        context.contentResolver.openOutputStream(destUri) ?: return@forEach
-                    inputStream.copyTo(outputStream)
-                    inputStream.closeQuietly()
-                    outputStream.closeQuietly()
+                    val out =
+                        context.contentResolver.openOutputStream(destUri)
+                            ?: throw java.io.IOException("Couldn't write ${it.name} on the SD card")
+                    out.use { o -> it.inputStream().use { i -> i.copyTo(o) } }
                     uriList.add(destUri.toString())
                 }
-                uriList
+                uriList.toList()
             }
-        tempPath.deleteRecursively()
+        // Only once every file is on the card: after a failure the downloaded files stay
+        // in the temp folder instead of being lost.
+        if (res.isSuccess) tempPath.deleteRecursively()
         return res
     }
 
@@ -206,7 +204,11 @@ object FileUtil {
         }
 
     fun Context.getSdcardTempDir(child: String?): File =
-        getExternalTempDir().run { child?.let { resolve(it) } ?: this }
+        getExternalTempDir().run {
+            // One folder per task: never a path that climbs out of the temp folder.
+            val name = child?.substringAfterLast('/')?.takeIf { it.isNotBlank() && it != "." && it != ".." }
+            name?.let { resolve(it) } ?: this
+        }
 
     fun Context.getArchiveFile(): File = filesDir.createEmptyFile("archive.txt").getOrThrow()
 
@@ -233,7 +235,6 @@ object FileUtil {
 
     fun getRealPath(treeUri: Uri): String {
         val path: String = treeUri.path.toString()
-        Log.d(TAG, path)
         if (!path.contains("primary:")) {
             ToastUtil.makeToast("This directory is not supported")
             return getExternalDownloadDirectory().absolutePath
@@ -242,5 +243,4 @@ object FileUtil {
         return Environment.getExternalStorageDirectory().absolutePath + "/$last"
     }
 
-    private const val TAG = "FileUtil"
 }

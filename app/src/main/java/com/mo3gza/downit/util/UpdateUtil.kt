@@ -220,6 +220,11 @@ object UpdateUtil {
             val request = Request.Builder().url(targetUrl).build()
             try {
                 val response = client.newCall(request).execute()
+                // An error page saved as the APK would be offered to the installer.
+                if (!response.isSuccessful) {
+                    response.close()
+                    return@withContext emptyFlow()
+                }
                 val responseBody = response.body
                 return@withContext responseBody.downloadFileWithProgress(context.getLatestApk())
             } catch (e: Exception) {
@@ -253,12 +258,15 @@ object UpdateUtil {
                                 progressBytes += bytes
                                 emit(
                                     DownloadStatus.Progress(
-                                        percent = ((progressBytes * 100) / totalBytes).toInt()
+                                        percent =
+                                            if (totalBytes > 0) ((progressBytes * 100) / totalBytes).toInt() else 0
                                     )
                                 )
                             }
 
                             when {
+                                progressBytes == 0L -> throw Exception("empty download")
+                                totalBytes <= 0 -> deleteFile = false // size not sent: nothing to compare
                                 progressBytes < totalBytes -> throw Exception("missing bytes")
                                 progressBytes > totalBytes -> throw Exception("too many bytes")
                                 else -> deleteFile = false

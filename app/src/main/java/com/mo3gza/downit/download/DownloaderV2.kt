@@ -58,6 +58,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -262,7 +263,11 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         lastNotified.remove(task.id)
         // A worker that is still winding down may read the task once more (a last
         // progress line, its notification title): keep the final state for it.
-        taskStateMap[task]?.let { removedStates[task] = it }
+        taskStateMap[task]?.let {
+            removedStates[task] = it
+            // Long enough for any worker to wind down; then it's dropped, so this never grows.
+            scope.launch { delay(60_000); removedStates.remove(task) }
+        }
         taskStateMap.remove(task)
         return true
     }
@@ -450,10 +455,12 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
     private fun Task.ytDlpDownload(videoInfo: VideoInfo) {
         val task = this
         launchTracked({ Running(job = it, taskId = id) }) {
+            val job = coroutineContext.job
             DownloadUtil.downloadVideo(
                     videoInfo = videoInfo,
                     taskId = id,
                     downloadPreferences = preferences,
+                    isCancelled = { !job.isActive || task.downloadStateOrNull() !is Running },
                     progressCallback = { percent, etaSeconds, text ->
                         val p = ProgressParser.parse(text)
                         task.onProgress(
@@ -585,11 +592,29 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
     private fun Task.complete(filePath: String?) {
         lastTick.remove(id)
-        // Stopped by the user in the same moment it finished: keep it stopped.
-        if (downloadStateOrNull() !is Running) return
-        val size = filePath?.let { File(it).length() }?.takeIf { it > 0 } ?: meta.totalBytes
-        updateMeta { it.copy(finishedAt = System.currentTimeMillis(), filePath = filePath.orEmpty(), totalBytes = size, attempts = 0) }
-        downloadState = Completed(filePath)
+        val fileSize = filePath?.let { File(it).length() }?.takeIf { it > 0 }
+        var size = 0L
+        var finished = false
+        // One locked check-and-set: stopped by the user in the same moment it finished
+        // keeps it stopped, and a pause can't land between the check and the write.
+        mutate { st ->
+            if (st.downloadState !is Running) null
+            else {
+                finished = true
+                size = fileSize ?: st.meta.totalBytes
+                st.copy(
+                    downloadState = Completed(filePath),
+                    meta =
+                        st.meta.copy(
+                            finishedAt = System.currentTimeMillis(),
+                            filePath = filePath.orEmpty(),
+                            totalBytes = size,
+                            attempts = 0,
+                        ),
+                )
+            }
+        }
+        if (!finished) return
         synchronized(batchNotificationIds) {
             batchNotificationIds += notificationId
             batchBytes += size
@@ -690,11 +715,20 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         fun stoppedState(action: RestartableAction, progress: Float?): DownloadState =
             if (paused) Paused(action, progress) else Canceled(action, progress)
 
-        when (val pre = downloadState) {
+        // Read and replace the state under one lock, so a finish or a retry landing in
+        // between can't be overwritten (or overwrite this stop).
+        var pre: DownloadState? = null
+        mutate { st ->
+            pre = st.downloadState
+            when (val cur = st.downloadState) {
+                is DownloadState.Cancelable ->
+                    st.copy(downloadState = stoppedState(cur.action, (cur as? Running)?.progress?.takeIf { it >= 0 }))
+                else -> QueueRules.stoppedFromWaiting(cur, paused)?.let { st.copy(downloadState = it) }
+            }
+        }
+        when (val pre = pre) {
             is DownloadState.Cancelable -> {
-                // Mark it stopped first, so nothing the dying process still reports counts.
                 val progress = (pre as? Running)?.progress?.takeIf { it >= 0 }
-                downloadState = stoppedState(pre.action, progress)
                 lastTick.remove(id)
                 // yt-dlp: kill the process; its .part / .ytdl files stay for the resume.
                 if (type !is TypeInfo.DirectFile) runCatching { YoutubeDL.destroyProcessById(pre.taskId) }
@@ -717,7 +751,8 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                     )
                 } else NotificationUtil.cancelNotification(notificationId)
             }
-            else -> downloadState = QueueRules.stoppedFromWaiting(pre, paused) ?: return false
+            null -> return false
+            else -> if (QueueRules.stoppedFromWaiting(pre, paused) == null) return false
         }
         if (paused) updateMeta { it.copy(userPaused = true, retryAt = 0) }
         return true
@@ -769,7 +804,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
                     // Wi-Fi ↔ mobile data: queued downloads may be allowed to start now.
                     override fun onCapabilitiesChanged(network: Network, caps: android.net.NetworkCapabilities) {
-                        doYourWork()
+                        scope.launch(Dispatchers.Main) { doYourWork() }
                     }
                 }
             )

@@ -51,6 +51,20 @@ data class FullBackup(
 
 data class RestoreResult(val settings: Int, val history: Int, val tasks: Int, val scheduled: Int)
 
+/** 50 MB: far more than any real backup (settings, history and queue are text). */
+private const val MAX_BACKUP_BYTES = 50 * 1024 * 1024
+
+private fun java.io.InputStream.readAtMost(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(64 * 1024)
+    while (out.size() < limit) {
+        val n = read(buf, 0, minOf(buf.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
+}
+
 object FullBackupUtil {
     private val json = Json {
         prettyPrint = true
@@ -113,7 +127,7 @@ object FullBackupUtil {
                         tasks = PreferenceUtil.encodeTasks(tasks),
                         scheduled = ScheduledDownloads.exportJson(),
                     )
-                context.contentResolver.openOutputStream(uri, "wt")!!.use {
+                (context.contentResolver.openOutputStream(uri, "wt") ?: error("Can't write the backup file")).use {
                     it.write(json.encodeToString(FullBackup.serializer(), backup).toByteArray())
                 }
             }
@@ -123,7 +137,13 @@ object FullBackupUtil {
     suspend fun read(context: Context, uri: Uri): Result<FullBackup> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                val text =
+                    (context.contentResolver.openInputStream(uri) ?: error("Can't open the backup file")).use {
+                        // A wrong or huge file is refused instead of filling the memory.
+                        val bytes = it.readAtMost(MAX_BACKUP_BYTES + 1)
+                        require(bytes.size <= MAX_BACKUP_BYTES) { context.getString(R.string.backup_not_downit) }
+                        bytes.decodeToString()
+                    }
                 val backup = json.decodeFromString(FullBackup.serializer(), text)
                 require(backup.app == "Downit") { context.getString(R.string.backup_not_downit) }
                 require(backup.version <= FullBackup.VERSION) { context.getString(R.string.backup_too_new) }
