@@ -41,8 +41,6 @@ object NotificationUtil {
     const val SERVICE_NOTIFICATION_ID = 123
     private lateinit var serviceNotification: Notification
 
-    //    private var builder =
-    //        NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_downit)
     private val commandNotificationBuilder =
         NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_downit)
 
@@ -173,7 +171,6 @@ object NotificationUtil {
         text: String? = null,
         intent: PendingIntent? = null,
     ) {
-        Log.d(TAG, "finishNotification: ")
         notificationManager.cancel(notificationId)
         if (!NOTIFICATION.getBoolean()) return
 
@@ -185,25 +182,6 @@ object NotificationUtil {
                 .setAutoCancel(true)
         title?.let { builder.setContentTitle(title) }
         intent?.let { builder.setContentIntent(intent) }
-        notificationManager.notify(notificationId, builder.build())
-    }
-
-    fun finishNotificationForCustomCommands(
-        notificationId: Int = DEFAULT_NOTIFICATION_ID,
-        title: String? = null,
-        text: String? = null,
-    ) {
-        //        notificationManager.cancel(notificationId)
-        val builder =
-            NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_downit)
-                .setContentText(text)
-                .setProgress(0, 0, false)
-                .setAutoCancel(true)
-                .setOngoing(false)
-                .setStyle(null)
-        title?.let { builder.setContentTitle(title) }
-
         notificationManager.notify(notificationId, builder.build())
     }
 

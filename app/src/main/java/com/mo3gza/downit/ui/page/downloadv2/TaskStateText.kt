@@ -94,7 +94,7 @@ fun ListItemStateText(
         transitionSpec = {
             materialSharedAxisY(initialOffsetY = { it / 5 }, targetOffsetY = { -it / 5 })
         },
-        contentKey = { it::class.simpleName },
+        contentKey = { it::class },
     ) { downloadState ->
         val text =
             when (downloadState) {

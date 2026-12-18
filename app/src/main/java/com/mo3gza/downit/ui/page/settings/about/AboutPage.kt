@@ -161,7 +161,7 @@ fun AboutPage(
                     } else state = CheckState.Latest
                 }
                 .onFailure {
-                    it.printStackTrace()
+                    android.util.Log.w("Downit", "failed", it)
                     state = CheckState.Idle
                     ToastUtil.makeToastSuspend(context.getString(R.string.app_update_failed))
                 }
@@ -214,7 +214,7 @@ fun AboutPage(
                                         )
                                     }
                                     .onFailure {
-                                        it.printStackTrace()
+                                        android.util.Log.w("Downit", "failed", it)
                                         ToastUtil.makeToastSuspend(context.getString(R.string.yt_dlp_update_fail))
                                     }
                                 updatingEngine = false

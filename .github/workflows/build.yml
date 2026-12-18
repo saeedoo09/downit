@@ -83,13 +83,16 @@ jobs:
         run: |
           apk=$(ls app/build/outputs/apk/generic/release/*arm64-v8a*.apk | head -1)
           cp "$apk" Downit-arm64.apk
-          ver=$(grep -m1 'versionName = ' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          ver=$(grep -m1 'NAME = ' buildSrc/src/main/kotlin/Version.kt | sed 's/.*"\(.*\)".*/\1/')
           tag="v$ver"
           note="Downit $ver"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --latest --target "$GITHUB_SHA" \
             --title "Downit $ver" --notes "$note"
           gh release edit "$tag" --latest --prerelease=false --title "Downit $ver" --notes "$note"
           gh release upload "$tag" Downit-arm64.apk --clobber
+          # Names are renamed in release builds: this turns a crash report back into real names.
+          map=app/build/outputs/mapping/genericRelease/mapping.txt
+          if [ -f "$map" ]; then cp "$map" "mapping-$ver.txt"; gh release upload "$tag" "mapping-$ver.txt" --clobber; fi
 
       - name: Publish the APK as a pre-release (direct download)
         if: github.event_name == 'push' && github.ref_name != 'main'

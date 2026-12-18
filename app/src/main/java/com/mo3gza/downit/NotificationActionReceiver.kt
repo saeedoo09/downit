@@ -36,7 +36,6 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
         if (intent == null) return
         val notificationId = intent.getIntExtra(NOTIFICATION_ID_KEY, 0)
         val action = intent.getIntExtra(ACTION_KEY, ACTION_CANCEL_TASK)
-        Log.d(TAG, "onReceive: $action")
         when (action) {
             ACTION_CANCEL_TASK -> {
                 val taskId = intent.getStringExtra(TASK_ID_KEY)

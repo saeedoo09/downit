@@ -71,7 +71,7 @@ fun AppUpdater() {
                         showUpdateDialog = true
                     }
                 }
-                .onFailure { it.printStackTrace() }
+                .onFailure { android.util.Log.w("Downit", "failed", it) }
         }
     }
 
@@ -97,7 +97,7 @@ fun AppUpdater() {
                                 }
                             }
                             .onFailure {
-                                it.printStackTrace()
+                                android.util.Log.w("Downit", "failed", it)
                                 currentDownloadStatus = UpdateUtil.DownloadStatus.NotYet
                                 ToastUtil.makeToastSuspend(
                                     context.getString(R.string.app_update_failed)

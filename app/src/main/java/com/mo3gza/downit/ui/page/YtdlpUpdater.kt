@@ -2,9 +2,8 @@ package com.mo3gza.downit.ui.page
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mo3gza.downit.Downloader
+import com.mo3gza.downit.download.DownloaderV2
+import com.mo3gza.downit.download.QueueRules
 import com.mo3gza.downit.util.PreferenceUtil
 import com.mo3gza.downit.util.PreferenceUtil.getBoolean
 import com.mo3gza.downit.util.PreferenceUtil.getLong
@@ -16,14 +15,14 @@ import com.mo3gza.downit.util.YT_DLP_UPDATE_TIME
 import com.mo3gza.downit.util.YT_DLP_VERSION
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 @Composable
-fun YtdlpUpdater() {
-
-    val downloaderState by Downloader.downloaderState.collectAsStateWithLifecycle()
-
+fun YtdlpUpdater(downloader: DownloaderV2 = koinInject()) {
     LaunchedEffect(Unit) {
-        if (downloaderState !is Downloader.State.Idle) return@LaunchedEffect
+        // Never swap yt-dlp out from under a running download.
+        val busy = downloader.getTaskStateMap().values.any { QueueRules.holdsSlot(it.downloadState) }
+        if (busy) return@LaunchedEffect
 
         if (!YT_DLP_AUTO_UPDATE.getBoolean() && YT_DLP_VERSION.getString().isNotEmpty())
             return@LaunchedEffect
@@ -39,11 +38,7 @@ fun YtdlpUpdater() {
             return@LaunchedEffect
         }
 
-        runCatching {
-                Downloader.updateState(state = Downloader.State.Updating)
-                withContext(Dispatchers.IO) { UpdateUtil.updateYtDlp() }
-            }
-            .onFailure { it.printStackTrace() }
-        Downloader.updateState(state = Downloader.State.Idle)
+        runCatching { withContext(Dispatchers.IO) { UpdateUtil.updateYtDlp() } }
+            .onFailure { android.util.Log.w("YtdlpUpdater", "yt-dlp update failed", it) }
     }
 }

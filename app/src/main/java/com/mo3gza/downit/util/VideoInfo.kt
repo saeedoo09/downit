@@ -11,7 +11,6 @@ data class VideoInfo(
     val id: String = "",
     val title: String = "",
     val formats: List<Format>? = emptyList(),
-    //    val thumbnails: List<Thumbnail> = emptyList(),
     val thumbnail: String? = null,
     val description: String? = null,
     val uploader: String? = null,
@@ -19,10 +18,6 @@ data class VideoInfo(
     val subtitles: Map<String, List<SubtitleFormat>> = emptyMap(),
     @SerialName("automatic_captions")
     val automaticCaptions: Map<String, List<SubtitleFormat>> = emptyMap(),
-    //    @SerialName("uploader_id") val uploaderId: String? = null,
-    //    @SerialName("uploader_url") val uploaderUrl: String? = null,
-    //    @SerialName("channel_id") val channelId: Int? = null,
-    //    @SerialName("channel_url") val channelUrl: String? = null,
     val duration: Double? = null,
     @SerialName("view_count") val viewCount: Long? = null,
     @SerialName("webpage_url") val webpageUrl: String? = null,

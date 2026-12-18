@@ -129,7 +129,7 @@ object DatabaseUtil {
                     types = setOf(BackupType.CommandTemplate, BackupType.CommandShortcut),
                 )
             }
-            .onFailure { it.printStackTrace() }
+            .onFailure { android.util.Log.w("Downit", "failed", it) }
         return 0
     }
 

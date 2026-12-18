@@ -8,13 +8,6 @@ import com.mo3gza.downit.App
 import com.mo3gza.downit.App.Companion.audioDownloadDir
 import com.mo3gza.downit.App.Companion.context
 import com.mo3gza.downit.App.Companion.videoDownloadDir
-import com.mo3gza.downit.Downloader
-import com.mo3gza.downit.Downloader.onProcessEnded
-import com.mo3gza.downit.Downloader.onProcessStarted
-import com.mo3gza.downit.Downloader.onTaskEnded
-import com.mo3gza.downit.Downloader.onTaskError
-import com.mo3gza.downit.Downloader.onTaskStarted
-import com.mo3gza.downit.Downloader.toNotificationId
 import com.mo3gza.downit.R
 import com.mo3gza.downit.database.objects.CommandTemplate
 import com.mo3gza.downit.database.objects.DownloadedVideoInfo
@@ -90,7 +83,6 @@ object DownloadUtil {
             ToastUtil.makeToastSuspend(context.getString(R.string.fetching_playlist_info))
             val request = YoutubeDLRequest(playlistURL)
             with(request) {
-                //            addOption("--compat-options", "no-youtube-unavailable-videos")
                 addOption("--flat-playlist")
                 addOption("--dump-single-json")
                 addOption("-o", BASENAME)
@@ -162,9 +154,6 @@ object DownloadUtil {
                     if (forceIpv4) {
                         addOption("-4")
                     }
-                    /*            if (debug) {
-                        addOption("-v")
-                    }*/
                     if (autoSubtitle) {
                         addOption("--write-auto-subs")
                     }
@@ -579,7 +568,6 @@ object DownloadUtil {
                     addOption("--file-access-retries", "5")
                     addOption("--retry-sleep", "exp=1:20")
                     addOption("--socket-timeout", "20")
-                    //                addOption("-v")
                     if (cookies) {
                         enableCookies(userAgentString)
                     }
@@ -623,8 +611,6 @@ object DownloadUtil {
                         if (subdirectoryPlaylistTitle && !videoInfo.playlist.isNullOrEmpty()) {
                             outputBuilder.append(PLAYLIST_TITLE_SUBDIRECTORY_PREFIX)
                         }
-                        //                    addOption("--compat-options",
-                        // "no-youtube-unavailable-videos")
                     } else {
                         addOption("--no-playlist")
                     }
@@ -731,7 +717,7 @@ object DownloadUtil {
                             th.message?.contains("Unable to communicate with SponsorBlock API") ==
                                 true
                     ) {
-                        th.printStackTrace()
+                        android.util.Log.w("Downit", "failed", th)
                         onFinishDownloading(
                             preferences = this,
                             videoInfo = videoInfo,
@@ -821,7 +807,6 @@ object DownloadUtil {
                         ?: videoInfo.title
                 }
 
-            Log.d(TAG, "onFinishDownloading: $fileName")
             if (sdcard) {
                 moveFilesToSdcard(
                         sdcardUri = sdcardUri,
@@ -898,79 +883,6 @@ object DownloadUtil {
         return runCatching {
             YoutubeDL.getInstance()
                 .execute(request = request, processId = taskId, callback = progressCallback)
-        }
-    }
-
-    suspend fun executeCommandInBackground(
-        url: String,
-        template: CommandTemplate = PreferenceUtil.getTemplate(),
-        downloadPreferences: DownloadPreferences = DownloadPreferences.createFromPreferences(),
-    ) {
-        downloadPreferences.run {
-            val taskId = Downloader.makeKey(url = url, templateName = template.name)
-            val notificationId = taskId.toNotificationId()
-            val urlList = url.split(Regex("[\n ]")).filter { it.isNotBlank() }
-
-            ToastUtil.makeToastSuspend(context.getString(R.string.start_execute))
-            val request =
-                YoutubeDLRequest(urlList).apply {
-                    commandDirectory.takeIf { it.isNotEmpty() }?.let { addOption("-P", it) }
-                    addOption("--newline")
-                    if (aria2c) {
-                        enableAria2c()
-                    }
-                    if (useDownloadArchive) {
-                        useDownloadArchive()
-                    }
-                    if (restrictFilenames) {
-                        addOption("--restrict-filenames")
-                    }
-                    addOption(
-                        "--config-locations",
-                        // One file per task: two commands running together no longer overwrite each other's.
-                        FileUtil.writeContentToFile(template.template, context.getConfigFile("_" + taskId.hashCode().toUInt()))
-                            .absolutePath,
-                    )
-                    if (cookies) {
-                        enableCookies(userAgentString)
-                    }
-                    applyYoutubePoToken(youtubePoToken)
-                }
-
-            onProcessStarted()
-            withContext(Dispatchers.Main) { onTaskStarted(template, url) }
-            runCatching {
-                    val response =
-                        YoutubeDL.getInstance().execute(request = request, processId = taskId) {
-                            progress,
-                            _,
-                            text ->
-                            NotificationUtil.makeNotificationForCustomCommand(
-                                notificationId = notificationId,
-                                taskId = taskId,
-                                progress = progress.toInt(),
-                                templateName = template.name,
-                                taskUrl = url,
-                                text = text,
-                            )
-                            Downloader.updateTaskOutput(
-                                template = template,
-                                url = url,
-                                line = text,
-                                progress = progress,
-                            )
-                        }
-                    onTaskEnded(template, url, response.out + "\n" + response.err)
-                }
-                .onFailure {
-                    it.printStackTrace()
-                    if (it is YoutubeDL.CanceledException) return@onFailure
-                    it.message.run {
-                        if (isNullOrEmpty()) onTaskEnded(template, url)
-                        else onTaskError(this, template, url)
-                    }
-                }
-            onProcessEnded()
         }
     }
 

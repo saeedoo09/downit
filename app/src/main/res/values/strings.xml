@@ -609,4 +609,5 @@
     <string name="queued_paused">Added to the queue. Start it from Downloads when you like.</string>
     <string name="space_will_take">Takes %1$s · %2$s free of %3$s</string>
     <string name="space_not_enough">Not enough space: needs %1$s, only %2$s free. Pick another folder or a smaller quality.</string>
+    <string name="folder_not_writable">Can\'t save straight to this folder. For the SD card, turn on "SD card folder" in Download directory settings.</string>
 </resources>

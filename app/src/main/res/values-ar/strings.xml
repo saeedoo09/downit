@@ -611,4 +611,5 @@
     <string name="queued_paused">اتضاف للطابور، شغّله من التنزيلات وقت ما تحب.</string>
     <string name="space_will_take">هياخد %1$s · متاح %2$s من %3$s</string>
     <string name="space_not_enough">المساحة مش كفاية: محتاج %1$s والمتاح %2$s بس. غيّر الفولدر أو اختار جودة أصغر.</string>
+    <string name="folder_not_writable">مينفعش نحفظ في الفولدر ده مباشرة. للكارت الخارجي، فعّل "فولدر كارت الـ SD" من إعدادات فولدر التحميل.</string>
 </resources>

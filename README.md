@@ -48,7 +48,7 @@ Get the APK from the **[latest release](https://github.com/saeedoo09/downit/rele
 
 | | |
 |---|---|
-| Version | 1.6 |
+| Version | 1.7 |
 | Package | `com.mo3gza.downit` |
 | ABI | arm64-v8a |
 | Android | 7.0 or newer |

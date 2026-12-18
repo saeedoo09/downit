@@ -166,7 +166,7 @@ object UpdateUtil {
                     startActivity(intent)
                 }
                 .onFailure { throwable: Throwable ->
-                    throwable.printStackTrace()
+                    android.util.Log.w("Downit", "failed", throwable)
                     ToastUtil.makeToast(R.string.app_update_failed)
                 }
         }
@@ -197,7 +197,6 @@ object UpdateUtil {
                     ?.versionName
                     .toVersion()
 
-            Log.d(TAG, apkVersion.toString())
 
             if (apkVersion >= (release.tagName ?: release.name).toVersion()) {
                 return@withContext flow<DownloadStatus> {
@@ -228,7 +227,7 @@ object UpdateUtil {
                 val responseBody = response.body
                 return@withContext responseBody.downloadFileWithProgress(context.getLatestApk())
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("Downit", "failed", e)
             }
             emptyFlow()
         }
@@ -339,7 +338,6 @@ object UpdateUtil {
     sealed class Version(val major: Int, val minor: Int, val patch: Int, val build: Int = 0) :
         Comparable<Version> {
         companion object {
-            // private const val ABI = 1L
             private const val BUILD = 10L
             private const val VARIANT = 100L
             private const val PATCH = 10_000L
@@ -394,7 +392,6 @@ object UpdateUtil {
 
             override fun toNumber(): Long =
                 major * MAJOR + minor * MINOR + patch * PATCH + build * BUILD + STABLE
-            // Prioritize stable versions
 
         }
 

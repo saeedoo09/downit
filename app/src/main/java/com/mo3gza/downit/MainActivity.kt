@@ -15,7 +15,6 @@ import com.mo3gza.downit.ui.theme.DownitTheme
 import com.mo3gza.downit.util.PreferenceUtil
 import com.mo3gza.downit.util.matchUrlFromSharedText
 import com.mo3gza.downit.util.setLanguage
-import kotlinx.coroutines.runBlocking
 import org.koin.compose.KoinContext
 
 class MainActivity : AppCompatActivity() {
@@ -24,7 +23,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         if (Build.VERSION.SDK_INT < 33) {
-            runBlocking { setLanguage(PreferenceUtil.getLocaleFromPreference()) }
+            // A quick settings read: no coroutine, nothing blocks the main thread.
+            setLanguage(PreferenceUtil.getLocaleFromPreference())
         }
         enableEdgeToEdge()
 

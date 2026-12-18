@@ -166,7 +166,7 @@ class App : Application() {
      * ended: left alive with a dead main thread, the app froze on a blank screen instead.
      */
     private fun startCrashReportActivity(th: Throwable, fatal: Boolean = false) {
-        th.printStackTrace()
+        android.util.Log.w("Downit", "failed", th)
         runCatching {
             val report = runCatching { getVersionReport() }.getOrDefault("") + "\n" + th.stackTraceToString()
             startActivity(
@@ -220,7 +220,7 @@ class App : Application() {
             if (!isServiceRunning) return
             isServiceRunning = false
             runCatching { context.applicationContext.unbindService(connection) }
-                .onFailure { it.printStackTrace() }
+                .onFailure { android.util.Log.w("Downit", "failed", it) }
         }
 
         val privateDownloadDir: String

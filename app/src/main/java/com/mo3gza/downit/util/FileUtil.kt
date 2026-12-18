@@ -229,18 +229,29 @@ object FileUtil {
                 mkdirs()
                 resolve(fileName).apply { this@apply.createNewFile() }
             }
-            .onFailure { it.printStackTrace() }
+            .onFailure { android.util.Log.w("Downit", "failed", it) }
 
     fun writeContentToFile(content: String, file: File): File = file.apply { writeText(content) }
 
+    /**
+     * The file path behind a folder picked with the system picker. Phone storage always
+     * works; a removable SD card works when the app has all-files access and the card
+     * can be written (Android 11+). Anything else falls back to the default folder.
+     */
     fun getRealPath(treeUri: Uri): String {
-        val path: String = treeUri.path.toString()
-        if (!path.contains("primary:")) {
-            ToastUtil.makeToast("This directory is not supported")
-            return getExternalDownloadDirectory().absolutePath
+        val docId =
+            runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+                ?: treeUri.path.orEmpty().substringAfter("/tree/")
+        val volume = docId.substringBefore(':')
+        val relative = docId.substringAfter(':', "")
+        if (volume == "primary") return Environment.getExternalStorageDirectory().absolutePath + "/$relative"
+        if (volume.isNotBlank() && android.os.Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()) {
+            val dir = File("/storage/$volume", relative)
+            if ((dir.isDirectory || dir.mkdirs()) && dir.canWrite()) return dir.absolutePath
         }
-        val last: String = path.split("primary:").last()
-        return Environment.getExternalStorageDirectory().absolutePath + "/$last"
+        ToastUtil.makeToast(context.getString(R.string.folder_not_writable))
+        return getExternalDownloadDirectory().absolutePath
     }
+
 
 }

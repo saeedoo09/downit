@@ -83,7 +83,6 @@ import com.mo3gza.downit.util.matchUrlFromSharedText
 import com.mo3gza.downit.util.setLanguage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -120,7 +119,8 @@ class QuickDownloadActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT < 33) {
-            runBlocking { setLanguage(PreferenceUtil.getLocaleFromPreference()) }
+            // A quick settings read: no coroutine, nothing blocks the main thread.
+            setLanguage(PreferenceUtil.getLocaleFromPreference())
         }
         // Only on a fresh start: after rotation the view model still holds the link.
         if (savedInstanceState == null && !take(intent)) return

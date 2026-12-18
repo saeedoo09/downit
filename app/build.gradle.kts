@@ -18,43 +18,52 @@ val keystorePropertiesFile: File = rootProject.file("keystore.properties")
 
 val splitApks = !project.hasProperty("noSplits")
 
-val abiFilterList = (properties["ABI_FILTERS"] as String).split(';')
+val abiFilterList = (properties["ABI_FILTERS"] as? String ?: "arm64-v8a").split(';')
 
 val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86" to 3, "x86_64" to 4)
 
-val baseVersionName = currentVersion.name
-val currentVersionCode = currentVersion.code.toInt()
 
 android {
     compileSdk = 35
 
     // Release signing: CI passes SIGNING_* env vars (from GitHub Secrets); locally a
     // keystore.properties file works too. Without either, the APK is left unsigned.
-    val signingEnv = System.getenv("SIGNING_STORE_FILE")
+    // Half-filled settings stop the build with a clear message instead of a broken APK.
     val keystoreProperties = Properties()
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
     }
-    val hasSigning = signingEnv != null || keystorePropertiesFile.exists()
-    if (hasSigning) {
+    val signing: Map<String, String>? =
+        when {
+            System.getenv("SIGNING_STORE_FILE") != null ->
+                mapOf(
+                    "storeFile" to System.getenv("SIGNING_STORE_FILE"),
+                    "storePassword" to System.getenv("SIGNING_STORE_PASSWORD"),
+                    "keyAlias" to System.getenv("SIGNING_KEY_ALIAS"),
+                    "keyPassword" to System.getenv("SIGNING_KEY_PASSWORD"),
+                ).mapValues { it.value.orEmpty() }
+            keystorePropertiesFile.exists() ->
+                listOf("storeFile", "storePassword", "keyAlias", "keyPassword").associateWith {
+                    keystoreProperties.getProperty(it).orEmpty()
+                }
+            else -> null
+        }
+    signing?.filterValues { it.isBlank() }?.keys?.takeIf { it.isNotEmpty() }?.let { missing ->
+        throw GradleException("Release signing is missing: ${missing.joinToString()}")
+    }
+    signing?.let { s ->
+        if (!file(s.getValue("storeFile")).exists())
+            throw GradleException("Release keystore not found: ${s.getValue("storeFile")}")
         signingConfigs {
             create("release") {
-                if (signingEnv != null) {
-                    storeFile = file(signingEnv)
-                    storePassword = System.getenv("SIGNING_STORE_PASSWORD")
-                    keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-                    keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
-                } else {
-                    storeFile = file(keystoreProperties["storeFile"]!!)
-                    storePassword = keystoreProperties["storePassword"].toString()
-                    keyAlias = keystoreProperties["keyAlias"].toString()
-                    keyPassword = keystoreProperties["keyPassword"].toString()
-                }
+                storeFile = file(s.getValue("storeFile"))
+                storePassword = s.getValue("storePassword")
+                keyAlias = s.getValue("keyAlias")
+                keyPassword = s.getValue("keyPassword")
             }
         }
-    } else {
-        logger.warn("No signing config (SIGNING_* env or keystore.properties): release APK will be unsigned")
-    }
+    } ?: logger.warn("No signing config (SIGNING_* env or keystore.properties): release APK will be unsigned")
+    val hasSigning = signing != null
 
     buildFeatures { buildConfig = true }
 
@@ -66,10 +75,10 @@ android {
         applicationId = "com.mo3gza.downit"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
+        versionCode = AppVersion.CODE
         buildConfigField("String", "REPORT_URL", "\"$reportUrl\"")
 
-        versionName = "1.6"
+        versionName = AppVersion.NAME
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
@@ -141,7 +150,7 @@ android {
 
         create("fdroid") {
             dimension = "publishChannel"
-            versionName = "$baseVersionName-(F-Droid)"
+            versionName = "${AppVersion.NAME}-(F-Droid)"
         }
     }
 
