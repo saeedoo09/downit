@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mo3gza.downit.R
 import com.mo3gza.downit.download.DownloaderV2
+import com.mo3gza.downit.download.QueueRules
 import com.mo3gza.downit.download.Task
 import com.mo3gza.downit.download.Task.DownloadState.Canceled
 import com.mo3gza.downit.download.Task.DownloadState.Completed
@@ -77,7 +78,9 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
             }
             .sortedBy { (_, state) -> state.downloadState }
 
-    fun Task.State.waiting() = downloadState.let { it is Task.DownloadState.Idle || it is Task.DownloadState.ReadyWithInfo }
+    fun Task.State.waiting() = QueueRules.isWaiting(downloadState)
+    // The order they will really start in.
+    val waiting = QueueRules.waitingOrder(taskMap.toMap())
     val onlyWaiting = sorted.isNotEmpty() && sorted.all { (_, st) -> st.waiting() }
 
     var selectedTask by remember { mutableStateOf<Task?>(null) }
@@ -97,6 +100,14 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
             UiAction.Cancel -> downloader.cancel(task)
             UiAction.Delete -> downloader.remove(task)
             UiAction.Resume -> downloader.restart(task)
+            UiAction.DownloadNext -> {
+                downloader.moveFirst(task)
+                context.makeToast(R.string.queue_moved_next)
+            }
+            UiAction.MoveLast -> {
+                downloader.moveLast(task)
+                context.makeToast(R.string.queue_moved_last)
+            }
             is UiAction.CopyErrorReport -> {
                 clipboardManager.setText(AnnotatedString(getErrorReport(action.throwable, task.url)))
                 context.makeToast(R.string.error_copied)
@@ -212,12 +223,13 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                     )
                 }
             }
-            val row: @Composable (Task, Task.State) -> Unit = { task, state ->
+            val row: @Composable (Task, Task.State, Modifier?) -> Unit = { task, state, handle ->
                 key(task.id) {
                     val ds = state.downloadState
                     TaskRow(
                         task = task.toRow(state),
                         selected = task.id in selection,
+                        handle = handle,
                         onRetry = {
                             view.slightHapticFeedback()
                             downloader.resume(task)
@@ -246,16 +258,23 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                 }
             }
             // Running, paused and finished first; then what waits its turn, under its own header.
-            val (waiting, active) =
-                sorted.partition { (_, st) -> st.waiting() }
-            active.forEach { (task, state) -> row(task, state) }
+            val active = sorted.filterNot { (_, st) -> st.waiting() }
+            active.forEach { (task, state) -> row(task, state, null) }
             if (waiting.isNotEmpty()) {
                 if (active.isNotEmpty())
-                com.mo3gza.downit.ui.component.DownitSectionHeader(
-                    text = stringResource(R.string.section_queued),
-                    modifier = Modifier.padding(top = 6.dp, bottom = 0.dp),
-                )
-                waiting.forEach { (task, state) -> row(task, state) }
+                    com.mo3gza.downit.ui.component.DownitSectionHeader(
+                        text = stringResource(R.string.section_queued),
+                        modifier = Modifier.padding(top = 6.dp, bottom = 0.dp),
+                    )
+                com.mo3gza.downit.ui.component.ReorderColumn(
+                    items = waiting,
+                    id = { it.id },
+                    spacing = 10.dp,
+                    onMove = downloader::move,
+                    onStep = { view.slightHapticFeedback() },
+                ) { task, handle ->
+                    taskMap[task]?.let { row(task, it, handle.takeIf { !selecting && waiting.size > 1 }) }
+                }
             }
         }
     }
@@ -304,6 +323,7 @@ fun NowSection(historyPaths: Set<String> = emptySet(), downloader: DownloaderV2 
                     task = task,
                     downloadState = downloadState,
                     viewState = viewState,
+                    canMove = waiting.size > 1 && task in waiting,
                     onDismissRequest = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
                             selectedTask = null
@@ -423,25 +443,11 @@ private fun BulkBar(
             )
             com.mo3gza.downit.ui.component.KeptSmallIconButton(icons.Pause, stringResource(R.string.pause), onClick = onPause)
             com.mo3gza.downit.ui.component.KeptSmallIconButton(icons.PlayArrow, stringResource(R.string.resume), onClick = onResume)
-            androidx.compose.foundation.layout.Box {
-                com.mo3gza.downit.ui.component.KeptSmallIconButton(
-                    icons.PriorityHigh,
-                    stringResource(R.string.priority),
-                    onClick = { priorityMenu = true },
-                )
-                androidx.compose.material3.DropdownMenu(expanded = priorityMenu, onDismissRequest = { priorityMenu = false }) {
-                    listOf(1 to R.string.priority_high, 0 to R.string.priority_normal, -1 to R.string.priority_low)
-                        .forEach { (p, label) ->
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(stringResource(label)) },
-                                onClick = {
-                                    priorityMenu = false
-                                    onPriority(p)
-                                },
-                            )
-                        }
-                }
-            }
+            com.mo3gza.downit.ui.component.KeptSmallIconButton(
+                icons.PriorityHigh,
+                stringResource(R.string.priority),
+                onClick = { priorityMenu = !priorityMenu },
+            )
             com.mo3gza.downit.ui.component.KeptSmallIconButton(icons.Share, stringResource(R.string.share), onClick = onShare)
             com.mo3gza.downit.ui.component.KeptSmallIconButton(
                 icons.Delete,
@@ -449,6 +455,25 @@ private fun BulkBar(
                 tint = MaterialTheme.colorScheme.error,
                 onClick = { confirmDelete = true },
             )
+        }
+        // The priority choices open inside the bar itself.
+        androidx.compose.animation.AnimatedVisibility(visible = priorityMenu) {
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.CenterHorizontally),
+            ) {
+                listOf(1 to R.string.priority_high, 0 to R.string.priority_normal, -1 to R.string.priority_low)
+                    .forEach { (p, label) ->
+                        com.mo3gza.downit.ui.component.KeptChip(
+                            text = stringResource(label),
+                            selected = false,
+                            onClick = {
+                                priorityMenu = false
+                                onPriority(p)
+                            },
+                        )
+                    }
+            }
         }
     }
     if (confirmDelete)

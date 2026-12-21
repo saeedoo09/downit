@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.mo3gza.downit.util.DownloadUtil
 import com.mo3gza.downit.util.FAVORITE_QUALITY
 import com.mo3gza.downit.util.Format
+import com.mo3gza.downit.util.LinkSource
 import com.mo3gza.downit.util.PreferenceUtil.getInt
 import com.mo3gza.downit.util.PreferenceUtil.updateInt
 import com.mo3gza.downit.util.VideoInfo
@@ -26,7 +27,21 @@ import kotlinx.coroutines.withTimeoutOrNull
  * One video quality the link offers. [height] is what yt-dlp is asked for; [label] is the
  * short side, what people call the quality: a 1080×1920 phone video is "1080p", not "1920p".
  */
-data class QualityOption(val height: Int, val sizeBytes: Double, val label: Int = height, val ext: String = "")
+data class QualityOption(val height: Int, val sizeBytes: Double, val label: Int = height, val ext: String = "") {
+    /** The site didn't say how tall the video is: there is one quality, the one it has. */
+    val unknown: Boolean
+        get() = height == UNKNOWN_HEIGHT
+
+    companion object {
+        /** Asked of yt-dlp as "up to this", which means the best there is. */
+        const val UNKNOWN_HEIGHT = 9999
+    }
+}
+
+/** "1080p", or "Best quality" when the site didn't say. */
+@androidx.compose.runtime.Composable
+fun QualityOption.title(): String =
+    if (unknown) androidx.compose.ui.res.stringResource(com.mo3gza.downit.R.string.quality_best) else "${label}p"
 
 /** One audio-only stream the link offers, for "Audio only": [abr] in kbps, 0 when unknown. */
 data class AudioOption(val formatId: String, val abr: Int, val ext: String, val sizeBytes: Double)
@@ -79,7 +94,13 @@ sealed interface HomeUiState {
         val audioSize: Double,
         /** Audio-only streams, best first; empty when the site lists none. */
         val audioOptions: List<AudioOption> = emptyList(),
-    ) : HomeUiState
+        /** The way that worked to read the link; the download asks the same way. */
+        val source: LinkSource = LinkSource(),
+    ) : HomeUiState {
+        /** Videos on the page or in the list, when there is more than one. */
+        val count: Int
+            get() = info.playlistCount?.takeIf { it > 1 } ?: 0
+    }
 
     /** A plain file (zip, apk, pdf...): downloaded directly, no qualities to pick. */
     data class File(val url: String, val probe: com.mo3gza.downit.download.ProbeResult) : HomeUiState
@@ -207,36 +228,80 @@ class HomeViewModel : ViewModel() {
                 // A page, not a file: now it's yt-dlp reading the video.
                 mState.value = HomeUiState.Fetching(matched, checking = false)
                 val target = mDestination.value ?: matched
-                fun fetch(link: String) =
-                    DownloadUtil.fetchVideoInfoFromUrl(
-                        url = link,
-                        taskKey = TASK_KEY,
-                        preferences =
-                            DownloadUtil.DownloadPreferences.createFromPreferences()
-                                .copy(extractAudio = false, autoSubtitle = false),
-                    )
                 val result =
                     withContext(Dispatchers.IO) {
                         // The real address first (yt-dlp then knows the site); the link as given if that fails.
-                        fetch(target).let { if (it.isFailure && target != matched) fetch(matched) else it }
+                        read(target).let { if (it.isFailure && target != matched && activeUrl == matched) read(matched) else it }
                     }
                 if (activeUrl != matched) return@launch
                 result
-                    .onSuccess { info ->
-                        val ready = buildReady(matched, info)
+                    .onSuccess { (info, source) ->
+                        val ready = buildReady(matched, info).copy(source = source)
                         cache[matched] = ready
                         if (cache.size > CACHE_SIZE) cache.remove(cache.keys.first())
                         show(ready)
                     }
-                    .onFailure {
-                        val offline = App.connectivityManager.activeNetwork == null
-                        mState.value = HomeUiState.Error(matched, if (offline) FetchFailure.Offline else FetchFailure.from(it))
-                    }
+                    .onFailure { fail(matched, it) }
             }
+    }
+
+    private fun read(link: String, source: LinkSource = LinkSource()): Result<Pair<VideoInfo, LinkSource>> {
+        val wanted = activeUrl
+        return DownloadUtil.fetchWithFallbacks(
+            url = link,
+            taskKey = TASK_KEY,
+            preferences =
+                DownloadUtil.DownloadPreferences.createFromPreferences().copy(extractAudio = false, autoSubtitle = false),
+            source = source,
+            stillWanted = { activeUrl == wanted },
+        )
+    }
+
+    private var lastPick: BrowserPick? = null
+
+    /**
+     * Something picked in the in-app browser: a stream found on a page, or the page itself after
+     * signing in. It is asked for like the browser did: same page before it, name and cookies.
+     */
+    fun open(pick: BrowserPick) {
+        cancelFetch()
+        resetChoices()
+        lastPick = pick
+        val link = pick.url
+        activeUrl = link
+        mUrl.value = link
+        mDestination.value = null
+        mName.value = pick.title.takeIf { it.isNotBlank() }
+        mState.value = HomeUiState.Fetching(link, checking = false)
+        fetchJob =
+            viewModelScope.launch {
+                val result =
+                    withContext(Dispatchers.IO) {
+                        com.mo3gza.downit.util.WebCookies.refreshCookiesFile()
+                        read(link, LinkSource(referer = pick.referer, userAgent = pick.userAgent))
+                    }
+                if (activeUrl != link) return@launch
+                result
+                    .onSuccess { (info, source) ->
+                        // A stream is called "master" or "index": the page's title says what it is.
+                        val named = if (pick.title.isBlank()) info else info.copy(title = pick.title)
+                        show(buildReady(link, named).copy(source = source))
+                    }
+                    .onFailure { fail(link, it) }
+            }
+    }
+
+    private fun fail(link: String, error: Throwable) {
+        val offline = App.connectivityManager.activeNetwork == null
+        mState.value = HomeUiState.Error(link, if (offline) FetchFailure.Offline else FetchFailure.from(error))
     }
 
     fun retry() {
         val current = mUrl.value
+        lastPick?.takeIf { it.url == current }?.let {
+            open(it)
+            return
+        }
         activeUrl = ""
         onUrlChange(current)
     }
@@ -314,6 +379,16 @@ class HomeViewModel : ViewModel() {
                         )
                     }
                     .sortedByDescending { it.height }
+                    .ifEmpty {
+                        // A video whose height nobody tells still is a video, not "audio only".
+                        val video = formats.filter { it.containsVideo() }
+                        if (video.isEmpty()) emptyList()
+                        else {
+                            val best = video.maxBy { it.size() }
+                            val ext = best.videoExt?.takeIf { it.isNotEmpty() && it != "none" } ?: best.ext.orEmpty()
+                            listOf(QualityOption(QualityOption.UNKNOWN_HEIGHT, best.size(), ext = ext))
+                        }
+                    }
             return HomeUiState.Ready(url, info, qualities, audioSize, audioOptions(formats))
         }
 

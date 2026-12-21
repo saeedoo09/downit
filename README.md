@@ -18,7 +18,8 @@
 
 - **Link-first Home** — paste a link, see a preview, pick 1080p / 720p / 480p, MP3 audio or subtitles, and download
 - **Format & quality sheet** — every format and quality, with file sizes before you download
-- **Download queue** — several downloads at once; pause, resume, retry failed ones; swipe to delete or pause
+- **Download queue** — several downloads at once; pause, resume, retry failed ones; drag to reorder what is waiting
+- **Over 900 sites** — and a small built-in browser that finds the video in pages outside the list
 - **Downloads library** — filter by video or audio, with thumbnails, duration and size
 - **Playlists** — pick the items you want from a playlist
 - **Subtitles** — download them or embed them in the video
@@ -48,7 +49,7 @@ Get the APK from the **[latest release](https://github.com/saeedoo09/downit/rele
 
 | | |
 |---|---|
-| Version | 1.7 |
+| Version | 1.8 |
 | Package | `com.mo3gza.downit` |
 | ABI | arm64-v8a |
 | Android | 7.0 or newer |

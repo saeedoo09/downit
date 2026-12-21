@@ -144,12 +144,7 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.libraries),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                )
+                com.mo3gza.downit.ui.component.DownitSectionHeader(stringResource(R.string.libraries))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth().downitCard().padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

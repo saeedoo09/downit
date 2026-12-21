@@ -166,7 +166,7 @@ internal fun MoreFormatsContent(
 
     fun preferences(): DownloadUtil.DownloadPreferences {
         val height = if (audioOnly) 0 else picks.height.takeIf { it > 0 } ?: 1080
-        val base = homeDownloadPreferences(height, picks.subtitles, picks.name, picks.clip, folder = picks.folder)
+        val base = homeDownloadPreferences(height, picks.subtitles, picks.name, picks.clip, folder = picks.folder, source = ready.source)
         return base.copy(formatIdString = formatStringFor(audioOnly, video, audio, height))
     }
 
@@ -231,6 +231,23 @@ internal fun MoreFormatsContent(
     BackHandler(onBack = onDismiss)
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         DownitPage(title = stringResource(R.string.more_options), onNavigateBack = onDismiss) {
+            // The other videos of the link come first: that is what most people open this for.
+            if (isPlaylistLink(ready.url, ready)) {
+                item {
+                    DownitSection(stringResource(R.string.playlist)) {
+                        DownitRow(
+                            title = stringResource(R.string.mo_playlist_open),
+                            description =
+                                stringResource(if (playlistLoading) R.string.mo_playlist_loading else R.string.mo_playlist_desc),
+                            icon = DownitIcons.List,
+                            onClick = ::openPlaylist,
+                        ) {
+                            if (playlistLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            else Icon(DownitIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
             item {
                 KeptSegmented(
                     options = listOf(stringResource(R.string.mo_video_tab), stringResource(R.string.mo_audio_tab)),
@@ -285,22 +302,6 @@ internal fun MoreFormatsContent(
                                 selected = audio?.formatId == f.formatId,
                                 onClick = { audio = f },
                             )
-                        }
-                    }
-                }
-            }
-            if (isPlaylistLink(ready.url, ready)) {
-                item {
-                    DownitSection(stringResource(R.string.playlist)) {
-                        DownitRow(
-                            title = stringResource(R.string.mo_playlist_open),
-                            description =
-                                stringResource(if (playlistLoading) R.string.mo_playlist_loading else R.string.mo_playlist_desc),
-                            icon = DownitIcons.List,
-                            onClick = ::openPlaylist,
-                        ) {
-                            if (playlistLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else Icon(DownitIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -403,5 +404,5 @@ private fun formatDuration(seconds: Int): String {
     val h = seconds / 3600
     val m = seconds % 3600 / 60
     val s = seconds % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+    return if (h > 0) "%d:%02d:%02d".format(java.util.Locale.US, h, m, s) else "%d:%02d".format(java.util.Locale.US, m, s)
 }

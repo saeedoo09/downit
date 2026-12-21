@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.mo3gza.downit.ui.theme.action
@@ -86,7 +87,12 @@ internal fun VideoSkeleton() {
 }
 
 @Composable
-internal fun ErrorCard(onRetry: () -> Unit, reason: FetchFailure = FetchFailure.Other) {
+internal fun ErrorCard(
+    onRetry: () -> Unit,
+    reason: FetchFailure = FetchFailure.Other,
+    /** Opens the page in the in-app browser: to find the video in it, or to sign in. */
+    onBrowse: (() -> Unit)? = null,
+) {
     val (title, desc, icon) =
         when (reason) {
             FetchFailure.NoMedia -> Triple(R.string.fetch_no_media, R.string.fetch_no_media_desc, DownitIcons.ErrorOutline)
@@ -94,17 +100,31 @@ internal fun ErrorCard(onRetry: () -> Unit, reason: FetchFailure = FetchFailure.
             FetchFailure.Offline -> Triple(R.string.fetch_offline, R.string.fetch_offline_desc, DownitIcons.WifiOff)
             FetchFailure.Other -> Triple(R.string.fetch_failed, R.string.fetch_failed_desc, DownitIcons.ErrorOutline)
         }
-    Column(Modifier.fillMaxWidth().downitCard(), verticalArrangement = Arrangement.Center) {
+    // Scrolls on a short screen, so the last button is never squeezed.
+    Column(
+        Modifier.fillMaxWidth().downitCard().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+        verticalArrangement = Arrangement.Center,
+    ) {
         com.mo3gza.downit.ui.component.KeptEmptyState(
+            compact = true,
             icon = icon,
             title = stringResource(title),
             description = stringResource(desc),
             action = {
-                com.mo3gza.downit.ui.component.DownitPillButton(
-                    text = stringResource(R.string.retry),
-                    icon = DownitIcons.Refresh,
-                    onClick = onRetry,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (onBrowse != null && reason != FetchFailure.Offline)
+                        com.mo3gza.downit.ui.component.DownitPillButton(
+                            text = stringResource(if (reason == FetchFailure.Login) R.string.browser_sign_in else R.string.browser_find),
+                            icon = if (reason == FetchFailure.Login) DownitIcons.Key else DownitIcons.Search,
+                            filled = true,
+                            onClick = onBrowse,
+                        )
+                    com.mo3gza.downit.ui.component.DownitPillButton(
+                        text = stringResource(R.string.retry),
+                        icon = DownitIcons.Refresh,
+                        onClick = onRetry,
+                    )
+                }
             },
         )
     }

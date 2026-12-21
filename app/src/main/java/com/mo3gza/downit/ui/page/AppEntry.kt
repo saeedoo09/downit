@@ -118,8 +118,13 @@ fun AppEntry() {
 
     // A link handed over from outside (share window, "open in app") always lands on Home.
     val pendingLink by com.mo3gza.downit.ui.page.downloadv2.PendingLink.url.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingLink) {
-        if (pendingLink != null && navController.currentDestination?.route != Route.HOME) {
+    val pendingPick by com.mo3gza.downit.ui.page.downloadv2.PendingLink.pick.collectAsStateWithLifecycle()
+    val pendingBrowse by com.mo3gza.downit.ui.page.downloadv2.PendingLink.browse.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingBrowse) {
+        if (pendingBrowse != null) navController.navigate(Route.BROWSER) { launchSingleTop = true }
+    }
+    LaunchedEffect(pendingLink, pendingPick) {
+        if ((pendingLink != null || pendingPick != null) && navController.currentDestination?.route != Route.HOME) {
             navController.popBackStack(route = Route.HOME, inclusive = false, saveState = true)
         }
     }
@@ -152,7 +157,19 @@ fun AppEntry() {
             startDestination = Route.HOME,
         ) {
             animatedComposable(Route.HOME) {
-                DownloadPageV2()
+                DownloadPageV2(onOpenSites = { navController.navigate(Route.SITES) { launchSingleTop = true } })
+            }
+            animatedComposable(Route.SITES) {
+                com.mo3gza.downit.ui.page.sites.SitesPage(
+                    onNavigateBack = onNavigateBack,
+                    onBrowse = { com.mo3gza.downit.ui.page.downloadv2.PendingLink.browse.value = it },
+                )
+            }
+            animatedComposable(Route.BROWSER) {
+                com.mo3gza.downit.ui.page.sites.BrowserPage(
+                    onNavigateBack = onNavigateBack,
+                    onPick = { com.mo3gza.downit.ui.page.downloadv2.PendingLink.pick.value = it },
+                )
             }
             animatedComposable(Route.DOWNLOADS) { VideoListPage { onNavigateBack() } }
             settingsGraph(
@@ -225,13 +242,11 @@ fun NavGraphBuilder.settingsGraph(
             AppearancePreferences(onNavigateBack = onNavigateBack, onNavigateTo = onNavigateTo)
         }
         animatedComposable(Route.LANGUAGES) { LanguagePage { onNavigateBack() } }
-        animatedComposable(Route.DOWNLOAD_DIRECTORY) {
-            DownloadDirectoryPreferences { onNavigateBack() }
-        }
         animatedComposable(Route.DARK_THEME) { DarkThemePreferences { onNavigateBack() } }
         animatedComposable(Route.DOWNLOAD_BEHAVIOUR) {
             com.mo3gza.downit.ui.page.settings.download.DownloadBehaviourPage(onNavigateBack)
         }
+        animatedComposable(Route.BACKUP) { com.mo3gza.downit.ui.page.settings.backup.BackupPage(onNavigateBack) }
         animatedComposable(Route.COOKIE_PROFILE) {
             CookieProfilePage(
                 cookiesViewModel = cookiesViewModel,

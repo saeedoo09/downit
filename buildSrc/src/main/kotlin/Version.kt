@@ -4,6 +4,6 @@
  * Raise CODE by one with every release, or phones won't see the update.
  */
 object AppVersion {
-    const val NAME = "1.7"
-    const val CODE = 8
+    const val NAME = "1.8"
+    const val CODE = 9
 }

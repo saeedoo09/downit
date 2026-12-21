@@ -121,6 +121,7 @@ internal fun ReadyCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             VideoHeaderRow(state)
+            if (state.count > 1) PageVideosLine(state.count, actions.onMoreFormats)
             com.mo3gza.downit.ui.component.KeptSearchField(
                 value = name,
                 onValueChange = actions.onNameChange,
@@ -478,6 +479,32 @@ internal fun VideoHeaderRow(state: HomeUiState.Ready) {
     }
 }
 
+/** The link holds more than the video shown: how many, and the way to pick them. */
+@Composable
+internal fun PageVideosLine(count: Int, onClick: () -> Unit) {
+    val tick = rememberDownitTick()
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(DownitShapes.row)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                .clickable(role = Role.Button) {
+                    tick()
+                    onClick()
+                }
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(DownitIcons.List, null, tint = accentText, modifier = Modifier.size(18.dp))
+        Text(
+            text = stringResource(R.string.page_videos, count.toString()),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = accentText,
+        )
+    }
+}
+
 /** "MP4 · 245 MB": the format the file ends up in, then its size. */
 private fun chipLine(ext: String, size: Double): String =
     listOfNotNull(ext.uppercase().takeIf { it.isNotEmpty() }, size.takeIf { it > 0 }?.toLong()?.toCompactSize()).joinToString(" · ")
@@ -499,14 +526,14 @@ private fun QualityChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         state.qualities.forEach { q ->
-            val label = "${q.label}p"
+            val label = q.title()
             QualityChip(
                 title = label,
                 line = chipLine(if (mkv) "mkv" else q.ext, q.sizeBytes),
                 selected = selectedHeight == q.height,
                 favorite = favoriteHeight == q.label,
                 onClick = { actions.onSelect(q.height) },
-                onLongClick = {
+                onLongClick = if (q.unknown) null else ({
                     val clearing = favoriteHeight == q.label
                     actions.onToggleFavorite(q.label)
                     actions.onSelect(q.height)
@@ -514,7 +541,7 @@ private fun QualityChips(
                         if (clearing) context.getString(R.string.favorite_cleared)
                         else context.getString(R.string.favorite_set_to, label)
                     )
-                },
+                }),
             )
         }
         MoreFormatsChip(actions.onMoreFormats)

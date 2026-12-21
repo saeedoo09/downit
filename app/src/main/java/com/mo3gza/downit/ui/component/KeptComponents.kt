@@ -382,6 +382,8 @@ fun KeptEmptyState(
     title: String,
     description: String?,
     modifier: Modifier = Modifier,
+    /** A smaller tile, for cards that share the screen. */
+    compact: Boolean = false,
     action: (@Composable () -> Unit)? = null,
 ) {
     val accent = MaterialTheme.colorScheme.primary
@@ -393,7 +395,7 @@ fun KeptEmptyState(
     ) {
         Box(
             modifier =
-                Modifier.size(112.dp)
+                Modifier.size(if (compact) 80.dp else 112.dp)
                     .clip(tileShape)
                     .background(accent.copy(alpha = if (isDownitDark) 0.20f else 0.10f))
                     .border(1.5.dp, accent.copy(alpha = 0.30f), tileShape),
@@ -436,6 +438,7 @@ fun KeptDialog(
     dismissText: String = stringResource(R.string.cancel),
     danger: Boolean = false,
     icon: ImageVector? = null,
+    confirmEnabled: Boolean = true,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -464,6 +467,7 @@ fun KeptDialog(
                     modifier = Modifier.weight(1f),
                     filled = true,
                     danger = danger,
+                    enabled = confirmEnabled,
                     height = 48.dp,
                     onClick = onConfirm,
                 )

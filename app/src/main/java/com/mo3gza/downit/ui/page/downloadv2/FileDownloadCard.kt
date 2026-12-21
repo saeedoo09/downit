@@ -443,7 +443,7 @@ private fun FileSection(
         Text(
             text =
                 if (p.size > 0)
-                    stringResource(R.string.card_size, p.size.toCompactSize(), NumberFormat.getIntegerInstance().format(p.size))
+                    stringResource(R.string.card_size, p.size.toCompactSize(), NumberFormat.getIntegerInstance(java.util.Locale.US).format(p.size))
                 else stringResource(R.string.size_unknown),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

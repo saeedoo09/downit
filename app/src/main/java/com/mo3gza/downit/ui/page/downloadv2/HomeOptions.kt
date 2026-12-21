@@ -90,8 +90,8 @@ internal fun SubtitleChoice(mode: SubtitleMode, onChange: (SubtitleMode) -> Unit
 }
 
 internal fun clock(seconds: Int): String =
-    if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60)
-    else "%d:%02d".format(seconds / 60, seconds % 60)
+    if (seconds >= 3600) "%d:%02d:%02d".format(java.util.Locale.US, seconds / 3600, seconds / 60 % 60, seconds % 60)
+    else "%d:%02d".format(java.util.Locale.US, seconds / 60, seconds % 60)
 
 /** Keep only part of the video: two handles over its length, and an exact-cut option. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

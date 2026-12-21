@@ -103,7 +103,7 @@ fun PropertiesContent(
         add(stringResource(R.string.prop_resume) to stringResource(if (meta.resumable) R.string.yes_ else R.string.no_))
         add(
             stringResource(R.string.prop_added) to
-                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(meta.addedAt))
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, com.mo3gza.downit.util.displayLocale()).format(Date(meta.addedAt))
         )
     }
 

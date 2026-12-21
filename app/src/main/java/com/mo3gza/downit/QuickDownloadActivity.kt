@@ -103,6 +103,14 @@ class QuickDownloadActivity : ComponentActivity() {
             else -> null
         }?.takeIf { it.isNotBlank() }
 
+    private fun openApp() {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        )
+        finish()
+    }
+
     /** Loads the link from [intent]; returns false (and closes) when there is none. */
     private fun take(intent: Intent?): Boolean {
         val url = intent?.sharedUrl()
@@ -196,7 +204,7 @@ class QuickDownloadActivity : ComponentActivity() {
                 return
             }
             val ready = current as? HomeUiState.Ready ?: return
-            val prefs = homeDownloadPreferences(selectedHeight, subtitles, customName, clip)
+            val prefs = homeDownloadPreferences(selectedHeight, subtitles, customName, clip, source = ready.source)
             run {
                 ScheduledDownloads.schedule(
                     context = applicationContext,
@@ -226,11 +234,7 @@ class QuickDownloadActivity : ComponentActivity() {
                 onMoreFormats = {
                     // Every format and option lives in the app: open it with this link.
                     com.mo3gza.downit.ui.page.downloadv2.PendingLink.url.value = url
-                    startActivity(
-                        Intent(this, MainActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    )
-                    finish()
+                    openApp()
                 },
             )
 
@@ -314,7 +318,16 @@ class QuickDownloadActivity : ComponentActivity() {
                                     actions = actions,
                                     clip = clip,
                                 )
-                            is HomeUiState.Error -> ErrorCard(onRetry = actions.onRetry, reason = s.reason)
+                            is HomeUiState.Error -> 
+                                ErrorCard(
+                                    onRetry = actions.onRetry,
+                                    reason = s.reason,
+                                    onBrowse = {
+                                        // The browser is a page of the app: open it there.
+                                        com.mo3gza.downit.ui.page.downloadv2.PendingLink.browse.value = s.url
+                                        openApp()
+                                    },
+                                )
                             else -> VideoSkeleton()
                         }
                     }

@@ -193,7 +193,8 @@ object FullBackupUtil {
                         downloader.remove(it)
                     }
                 var n = 0
-                PreferenceUtil.decodeTasks(backup.tasks).forEach { (task, state) ->
+                // In queue order: a task that joins later gets a later place.
+                PreferenceUtil.decodeTasks(backup.tasks).toList().sortedBy { it.second.meta.orderKey }.forEach { (task, state) ->
                     if (map.keys.any { it.id == task.id }) return@forEach
                     val action =
                         if (state.videoInfo != null || task.type is Task.TypeInfo.DirectFile) Task.RestartableAction.Download

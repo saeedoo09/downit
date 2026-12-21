@@ -349,6 +349,8 @@ fun DownitRow(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // A path or an address stays under its title in Arabic too.
+                    textAlign = pageStartAlign(),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )

@@ -201,6 +201,8 @@ fun SheetContent(
     viewState: ViewState,
     downloadState: DownloadState,
     onDismissRequest: () -> Unit,
+    /** Whether it waits behind others, so its place in the queue can change. */
+    canMove: Boolean = false,
     onActionPost: (Task, UiAction) -> Unit,
 ) {
 
@@ -219,6 +221,7 @@ fun SheetContent(
                 task = task,
                 downloadState = downloadState,
                 viewState = viewState,
+                canMove = canMove,
                 onDismissRequest = onDismissRequest,
                 onActionPost = onActionPost,
             )
@@ -234,6 +237,7 @@ private fun ActionGrid(
     task: Task,
     downloadState: DownloadState,
     viewState: ViewState,
+    canMove: Boolean,
     onDismissRequest: () -> Unit,
     onActionPost: (Task, UiAction) -> Unit,
 ) {
@@ -249,6 +253,24 @@ private fun ActionGrid(
             tiles += { m -> ShareButton(modifier = m) { post(UiAction.ShareFile(downloadState.filePath), false) } }
         }
         else -> tiles += { m -> CancelButton(modifier = m) { post(UiAction.Cancel, true) } }
+    }
+    if (canMove) {
+        tiles += { m ->
+            KeptActionTile(
+                modifier = m,
+                icon = DownitIcons.MoveFirst,
+                text = stringResource(R.string.queue_next),
+                onClick = { post(UiAction.DownloadNext, true) },
+            )
+        }
+        tiles += { m ->
+            KeptActionTile(
+                modifier = m,
+                icon = DownitIcons.MoveLast,
+                text = stringResource(R.string.queue_last),
+                onClick = { post(UiAction.MoveLast, true) },
+            )
+        }
     }
     if (downloadState is Error)
         tiles += { m -> ErrorReportButton(modifier = m) { post(UiAction.CopyErrorReport(downloadState.throwable), false) } }

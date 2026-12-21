@@ -1,5 +1,6 @@
 package com.mo3gza.downit.ui.page.downloadv2
 
+import com.mo3gza.downit.util.withSource
 import com.mo3gza.downit.util.makeToast
 
 import com.mo3gza.downit.download.statusLine
@@ -49,13 +50,26 @@ sealed interface UiAction {
 
     data object Resume : UiAction
 
+    data object DownloadNext : UiAction
+
+    data object MoveLast : UiAction
+
     data class CopyErrorReport(val throwable: Throwable) : UiAction
 }
 
 /** A link handed over from outside the Home screen (the share window's "More options"). */
 object PendingLink {
     val url = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    /** Picked in the in-app browser. */
+    val pick = kotlinx.coroutines.flow.MutableStateFlow<BrowserPick?>(null)
+
+    /** A page to open in the in-app browser ("" = the empty browser). */
+    val browse = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 }
+
+/** A stream or a page to download, handed over by the in-app browser. */
+data class BrowserPick(val url: String, val referer: String = "", val userAgent: String = "", val title: String = "")
 
 /** Subtitles for one download: none, inside the video, or a separate .srt next to it. */
 enum class SubtitleMode { None, Embedded, Separate }
@@ -79,6 +93,8 @@ fun homeDownloadPreferences(
     audioFormatId: String = "",
     /** Folder picked in the card; "" = the usual folder. */
     folder: String = "",
+    /** The way the link was read ([HomeUiState.Ready.source]). */
+    source: com.mo3gza.downit.util.LinkSource = com.mo3gza.downit.util.LinkSource(),
 ): DownloadUtil.DownloadPreferences {
     val audio = selectedHeight == 0
     val base = DownloadUtil.DownloadPreferences.createFromPreferences()
@@ -98,6 +114,7 @@ fun homeDownloadPreferences(
         forceKeyframes = clip?.accurate == true,
         downloadDir = folder,
     )
+        .withSource(source)
 }
 
 /** "Download started", or "waiting for Wi-Fi" when mobile data is off for downloads. */
@@ -114,6 +131,7 @@ fun DownloadPageV2(
     modifier: Modifier = Modifier,
     homeViewModel: HomeViewModel = koinViewModel(),
     downloader: DownloaderV2 = koinInject(),
+    onOpenSites: () -> Unit = {},
 ) {
     val view = LocalView.current
     val clipboardManager = LocalClipboardManager.current
@@ -138,6 +156,13 @@ fun DownloadPageV2(
         pending?.let {
             homeViewModel.onUrlChange(it)
             PendingLink.url.value = null
+        }
+    }
+    val pick by PendingLink.pick.collectAsStateWithLifecycle()
+    LaunchedEffect(pick) {
+        pick?.let {
+            homeViewModel.open(it)
+            PendingLink.pick.value = null
         }
     }
 
@@ -226,7 +251,7 @@ fun DownloadPageV2(
                 view.slightHapticFeedback()
                 val ready = state as? HomeUiState.Ready
                 if (ready != null) {
-                    val prefs = homeDownloadPreferences(selectedHeight, subtitles, customName, clip, audioFormatId, folder)
+                    val prefs = homeDownloadPreferences(selectedHeight, subtitles, customName, clip, audioFormatId, folder, ready.source)
                     com.mo3gza.downit.download.ScheduledDownloads.schedule(
                         context = view.context.applicationContext,
                         url = ready.url,
@@ -243,6 +268,8 @@ fun DownloadPageV2(
                     homeViewModel.clear()
                 }
             },
+            onOpenSites = onOpenSites,
+            onBrowse = { PendingLink.browse.value = it },
             onMoreFormats = {
                 view.slightHapticFeedback()
                 if (state is HomeUiState.Ready) showMore = true

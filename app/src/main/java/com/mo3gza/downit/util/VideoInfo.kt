@@ -66,6 +66,13 @@ data class VideoInfo(
     @SerialName("requested_formats") val requestedFormats: List<Format>? = null,
     val filename: String? = null,
     @SerialName("_type") val type: String? = null,
+    /** How many videos the link holds, when it is more than one. */
+    @SerialName("playlist_count") val playlistCount: Int? = null,
+    /**
+     * Set by [DownloadUtil.fetchVideoInfoFromUrl] for one video of a page that has several under
+     * the same address: which one (from 1), so the download doesn't take them all.
+     */
+    val pageItem: Int? = null,
 ) : YoutubeDLInfo
 
 @Serializable
@@ -89,11 +96,14 @@ data class Format(
     @SerialName("filesize") val fileSize: Double? = null,
     @SerialName("filesize_approx") val fileSizeApprox: Double? = null,
 ) {
-    fun isAudioOnly(): Boolean = vcodec == null || vcodec == "none"
+    fun isAudioOnly(): Boolean = !containsVideo()
 
     fun isVideoOnly(): Boolean = acodec == null || acodec == "none"
 
-    fun containsVideo(): Boolean = vcodec != null && vcodec != "none"
+    /** Many sites name no codec for a video (vcodec is null): its height or type tells then. */
+    fun containsVideo(): Boolean =
+        if (vcodec != null) vcodec != "none"
+        else (height ?: 0.0) > 0.0 || !(videoExt.isNullOrEmpty() || videoExt == "none")
 
     fun containsAudio(): Boolean = acodec != null && acodec != "none"
 }

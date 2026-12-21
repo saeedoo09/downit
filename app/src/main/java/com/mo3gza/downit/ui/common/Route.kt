@@ -17,6 +17,9 @@ object Route {
     const val DARK_THEME = "dark_theme"
     const val COOKIE_PROFILE = "cookie_profile"
     const val COOKIE_GENERATOR_WEBVIEW = "cookie_webview"
+    const val BACKUP = "backup"
+    const val SITES = "sites"
+    const val BROWSER = "browser"
 
 }
 

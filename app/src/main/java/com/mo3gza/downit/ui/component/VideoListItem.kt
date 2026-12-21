@@ -103,7 +103,9 @@ fun MediaListItem(
         },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MediaImage(modifier = Modifier, imageModel = thumbnailUrl, isAudio = isAudio)
+            val kind = com.mo3gza.downit.util.FileKind.ofName(videoPath.substringAfterLast('/'))
+            if (kind != null && thumbnailUrl.isEmpty()) DownitIconTile(icon = kind.icon)
+            else MediaImage(modifier = Modifier, imageModel = thumbnailUrl, isAudio = isAudio)
             Column(
                 modifier = Modifier.padding(horizontal = 12.dp).weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

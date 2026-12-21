@@ -106,6 +106,7 @@ object DownloadUtil {
                     if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
+                    applySource(source)
                 }
             }
             execute(request, playlistURL).out.run {
@@ -118,14 +119,41 @@ object DownloadUtil {
 
     @CheckResult
     private fun getVideoInfo(
+        url: String,
         request: YoutubeDLRequest,
         taskKey: String? = null,
     ): Result<VideoInfo> =
         request.runCatching {
             val response: YoutubeDLResponse =
                 YoutubeDL.getInstance().execute(request, taskKey, null)
-            jsonFormat.decodeFromString<VideoInfo>(response.out).let { it.copy(title = SiteTitle.clean(it.title)) }
+            VideoInfoJson.decode(response.out, url).let { it.copy(title = SiteTitle.clean(it.title)) }
         }
+
+    /**
+     * Reads a link, trying another way ([LinkSource.next]) when the first fails for a reason
+     * that has one. Returns the info with the way that worked: the download must use it too.
+     */
+    fun fetchWithFallbacks(
+        url: String,
+        taskKey: String? = null,
+        preferences: DownloadPreferences,
+        source: LinkSource = LinkSource(),
+        /** False once the link was changed or cleared. */
+        stillWanted: () -> Boolean = { true },
+    ): Result<Pair<VideoInfo, LinkSource>> {
+        var way = source
+        var first: Throwable? = null
+        repeat(4) {
+            val result = fetchVideoInfoFromUrl(url = url, taskKey = taskKey, preferences = preferences.withSource(way))
+            result.onSuccess { return Result.success(it to way) }
+            val error = result.exceptionOrNull()!!
+            // The first answer says what is really wrong; a later try only fails its own way.
+            if (first == null) first = error
+            if (error is YoutubeDL.CanceledException || !stillWanted()) return Result.failure(error)
+            way = way.next(url, error.message) ?: return Result.failure(first!!)
+        }
+        return Result.failure(first!!)
+    }
 
     @CheckResult
     fun fetchVideoInfoFromUrl(
@@ -165,15 +193,18 @@ object DownloadUtil {
                         // No --no-playlist here: on a "watch?v=X&list=Y" link it would win over
                         // --playlist-items and every picked item would read video X.
                         addOption("--playlist-items", playlistIndex)
-                        addOption("--dump-json")
                     } else {
-                        addOption("--dump-single-json")
                         addOption("--no-playlist")
+                        // A page or channel with many videos: read the first one only. The card
+                        // shows it and says how many there are.
+                        addOption("--playlist-items", 1)
                     }
+                    addOption("--dump-single-json")
+                    applySource(source)
                     addOption("-R", "1")
                     addOption("--socket-timeout", "15")
                 }
-            return getVideoInfo(request, taskKey)
+            return getVideoInfo(url, request, taskKey)
         }
     }
 
@@ -235,6 +266,8 @@ object DownloadUtil {
         val forceKeyframes: Boolean = false,
         /** Folder picked in the download card for this one download; empty = the usual folder. */
         val downloadDir: String = "",
+        /** How the link must be asked for, when the plain way didn't work. */
+        val source: LinkSource = LinkSource(),
     ) {
         companion object {
             val EMPTY =
@@ -361,6 +394,9 @@ object DownloadUtil {
                 addOption("--add-header", "User-Agent:$userAgentString")
             }
         }
+
+    private fun YoutubeDLRequest.applySource(source: LinkSource) =
+        source.options().forEach { (key, value) -> if (value == null) addOption(key) else addOption(key, value) }
 
     private fun YoutubeDLRequest.enableProxy(proxyUrl: String): YoutubeDLRequest =
         this.addOption("--proxy", proxyUrl)
@@ -568,6 +604,7 @@ object DownloadUtil {
                     addOption("--file-access-retries", "5")
                     addOption("--retry-sleep", "exp=1:20")
                     addOption("--socket-timeout", "20")
+                    applySource(source)
                     if (cookies) {
                         enableCookies(userAgentString)
                     }
@@ -611,6 +648,8 @@ object DownloadUtil {
                         if (subdirectoryPlaylistTitle && !videoInfo.playlist.isNullOrEmpty()) {
                             outputBuilder.append(PLAYLIST_TITLE_SUBDIRECTORY_PREFIX)
                         }
+                    } else if (videoInfo.pageItem != null) {
+                        addOption("--playlist-items", videoInfo.pageItem)
                     } else {
                         addOption("--no-playlist")
                     }

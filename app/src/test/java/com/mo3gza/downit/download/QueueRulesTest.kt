@@ -92,4 +92,89 @@ class QueueRulesTest {
         assertNull(QueueRules.stoppedFromWaiting(Paused(Download, 0.4f), paused = true))
         assertNull(QueueRules.stoppedFromWaiting(Completed(null), paused = true))
     }
+
+    private fun queue(vararg tasks: Pair<String, Task.State>) = linkedMapOf(*tasks)
+
+    private fun Map<String, Task.State>.moved(task: String, before: String?): Map<String, Task.State> {
+        val metas = QueueRules.move(this, task, before)
+        return mapValues { (k, st) -> metas[k]?.let { st.copy(meta = it) } ?: st }
+    }
+
+    private val five =
+        queue(
+            "running" to st(Task.DownloadState.Running(taskId = "r"), addedAt = 100),
+            "a" to st(Idle, addedAt = 101),
+            "b" to st(ReadyWithInfo, addedAt = 102),
+            "c" to st(Idle, addedAt = 103),
+            "d" to st(Idle, addedAt = 104),
+        )
+
+    @Test
+    fun moveChangesOnlyWhereTheTaskSits() {
+        assertEquals(listOf("a", "b", "c", "d"), QueueRules.waitingOrder(five))
+        assertEquals(listOf("c", "a", "b", "d"), QueueRules.waitingOrder(five.moved("c", "a")))
+        assertEquals(listOf("b", "c", "a", "d"), QueueRules.waitingOrder(five.moved("a", "d")))
+        assertEquals(listOf("a", "c", "d", "b"), QueueRules.waitingOrder(five.moved("b", null)))
+        // The one before it already: nothing changes.
+        assertEquals(listOf("a", "b", "c", "d"), QueueRules.waitingOrder(five.moved("a", "b")))
+        assertTrue(QueueRules.move(five, "a", "a").isEmpty())
+        // Not waiting any more: left alone.
+        assertTrue(QueueRules.move(five, "running", "a").isEmpty())
+    }
+
+    @Test
+    fun moveBeforeATaskThatJustStartedGoesFirst() {
+        assertEquals(listOf("d", "a", "b", "c"), QueueRules.waitingOrder(five.moved("d", "running")))
+    }
+
+    @Test
+    fun aLaterDownloadStillGoesLastAfterMoves() {
+        var q: Map<String, Task.State> = five
+        repeat(50) { q = q.moved("d", "a").moved("a", null) }
+        q = q + ("new" to st(Idle, addedAt = 105))
+        assertEquals("new", QueueRules.waitingOrder(q).last())
+    }
+
+    @Test
+    fun moveAcrossPrioritiesTakesTheNeighboursPriority() {
+        val q =
+            queue(
+                "high" to st(Idle, priority = 1, addedAt = 5),
+                "normal" to st(Idle, priority = 0, addedAt = 3),
+                "low" to st(Idle, priority = -1, addedAt = 1),
+            )
+        val first = q.moved("low", "high")
+        assertEquals(listOf("low", "high", "normal"), QueueRules.waitingOrder(first))
+        assertEquals(1, first.getValue("low").meta.priority)
+        val last = q.moved("high", null)
+        assertEquals(listOf("normal", "low", "high"), QueueRules.waitingOrder(last))
+        // Its neighbours keep theirs.
+        assertEquals(0, last.getValue("normal").meta.priority)
+        val middle = q.moved("low", "normal")
+        assertEquals(listOf("high", "low", "normal"), QueueRules.waitingOrder(middle))
+    }
+
+    @Test
+    fun theOrderSurvivesSavingTheQueue() {
+        val moved = five.moved("c", "a").getValue("c").meta
+        val json = kotlinx.serialization.json.Json
+        val back = json.decodeFromString(Task.Meta.serializer(), json.encodeToString(Task.Meta.serializer(), moved))
+        assertEquals(moved.orderKey, back.orderKey)
+        // A queue saved by an older version has no place: its age decides.
+        assertEquals(7, json.decodeFromString(Task.Meta.serializer(), """{"addedAt":7}""").orderKey)
+    }
+
+    @Test
+    fun draggingPassesARowAtHalfItsHeight() {
+        val ids = listOf("a", "b", "c")
+        val step = { id: String -> if (id == "b") 200f else 100f }
+        fun drag(id: String, by: Float) = com.mo3gza.downit.ui.component.dragStep(ids, id, by, step)
+        assertEquals(ids, drag("a", 99f).ids)
+        assertEquals(listOf("b", "a", "c"), drag("a", 101f).ids)
+        assertEquals(-99f, drag("a", 101f).offset)
+        assertEquals(listOf("b", "c", "a"), drag("a", 280f).ids)
+        assertEquals(listOf("c", "a", "b"), drag("c", -290f).ids)
+        // Past the edge: stays at the edge.
+        assertEquals(ids, drag("a", -500f).ids)
+    }
 }

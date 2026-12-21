@@ -76,7 +76,7 @@ object HomeDownload {
             is HomeUiState.Ready ->
                 FileNameTemplate.render(
                     title = state.info.title,
-                    quality = if (selectedHeight > 0) "${selectedHeight}p" else "",
+                    quality = if (selectedHeight in 1 until QualityOption.UNKNOWN_HEIGHT) "${selectedHeight}p" else "",
                     site = state.info.extractorKey,
                     id = state.info.id,
                 )
@@ -178,7 +178,7 @@ object HomeDownload {
     ) {
         when (state) {
             is HomeUiState.Ready -> {
-                val prefs = homeDownloadPreferences(selectedHeight, subtitles, name, clip, audioFormatId, folder)
+                val prefs = homeDownloadPreferences(selectedHeight, subtitles, name, clip, audioFormatId, folder, state.source)
                 val task = Task(url = state.url, preferences = prefs)
                 val view = Task.ViewState.fromVideoInfo(state.info).let { v -> name?.let { v.copy(title = it) } ?: v }
                 downloader.enqueue(
@@ -286,7 +286,7 @@ fun DownloadGuardDialogs(guard: DownloadGuard) {
                     p.at?.let {
                         stringResource(
                             R.string.dup_text,
-                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)),
+                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, com.mo3gza.downit.util.displayLocale()).format(Date(it)),
                         )
                     } ?: stringResource(R.string.dup_text_nodate),
                 icon = DownitIcons.Restore,

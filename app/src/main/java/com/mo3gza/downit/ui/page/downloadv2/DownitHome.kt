@@ -113,6 +113,10 @@ data class HomeActions(
     val onSelectAudio: (String) -> Unit = {},
     /** Folder picked in the card ("" = the usual one). */
     val onFolder: (String) -> Unit = {},
+    /** The list of supported sites. */
+    val onOpenSites: () -> Unit = {},
+    /** Opens a page in the in-app browser, to find the video in it or to sign in. */
+    val onBrowse: (String) -> Unit = {},
 )
 
 /** The download running now, for the compact thumbnail card under the link box. */
@@ -262,13 +266,7 @@ fun DownitHomeContent(
                 DestinationLine(destination.orEmpty())
             }
             AnimatedVisibility(visible = showcase, enter = fadeIn(), exit = fadeOut(tween(100))) {
-                Text(
-                    text = stringResource(R.string.paste_hint),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
+                SitesLine(actions.onOpenSites, Modifier.padding(top = 4.dp).sparkObstacle(obstacles, "sitesLine"))
             }
             AnimatedVisibility(
                 visible = running != null && idle,
@@ -312,7 +310,7 @@ fun DownitHomeContent(
                                     actions = actions,
                                 )
                             is HomeUiState.File -> fileCard(shown)
-                            is HomeUiState.Error -> ErrorCard(reason = shown.reason, onRetry = actions.onRetry)
+                            is HomeUiState.Error -> ErrorCard(reason = shown.reason, onRetry = actions.onRetry, onBrowse = { actions.onBrowse(shown.url) })
                             else -> VideoSkeleton()
                         }
                     }
@@ -482,4 +480,26 @@ internal fun LinkBox(
             }
         }
     }
+}
+
+/** Under the link box: what to paste, and how many sites there are; a tap opens the list. */
+@Composable
+private fun SitesLine(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val count = remember { com.mo3gza.downit.util.Sites.roundedCount(context) }
+    val accent = MaterialTheme.colorScheme.primary
+    Text(
+        text =
+            androidx.compose.ui.text.buildAnnotatedString {
+                append(stringResource(R.string.paste_hint))
+                append(" ")
+                pushStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontWeight = FontWeight.SemiBold))
+                append(stringResource(R.string.sites_more, count.toString()))
+                pop()
+            },
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier.clip(DownitShapes.capsule).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+    )
 }

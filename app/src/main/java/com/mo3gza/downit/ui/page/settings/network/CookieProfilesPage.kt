@@ -1,46 +1,17 @@
 package com.mo3gza.downit.ui.page.settings.network
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.mo3gza.downit.ui.icon.DownitIcons
 
-import android.content.res.Configuration
 import android.webkit.CookieManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,44 +21,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mo3gza.downit.R
-import com.mo3gza.downit.database.objects.CookieProfile
 import com.mo3gza.downit.ui.common.HapticFeedback.slightHapticFeedback
 import com.mo3gza.downit.ui.common.booleanState
-import com.mo3gza.downit.ui.component.BackButton
-import com.mo3gza.downit.ui.component.ConfirmButton
-import com.mo3gza.downit.ui.component.DialogSwitchItem
-import com.mo3gza.downit.ui.component.DismissButton
 import com.mo3gza.downit.ui.component.HelpDialog
 import com.mo3gza.downit.ui.component.PasteFromClipBoardButton
-import com.mo3gza.downit.ui.component.DownitDialog
-import com.mo3gza.downit.ui.component.TextButtonWithIcon
-import com.mo3gza.downit.ui.theme.DownitTheme
-import com.mo3gza.downit.ui.theme.generateLabelColor
 import com.mo3gza.downit.util.COOKIES
-import com.mo3gza.downit.util.DownloadUtil
 import com.mo3gza.downit.util.WebCookies
 import com.mo3gza.downit.util.WebCookies.toCookiesFileContent
 import com.mo3gza.downit.util.FileUtil
-import com.mo3gza.downit.util.FileUtil.getCookiesFile
 import com.mo3gza.downit.util.PreferenceUtil.getBoolean
 import com.mo3gza.downit.util.PreferenceUtil.getString
 import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
@@ -101,18 +55,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CookieProfilePage(
     cookiesViewModel: CookiesViewModel,
     navigateToCookieGeneratorPage: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
-    val scrollBehavior =
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-            rememberTopAppBarState(),
-            canScroll = { true },
-        )
     val cookies = cookiesViewModel.cookiesFlow.collectAsState(emptyList()).value
     val scope = rememberCoroutineScope()
     val hapticFeedback = LocalHapticFeedback.current
@@ -192,64 +140,12 @@ fun CookieProfilePage(
         title = stringResource(id = R.string.cookies),
         onNavigateBack = onNavigateBack,
         actions = {
-            var expanded by remember { mutableStateOf(false) }
             com.mo3gza.downit.ui.component.DownitCircleButton(
                 icon = DownitIcons.HelpOutline,
                 contentDescription = stringResource(R.string.how_does_it_work),
                 size = 48.dp,
                 onClick = { showHelpDialog = true },
             )
-            Box {
-                com.mo3gza.downit.ui.component.DownitCircleButton(
-                    icon = DownitIcons.MoreVert,
-                    contentDescription = stringResource(R.string.show_more_actions),
-                    size = 48.dp,
-                    onClick = { expanded = true },
-                )
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    shape = RoundedCornerShape(com.mo3gza.downit.ui.theme.DownitShapes.RowRadius),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    var userAgent by USER_AGENT.booleanState
-                    fun toggleUserAgent(boolean: Boolean = !userAgent) {
-                        expanded = false
-                        userAgent = boolean
-                        USER_AGENT.updateBoolean(boolean)
-                    }
-                    DropdownMenuItem(
-                        modifier = Modifier.toggleable(value = userAgent, onValueChange = ::toggleUserAgent),
-                        leadingIcon = {
-                            Icon(
-                                if (userAgent) DownitIcons.CheckBox else DownitIcons.CheckBoxOutlineBlank,
-                                null,
-                                tint = if (userAgent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        text = { Text(stringResource(id = R.string.ua_header)) },
-                        onClick = ::toggleUserAgent,
-                    )
-                    DropdownMenuItem(
-                        leadingIcon = { Icon(DownitIcons.FileCopy, null) },
-                        text = { Text(stringResource(id = R.string.export_to_file)) },
-                        enabled = cookieList.isNotEmpty(),
-                        onClick = {
-                            expanded = false
-                            exportLauncher.launch("cookies_exported${System.currentTimeMillis()}.txt")
-                        },
-                    )
-                    DropdownMenuItem(
-                        leadingIcon = { Icon(DownitIcons.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
-                        text = { Text(stringResource(id = R.string.clear_all_cookies), color = MaterialTheme.colorScheme.error) },
-                        onClick = {
-                            expanded = false
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showClearCookieDialog = true
-                        },
-                    )
-                }
-            }
         },
     ) {
         item {
@@ -270,11 +166,22 @@ fun CookieProfilePage(
                         }
                     },
                 )
+                var userAgent by USER_AGENT.booleanState
+                com.mo3gza.downit.ui.component.DownitSwitchRow(
+                    title = stringResource(R.string.ua_header),
+                    description = stringResource(R.string.ua_header_desc),
+                    icon = DownitIcons.Fingerprint,
+                    checked = userAgent,
+                    onCheckedChange = {
+                        userAgent = it
+                        USER_AGENT.updateBoolean(it)
+                    },
+                )
             }
         }
         item {
             com.mo3gza.downit.ui.component.DownitSection(
-                title = stringResource(R.string.cookies_in_database, cookieList.size, cookieList.distinctBy { it.domain }.size)
+                title = stringResource(R.string.cookies_in_database, cookieList.size.toString(), cookieList.distinctBy { it.domain }.size.toString())
             ) {
                 cookies.forEach { item ->
                     com.mo3gza.downit.ui.component.DownitRow(
@@ -310,6 +217,19 @@ fun CookieProfilePage(
                     icon = DownitIcons.FileCopy,
                     onClick = { importLauncher.launch(arrayOf("*/*")) },
                 )
+                if (cookieList.isNotEmpty()) {
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = stringResource(id = R.string.export_to_file),
+                        icon = DownitIcons.DriveFileMove,
+                        onClick = { exportLauncher.launch("cookies_exported${System.currentTimeMillis()}.txt") },
+                    )
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = stringResource(id = R.string.clear_all_cookies),
+                        icon = DownitIcons.DeleteForever,
+                        danger = true,
+                        onClick = { showClearCookieDialog = true },
+                    )
+                }
             }
         }
         item {
@@ -369,90 +289,70 @@ fun CookieGeneratorDialog(
     val url = profile.url
 
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { CookieManager.getInstance().flush() } }
-    com.mo3gza.downit.ui.component.DownitAlertDialog(
+    com.mo3gza.downit.ui.component.KeptDialog(
+        title = stringResource(R.string.cookies),
+        text = stringResource(R.string.cookie_site_desc),
+        icon = DownitIcons.Cookie,
+        confirmText = stringResource(R.string.save),
+        confirmEnabled = url.isNotEmpty(),
         onDismissRequest = onDismissRequest,
-        icon = { Icon(DownitIcons.Cookie, null) },
-        title = { Text(stringResource(R.string.cookies)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    value = url,
-                    label = { Text("URL") },
-                    onValueChange = { cookiesViewModel.updateUrl(it) },
-                    trailingIcon = {
-                        PasteFromClipBoardButton {
-                            cookiesViewModel.updateUrl(matchUrlFromClipboard(it))
-                        }
-                    },
-                    maxLines = 1,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                )
-
-                TextButtonWithIcon(
-                    onClick = { navigateToCookieGeneratorPage() },
-                    icon = DownitIcons.GeneratingTokens,
-                    text = stringResource(id = R.string.generate_new_cookies),
-                )
-            }
+        onConfirm = {
+            cookiesViewModel.updateCookieProfile()
+            onDismissRequest()
         },
-        dismissButton = { DismissButton { onDismissRequest() } },
-        confirmButton = {
-            ConfirmButton(enabled = url.isNotEmpty()) {
-                cookiesViewModel.updateCookieProfile()
-                onDismissRequest()
-            }
-        },
-    )
+    ) {
+        com.mo3gza.downit.ui.component.KeptSearchField(
+            value = url,
+            onValueChange = { cookiesViewModel.updateUrl(it) },
+            placeholder = "https://",
+            leadingIcon = DownitIcons.Link,
+            imeAction = ImeAction.Done,
+            trailing = { PasteFromClipBoardButton { cookiesViewModel.updateUrl(matchUrlFromClipboard(it)) } },
+        )
+        com.mo3gza.downit.ui.component.DownitPillButton(
+            text = stringResource(R.string.generate_new_cookies),
+            icon = DownitIcons.OpenInNew,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = url.isNotEmpty(),
+            height = 48.dp,
+        ) {
+            navigateToCookieGeneratorPage()
+        }
+    }
 }
 
 @Composable
 fun DeleteCookieDialog(cookiesViewModel: CookiesViewModel, onDismissRequest: () -> Unit = {}) {
     val state by cookiesViewModel.stateFlow.collectAsState()
-    com.mo3gza.downit.ui.component.DownitAlertDialog(
+    com.mo3gza.downit.ui.component.KeptDialog(
+        title = stringResource(R.string.remove),
+        text = stringResource(R.string.remove_cookie_profile_desc).format(state.editingCookieProfile.url),
+        icon = DownitIcons.Delete,
+        danger = true,
+        confirmText = stringResource(R.string.remove),
         onDismissRequest = onDismissRequest,
-        title = { Text(stringResource(R.string.remove)) },
-        text = {
-            Text(
-                stringResource(R.string.remove_cookie_profile_desc)
-                    .format(state.editingCookieProfile.url),
-                style = LocalTextStyle.current.copy(lineBreak = LineBreak.Paragraph),
-            )
+        onConfirm = {
+            cookiesViewModel.deleteCookieProfile()
+            onDismissRequest()
         },
-        dismissButton = { DismissButton { onDismissRequest() } },
-        confirmButton = {
-            ConfirmButton {
-                cookiesViewModel.deleteCookieProfile()
-                onDismissRequest()
-            }
-        },
-        icon = { Icon(DownitIcons.Delete, null) },
     )
 }
 
 @Composable
 fun ClearCookiesDialog(onDismissRequest: () -> Unit = {}, onConfirm: () -> Unit) {
-    com.mo3gza.downit.ui.component.DownitAlertDialog(
+    com.mo3gza.downit.ui.component.KeptDialog(
+        title = stringResource(R.string.clear_all_cookies),
+        text = stringResource(R.string.clear_all_cookies_desc),
+        icon = DownitIcons.DeleteForever,
+        danger = true,
+        confirmText = stringResource(R.string.clear),
         onDismissRequest = onDismissRequest,
-        title = { Text(stringResource(R.string.clear_all_cookies)) },
-        text = {
-            Text(
-                stringResource(R.string.clear_all_cookies_desc),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+        onConfirm = {
+            onConfirm()
+            onDismissRequest()
         },
-        dismissButton = { DismissButton { onDismissRequest() } },
-        confirmButton = {
-            ConfirmButton {
-                onConfirm()
-                onDismissRequest()
-            }
-        },
-        icon = { Icon(DownitIcons.DeleteForever, null) },
     )
 }
-
-
 
 /** YouTube PO Token field, in the same capsule-row language as settings. */
 @Composable

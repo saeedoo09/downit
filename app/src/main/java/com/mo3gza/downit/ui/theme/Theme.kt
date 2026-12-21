@@ -153,8 +153,13 @@ fun DownitTheme(
             colorScheme = colorScheme,
             typography = androidx.compose.runtime.remember(AppFont.choice) { downitTypography() },
             shapes = Shapes,
-            content = content,
-        )
+        ) {
+            // Text without a colour of its own is readable on any page, also outside a Surface.
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides colorScheme.onSurface,
+                content = content,
+            )
+        }
     }
 }
 

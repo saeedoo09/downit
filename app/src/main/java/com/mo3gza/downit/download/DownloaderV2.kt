@@ -92,6 +92,16 @@ interface DownloaderV2 {
     /** 1 high, 0 normal, -1 low. */
     fun setPriority(task: Task, priority: Int)
 
+    /** Puts a waiting task right before [before] in the queue; last when [before] is null. */
+    fun move(task: Task, before: Task?) {}
+
+    /** Starts right after what is downloading now. */
+    fun moveFirst(task: Task) {
+        QueueRules.next(getTaskStateMap().toMap())?.let { move(task, it) }
+    }
+
+    fun moveLast(task: Task) = move(task, null)
+
     /** Whether a failure is retried on its own (the switch in the download card). */
     fun setAutoRetry(task: Task, enabled: Boolean) {}
 
@@ -230,7 +240,8 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                     }
                 if (carryOn && downloadState !is Paused && state.downloadState.let { it is Running || it is FetchingInfo || it == ReadyWithInfo || it == Idle })
                     carried++
-                enqueue(task, state.copy(downloadState = downloadState, meta = state.meta.copy(retryAt = 0)))
+                // Straight into the map: it keeps the place it had.
+                taskStateMap += task to state.copy(downloadState = downloadState, meta = state.meta.copy(retryAt = 0))
             }
         if (carried > 0)
             NotificationUtil.notifySummary(
@@ -245,12 +256,21 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
     override fun enqueue(task: Task) {
         val title = (task.type as? TypeInfo.DirectFile)?.fileName ?: task.url
-        taskStateMap +=
-            task to Task.State(Idle, null, Task.ViewState(url = task.url, title = title))
+        enqueue(task, Task.State(Idle, null, Task.ViewState(url = task.url, title = title)))
     }
 
+    /** The order key given to the newest task. */
+    private var lastKey = 0L
+
     override fun enqueue(task: Task, state: Task.State) {
-        taskStateMap += task to state
+        synchronized(stateLock) {
+            // A playlist adds its videos within the same millisecond: each still gets its own
+            // place, so they download in the playlist's order.
+            val key = maxOf(state.meta.orderKey, lastKey + 1)
+            lastKey = key
+            val meta = if (key == state.meta.orderKey) state.meta else state.meta.copy(position = key)
+            taskStateMap += task to state.copy(meta = meta)
+        }
     }
 
     /** The caller stops the task first; this also drops its notification and any half-downloaded direct file. */
@@ -288,6 +308,12 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
     override fun setPriority(task: Task, priority: Int) {
         if (taskStateMap.contains(task)) task.updateMeta { it.copy(priority = priority.coerceIn(-1, 1)) }
+    }
+
+    override fun move(task: Task, before: Task?) {
+        synchronized(stateLock) {
+            QueueRules.move(taskStateMap.toMap(), task, before).forEach { (t, meta) -> t.updateMeta { meta } }
+        }
     }
 
     override fun setAutoRetry(task: Task, enabled: Boolean) {

@@ -132,6 +132,9 @@ enum class SparkSet {
 }
 
 private const val CELL_DP = 48
+
+/** Clear space between a spark and anything marked [sparkObstacle]. */
+private const val GAP_DP = 8
 private val Strengths = floatArrayOf(0.10f, 0.16f, 0.24f, 0.34f, 0.48f, 0.65f)
 
 private fun randomSpark(set: SparkSet, rnd: Random): String {
@@ -204,12 +207,14 @@ fun GridSparks(
         val rows = ((heightDp - 30f) / CELL_DP).toInt() // the faded bottom stays empty
         val sparks = remember(count) { List(count) { Spark() } }
 
-        fun blocked(cx: Float, cy: Float): Boolean =
+        // Measured from the edges of the text, not its centre: a big number is wider than the gap.
+        fun blocked(cx: Float, cy: Float, text: String, scale: Float): Boolean =
             with(density) {
                 val px = Offset(origin.x + cx.dp.toPx(), origin.y + cy.dp.toPx())
-                val margin = 14.dp.toPx()
+                val halfWidth = (text.length.coerceAtLeast(2) * 3.6f * scale).sp.toPx() + GAP_DP.dp.toPx()
+                val halfHeight = (9f * scale).sp.toPx() + GAP_DP.dp.toPx()
                 obstacles.rects.any { r ->
-                    px.x in (r.left - margin)..(r.right + margin) && px.y in (r.top - margin)..(r.bottom + margin)
+                    px.x in (r.left - halfWidth)..(r.right + halfWidth) && px.y in (r.top - halfHeight)..(r.bottom + halfHeight)
                 }
             }
 
@@ -227,6 +232,7 @@ fun GridSparks(
                 while (true) {
                     val text = randomSpark(set, rnd)
                     val wide = text.length > 4
+                    val scale = rnd.nextDouble(0.7, if (wide) 1.25 else 1.6).toFloat()
                     val taken = sparks.mapNotNull { it.cell }.toSet()
                     // A word spills into the squares beside it, so those count as taken too.
                     val near = sparks.filter { it.text.length > 4 }.mapNotNull { it.cell }
@@ -236,7 +242,7 @@ fun GridSparks(
                             val cx = firstX + c * CELL_DP + CELL_DP / 2f
                             val cy = r * CELL_DP + CELL_DP / 2f
                             val y = origin.y / density.density + r * CELL_DP
-                            (c to r) != last && (c to r) !in taken && (c to r) !in near && !blocked(cx, cy) &&
+                            (c to r) != last && (c to r) !in taken && (c to r) !in near && !blocked(cx, cy, text, scale) &&
                                 y >= statusBarDp && // never under the status bar
                                 (!wide || (c - 1 to r) !in taken && (c + 1 to r) !in taken) &&
                                 (!wide || cx in 70f..(widthDp - 70f)) // words never touch the edges
@@ -247,7 +253,7 @@ fun GridSparks(
                     }
                     val cell = free[rnd.nextInt(free.size)]
                     spark.text = text
-                    spark.scale = rnd.nextDouble(0.7, if (wide) 1.25 else 1.6).toFloat()
+                    spark.scale = scale
                     spark.strength = Strengths[rnd.nextInt(Strengths.size)]
                     spark.blue = rnd.nextFloat() < 0.55f
                     spark.cell = cell
@@ -273,6 +279,8 @@ fun GridSparks(
             val cell = spark.cell ?: return@forEach
             val (c, r) = cell
             if (c >= cols || r >= rows) return@forEach // the box shrank since it was placed
+            // Something moved under it (a new line of text, a longer title): it leaves at once.
+            if (blocked(firstX + c * CELL_DP + CELL_DP / 2f, r * CELL_DP + CELL_DP / 2f, spark.text, spark.scale)) return@forEach
             val arrow = spark.text == "\u2193" || spark.text == "\u2191"
             val word = spark.text.length > 4
             Box(

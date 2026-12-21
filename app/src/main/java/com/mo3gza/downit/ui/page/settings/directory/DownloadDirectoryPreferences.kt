@@ -15,34 +15,14 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,17 +31,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
@@ -69,13 +42,7 @@ import com.mo3gza.downit.App
 import com.mo3gza.downit.R
 import com.mo3gza.downit.ui.common.booleanState
 import com.mo3gza.downit.ui.common.stringState
-import com.mo3gza.downit.ui.component.BackButton
-import com.mo3gza.downit.ui.component.ConfirmButton
-import com.mo3gza.downit.ui.component.DialogSingleChoiceItem
-import com.mo3gza.downit.ui.component.DismissButton
 import com.mo3gza.downit.ui.component.LinkButton
-import com.mo3gza.downit.ui.component.OutlinedButtonChip
-import com.mo3gza.downit.ui.component.DownitDialog
 import com.mo3gza.downit.util.COMMAND_DIRECTORY
 import com.mo3gza.downit.util.CUSTOM_COMMAND
 import com.mo3gza.downit.util.CUSTOM_OUTPUT_TEMPLATE
@@ -104,11 +71,13 @@ private val PublicDownloadsDirectory =
     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).path
 private val PublicDocumentDirectory =
     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS).path
-private const val ytdlpFilesystemReference = "https://github.com/yt-dlp/yt-dlp#filesystem-options"
 
 private fun String.isValidDirectory(): Boolean {
     return isEmpty() || contains(PublicDownloadsDirectory) || contains(PublicDocumentDirectory)
 }
+
+/** Keeps code in one piece, left to right, inside an Arabic sentence. */
+private fun ltr(code: String) = "\u200E$code\u200E"
 
 enum class Directory {
     AUDIO,
@@ -121,14 +90,7 @@ enum class Directory {
 @Composable
 fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
 
-    val uriHandler = LocalUriHandler.current
-    val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    val scrollBehavior =
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-            rememberTopAppBarState(),
-            canScroll = { true },
-        )
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -154,7 +116,6 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
     var sdcardDownload by remember { mutableStateOf(SDCARD_DOWNLOAD.getBoolean()) }
 
     var showClearTempDialog by remember { mutableStateOf(false) }
-    var showCustomCommandDirectoryDialog by remember { mutableStateOf(false) }
 
     var editingDirectory by remember { mutableStateOf(Directory.VIDEO) }
 
@@ -249,7 +210,7 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                     }
                 }
             item {
-                com.mo3gza.downit.ui.component.DownitSection(title = stringResource(R.string.general_settings)) {
+                com.mo3gza.downit.ui.component.DownitSection(title = stringResource(R.string.section_folders)) {
                     if (!isCustomCommandEnabled) {
                         com.mo3gza.downit.ui.component.DownitRow(
                             title = stringResource(id = R.string.video_directory),
@@ -266,12 +227,6 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                             onClick = { openDirectoryChooser(directory = Directory.AUDIO) },
                         )
                     }
-                    com.mo3gza.downit.ui.component.DownitRow(
-                        title = stringResource(id = R.string.custom_command_directory),
-                        description = customCommandDirectory.ifEmpty { stringResource(id = R.string.set_directory_desc) },
-                        icon = DownitIcons.Folder,
-                        onClick = { showCustomCommandDirectoryDialog = true },
-                    )
                     com.mo3gza.downit.ui.component.DownitRow(
                         title = stringResource(id = R.string.sdcard_directory),
                         description = sdcardUri.ifEmpty { stringResource(id = R.string.set_directory_desc) },
@@ -301,6 +256,7 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                     )
                 }
             }
+            item { NamingSection() }
             item {
                 com.mo3gza.downit.ui.component.DownitSection(title = stringResource(R.string.privacy)) {
                     com.mo3gza.downit.ui.component.DownitSwitchRow(
@@ -325,6 +281,12 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                         icon = DownitIcons.FolderSpecial,
                         enabled = !isCustomCommandEnabled && !sdcardDownload,
                         onClick = { showOutputTemplateDialog = true },
+                    )
+                    com.mo3gza.downit.ui.component.DownitRow(
+                        title = stringResource(id = R.string.custom_command_directory),
+                        description = customCommandDirectory.ifEmpty { stringResource(id = R.string.set_directory_desc) },
+                        icon = DownitIcons.Terminal,
+                        onClick = { openDirectoryChooser(Directory.CUSTOM_COMMAND) },
                     )
                     com.mo3gza.downit.ui.component.DownitSwitchRow(
                         title = stringResource(id = R.string.restrict_filenames),
@@ -402,56 +364,6 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
             },
         )
     }
-    if (showCustomCommandDirectoryDialog) {
-        com.mo3gza.downit.ui.component.DownitAlertDialog(
-            onDismissRequest = { showCustomCommandDirectoryDialog = false },
-            icon = { Icon(imageVector = DownitIcons.Folder, contentDescription = null) },
-            title = {
-                Text(
-                    text = stringResource(id = R.string.custom_command_directory),
-                    textAlign = TextAlign.Center,
-                )
-            },
-            confirmButton = {
-                ConfirmButton {
-                    COMMAND_DIRECTORY.updateString(customCommandDirectory)
-                    showCustomCommandDirectoryDialog = false
-                }
-            },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        text = stringResource(R.string.custom_command_directory_desc),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    OutlinedTextField(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        value = customCommandDirectory,
-                        onValueChange = { customCommandDirectory = it },
-                        leadingIcon = { Text(text = "-P", fontFamily = FontFamily.Monospace) },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    )
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                        OutlinedButtonChip(
-                            modifier = Modifier.padding(end = 8.dp),
-                            label = stringResource(id = R.string.folder_picker),
-                            icon = DownitIcons.FolderOpen,
-                        ) {
-                            openDirectoryChooser(Directory.CUSTOM_COMMAND)
-                        }
-                        OutlinedButtonChip(
-                            label = stringResource(R.string.yt_dlp_docs),
-                            icon = DownitIcons.OpenInNew,
-                        ) {
-                            uriHandler.openUri(ytdlpFilesystemReference)
-                        }
-                    }
-                }
-            },
-            dismissButton = { DismissButton { showCustomCommandDirectoryDialog = false } },
-        )
-    }
     if (showSubdirectoryDialog) {
         DirectoryPreferenceDialog(
             onDismissRequest = { showSubdirectoryDialog = false },
@@ -466,7 +378,7 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
 }
 
 @Composable
-@Preview
+
 fun OutputTemplateDialog(
     selectedTemplate: String = DownloadUtil.OUTPUT_TEMPLATE_DEFAULT,
     customTemplate: String = DownloadUtil.OUTPUT_TEMPLATE_ID,
@@ -487,92 +399,49 @@ fun OutputTemplateDialog(
 
     var error by remember { mutableIntStateOf(0) }
 
-    DownitDialog(
+    com.mo3gza.downit.ui.component.KeptDialog(
+        title = stringResource(R.string.output_template),
+        text = stringResource(R.string.output_template_desc),
+        icon = DownitIcons.FolderSpecial,
+        confirmText = stringResource(R.string.save),
+        confirmEnabled = selectedItem != 3 || error == 0,
         onDismissRequest = onDismissRequest,
-        confirmButton = {
-            ConfirmButton(enabled = error == 0) {
-                onConfirm(
-                    when (selectedItem) {
-                        1 -> DownloadUtil.OUTPUT_TEMPLATE_DEFAULT
-                        2 -> DownloadUtil.OUTPUT_TEMPLATE_ID
-                        else -> editingTemplate
-                    },
-                    editingTemplate,
+        onConfirm = {
+            onConfirm(
+                when (selectedItem) {
+                    1 -> DownloadUtil.OUTPUT_TEMPLATE_DEFAULT
+                    2 -> DownloadUtil.OUTPUT_TEMPLATE_ID
+                    else -> editingTemplate
+                },
+                editingTemplate,
+            )
+        },
+    ) {
+        listOf(DownloadUtil.OUTPUT_TEMPLATE_DEFAULT, DownloadUtil.OUTPUT_TEMPLATE_ID, stringResource(R.string.custom))
+            .forEachIndexed { i, label ->
+                com.mo3gza.downit.ui.component.DownitChoiceRow(
+                    title = label,
+                    selected = selectedItem == i + 1,
+                    onClick = { selectedItem = i + 1 },
                 )
             }
-        },
-        dismissButton = { DismissButton { onDismissRequest() } },
-        title = { Text(text = stringResource(id = R.string.output_template)) },
-        icon = { Icon(imageVector = DownitIcons.FolderSpecial, contentDescription = null) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(id = R.string.output_template_desc),
-                    modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    CompositionLocalProvider(
-                        LocalTextStyle provides
-                            LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace)
-                    ) {
-                        DialogSingleChoiceItem(
-                            text = DownloadUtil.OUTPUT_TEMPLATE_DEFAULT,
-                            selected = selectedItem == 1,
-                        ) {
-                            selectedItem = 1
-                        }
-                        DialogSingleChoiceItem(
-                            text = DownloadUtil.OUTPUT_TEMPLATE_ID,
-                            selected = selectedItem == 2,
-                        ) {
-                            selectedItem = 2
-                        }
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .padding(horizontal = 12.dp)
-                                    .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Start,
-                        ) {
-                            RadioButton(
-                                modifier = Modifier.clearAndSetSemantics {},
-                                selected = selectedItem == 3,
-                                onClick = { selectedItem = 3 },
-                            )
-                            OutlinedTextField(
-                                value = editingTemplate,
-                                onValueChange = {
-                                    error =
-                                        if (!it.contains(DownloadUtil.BASENAME)) {
-                                            1
-                                        } else if (!it.endsWith(DownloadUtil.EXTENSION)) {
-                                            2
-                                        } else {
-                                            0
-                                        }
-                                    editingTemplate = it
-                                },
-                                isError = error != 0,
-                                supportingText = {
-                                    Text(
-                                        "Required: ${DownloadUtil.BASENAME}, ${DownloadUtil.EXTENSION}",
-                                        fontFamily = FontFamily.Monospace,
-                                    )
-                                },
-                                label = { Text(text = stringResource(id = R.string.custom)) },
-                            )
-                        }
-                    }
-                }
-
-                LinkButton(
-                    link = ytdlpOutputTemplateReference,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-        },
-    )
+        if (selectedItem == 3) {
+            com.mo3gza.downit.ui.component.KeptSearchField(
+                value = editingTemplate,
+                onValueChange = {
+                    error = if (!it.contains(DownloadUtil.BASENAME)) 1 else if (!it.endsWith(DownloadUtil.EXTENSION)) 2 else 0
+                    editingTemplate = it
+                },
+                placeholder = DownloadUtil.OUTPUT_TEMPLATE_DEFAULT,
+                leadingIcon = DownitIcons.Edit,
+                imeAction = ImeAction.Done,
+            )
+            Text(
+                text = stringResource(R.string.output_template_required, ltr(DownloadUtil.BASENAME), ltr(DownloadUtil.EXTENSION)),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (error != 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LinkButton(link = ytdlpOutputTemplateReference)
+    }
 }

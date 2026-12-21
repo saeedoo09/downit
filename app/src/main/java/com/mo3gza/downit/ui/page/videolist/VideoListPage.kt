@@ -383,11 +383,12 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                     }
                 }
             }
-            if (fullVideoList.isNotEmpty()) {
+            // Sorted by date the day names head the list; any other order gets one plain header.
+            if (fullVideoList.isNotEmpty() && sortBy != HistorySort.Date) {
                 item(key = "historyHeader") {
-                    DownitSectionHeader(
-                        text = stringResource(R.string.section_history),
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+                    com.mo3gza.downit.ui.page.downloadv2.TaperedSeparator(
+                        label = stringResource(R.string.section_history),
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 6.dp),
                     )
                 }
             }
@@ -408,11 +409,9 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                     if (today && !shownToday) {
                         shownToday = true
                         item(key = "day_today") {
-                            Text(
-                                text = stringResource(R.string.history_today),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
+                            com.mo3gza.downit.ui.page.downloadv2.TaperedSeparator(
+                                label = stringResource(R.string.history_today),
+                                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 6.dp),
                             )
                         }
                     } else if (!today && !shownEarlier) {
@@ -420,7 +419,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                         item(key = "day_earlier") {
                             com.mo3gza.downit.ui.page.downloadv2.TaperedSeparator(
                                 label = stringResource(R.string.history_earlier),
-                                modifier = Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 6.dp),
                             )
                         }
                     }

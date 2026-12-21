@@ -1,204 +1,84 @@
 package com.mo3gza.downit.ui.page.videolist
 
-import com.mo3gza.downit.ui.icon.DownitIcons
-
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mo3gza.downit.R
 import com.mo3gza.downit.database.backup.BackupUtil.BackupDestination
 import com.mo3gza.downit.database.backup.BackupUtil.BackupType
-import com.mo3gza.downit.ui.component.DialogSubtitle
-import com.mo3gza.downit.ui.component.DownitDialog
-import com.mo3gza.downit.ui.component.SingleSelectChip
-import com.mo3gza.downit.ui.theme.DownitTheme
+import com.mo3gza.downit.ui.component.KeptDialog
+import com.mo3gza.downit.ui.component.KeptSegmented
+import com.mo3gza.downit.ui.icon.DownitIcons
+
+private val types = listOf(BackupType.DownloadHistory, BackupType.URLList)
+private val places = listOf(BackupDestination.File, BackupDestination.Clipboard)
+
+/** A small label over a two-way choice. */
+@Composable
+private fun Choice(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        KeptSegmented(options = options, selectedIndex = selected, onSelect = onSelect, compact = true)
+    }
+}
+
+@Composable
+private fun PlaceChoice(label: String, place: BackupDestination, onSelect: (BackupDestination) -> Unit) =
+    Choice(
+        label = label,
+        options = listOf(stringResource(R.string.file), stringResource(R.string.clipboard)),
+        selected = places.indexOf(place),
+        onSelect = { onSelect(places[it]) },
+    )
 
 @Composable
 fun ExportDialog(
-    modifier: Modifier = Modifier,
     itemCount: Int = 0,
     onDismissRequest: () -> Unit = {},
     onExport: (BackupType, BackupDestination) -> Unit,
 ) {
     var type by remember { mutableStateOf(BackupType.DownloadHistory) }
     var destination by remember { mutableStateOf(BackupDestination.File) }
-    DownitDialog(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier,
+    KeptDialog(
+        title = stringResource(R.string.export_download_history),
+        text =
+            stringResource(R.string.export_download_history_msg)
+                .format(pluralStringResource(R.plurals.item_count, itemCount).format(itemCount)),
+        icon = DownitIcons.DriveFileMove,
+        confirmText = stringResource(R.string.action_export),
         onDismissRequest = onDismissRequest,
-        confirmButton = {
-            Button(onClick = { onExport(type, destination) }) {
-                Text(text = stringResource(id = R.string.export_backup))
-            }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onDismissRequest) {
-                Text(text = stringResource(id = R.string.cancel))
-            }
-        },
-        title = { Text(text = stringResource(id = R.string.export_download_history)) },
-        icon = {
-            Icon(imageVector = DownitIcons.DriveFileMove, contentDescription = null)
-        },
-        text = {
-            Column {
-                Text(
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    text =
-                        stringResource(R.string.export_download_history_msg)
-                            .format(
-                                pluralStringResource(id = R.plurals.item_count, count = itemCount)
-                                    .format(itemCount)
-                            ),
-                )
-                DialogSubtitle(
-                    modifier = Modifier,
-                    text = stringResource(id = R.string.backup_type),
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item {
-                        SingleSelectChip(
-                            selected = type == BackupType.DownloadHistory,
-                            onClick = { type = BackupType.DownloadHistory },
-                            label = { Text(stringResource(id = R.string.full_backup)) },
-                        )
-                    }
-                    item {
-                        SingleSelectChip(
-                            selected = type == BackupType.URLList,
-                            onClick = { type = BackupType.URLList },
-                            label = { Text(text = stringResource(id = R.string.video_url)) },
-                        )
-                    }
-                }
-                DialogSubtitle(modifier = Modifier, text = stringResource(id = R.string.export_to))
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item {
-                        SingleSelectChip(
-                            selected = destination == BackupDestination.File,
-                            onClick = { destination = BackupDestination.File },
-                            label = { Text(stringResource(id = R.string.file)) },
-                        )
-                    }
-                    item {
-                        SingleSelectChip(
-                            selected = destination == BackupDestination.Clipboard,
-                            onClick = { destination = BackupDestination.Clipboard },
-                            label = { Text(text = stringResource(id = R.string.clipboard)) },
-                        )
-                    }
-                }
-            }
-        },
-    )
+        onConfirm = { onExport(type, destination) },
+    ) {
+        Choice(
+            label = stringResource(R.string.backup_type),
+            options = listOf(stringResource(R.string.full_backup), stringResource(R.string.video_url)),
+            selected = types.indexOf(type),
+            onSelect = { type = types[it] },
+        )
+        PlaceChoice(stringResource(R.string.export_to), destination) { destination = it }
+    }
 }
 
 @Composable
-fun ImportDialog(
-    modifier: Modifier = Modifier,
-    onDismissRequest: () -> Unit = {},
-    onImport: (BackupDestination) -> Unit,
-) {
+fun ImportDialog(onDismissRequest: () -> Unit = {}, onImport: (BackupDestination) -> Unit) {
     var destination by remember { mutableStateOf(BackupDestination.File) }
-
-    DownitDialog(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier,
+    KeptDialog(
+        title = stringResource(R.string.import_download_history),
+        text = stringResource(R.string.import_download_history_msg),
+        icon = DownitIcons.Restore,
+        confirmText = stringResource(R.string.action_import),
         onDismissRequest = onDismissRequest,
-        confirmButton = {
-            Button(onClick = { onImport(destination) }) {
-                Text(text = stringResource(id = R.string.import_backup))
-            }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onDismissRequest) {
-                Text(text = stringResource(id = R.string.cancel))
-            }
-        },
-        title = { Text(text = stringResource(id = R.string.import_download_history)) },
-        icon = { Icon(imageVector = DownitIcons.Restore, contentDescription = null) },
-        text = {
-            Column {
-                Text(
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    text = stringResource(R.string.import_download_history_msg),
-                )
-                DialogSubtitle(
-                    modifier = Modifier,
-                    text = stringResource(id = R.string.backup_type),
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item {
-                        SingleSelectChip(
-                            selected = true,
-                            onClick = {},
-                            label = { Text(stringResource(id = R.string.full_backup)) },
-                        )
-                    }
-                }
-                DialogSubtitle(
-                    modifier = Modifier,
-                    text = stringResource(id = R.string.import_from),
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item {
-                        SingleSelectChip(
-                            selected = destination == BackupDestination.File,
-                            onClick = { destination = BackupDestination.File },
-                            label = { Text(stringResource(id = R.string.file)) },
-                        )
-                    }
-                    item {
-                        SingleSelectChip(
-                            selected = destination == BackupDestination.Clipboard,
-                            onClick = { destination = BackupDestination.Clipboard },
-                            label = { Text(text = stringResource(id = R.string.clipboard)) },
-                        )
-                    }
-                }
-            }
-        },
-    )
-}
-
-@Preview(locale = "ja")
-@Composable
-private fun PreviewExport() {
-    DownitTheme { ExportDialog() { _, _ -> } }
-}
-
-@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark")
-@Composable
-private fun PreviewImport() {
-    DownitTheme { ImportDialog() { _ -> } }
+        onConfirm = { onImport(destination) },
+    ) {
+        PlaceChoice(stringResource(R.string.import_from), destination) { destination = it }
+    }
 }

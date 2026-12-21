@@ -69,6 +69,9 @@ object DownitIcons {
     val DownloadTray: ImageVector get() = Icons.Outlined.SaveAlt
     val Downloading: ImageVector get() = Icons.Outlined.Downloading
     val DriveFileMove: ImageVector get() = Icons.AutoMirrored.Outlined.DriveFileMove
+    val DragHandle: ImageVector get() = Icons.Outlined.DragHandle
+    val MoveFirst: ImageVector get() = Icons.Outlined.VerticalAlignTop
+    val MoveLast: ImageVector get() = Icons.Outlined.VerticalAlignBottom
     val Edit: ImageVector get() = Icons.Outlined.Edit
     val EditNote: ImageVector get() = Icons.Outlined.EditNote
     val EnergySavingsLeaf: ImageVector get() = Icons.Outlined.EnergySavingsLeaf

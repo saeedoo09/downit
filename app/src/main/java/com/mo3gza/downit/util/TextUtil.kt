@@ -10,7 +10,6 @@ import com.mo3gza.downit.App
 import com.mo3gza.downit.App.Companion.applicationScope
 import com.mo3gza.downit.App.Companion.context
 import com.mo3gza.downit.R
-import java.util.regex.Pattern
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,16 +48,16 @@ fun Number?.toFileSizeText(): String {
     if (this == null) return stringResource(id = R.string.unknown)
 
     return this.toFloat().run {
-        if (this > GIGA_BYTES) stringResource(R.string.filesize_gb).format(this / GIGA_BYTES)
-        else stringResource(R.string.filesize_mb).format(this / MEGA_BYTES)
+        if (this > GIGA_BYTES) stringResource(R.string.filesize_gb).format(java.util.Locale.US, this / GIGA_BYTES)
+        else stringResource(R.string.filesize_mb).format(java.util.Locale.US, this / MEGA_BYTES)
     }
 }
 
 /** Convert time in **seconds** to `hh:mm:ss` or `mm:ss` */
 fun Int.toDurationText(): String =
     this.run {
-        if (this > 3600) "%d:%02d:%02d".format(this / 3600, (this % 3600) / 60, this % 60)
-        else "%02d:%02d".format(this / 60, this % 60)
+        if (this > 3600) "%d:%02d:%02d".format(java.util.Locale.US, this / 3600, (this % 3600) / 60, this % 60)
+        else "%02d:%02d".format(java.util.Locale.US, this / 60, this % 60)
     }
 
 fun String.isNumberInRange(start: Int, end: Int): Boolean {
@@ -68,9 +67,6 @@ fun String.isNumberInRange(start: Int, end: Int): Boolean {
         this.toInt() >= start &&
         this.toInt() <= end
 }
-
-private const val URL_REGEX_PATTERN =
-    "(http|https)://[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-.,@?^=%&:/~+#]*[\\w\\-@?^=%&/~+#])?"
 
 fun String.isNumberInRange(range: IntRange): Boolean = this.isNumberInRange(range.first, range.last)
 
@@ -97,9 +93,9 @@ fun Number?.toBitrateText(): String {
     val br = this?.toFloat() ?: return ""
     return when {
         br <= 0f -> "" // i don't care
-        br < 1024f -> "%.1f Kbps".format(br)
+        br < 1024f -> "%.1f Kbps".format(java.util.Locale.US, br)
 
-        else -> "%.2f Mbps".format(br / 1024f)
+        else -> "%.2f Mbps".format(java.util.Locale.US, br / 1024f)
     }
 }
 
@@ -113,21 +109,8 @@ fun getErrorReport(th: Throwable, url: String): String =
 fun matchUrlFromString(s: String, isMatchingMultiLink: Boolean = false): String =
     findURLsFromString(s, !isMatchingMultiLink).joinToString(separator = "\n")
 
-fun findURLsFromString(input: String, firstMatchOnly: Boolean = false): List<String> {
-    val result = mutableListOf<String>()
-    val pattern = Pattern.compile(URL_REGEX_PATTERN)
-
-    with(pattern.matcher(input)) {
-        if (!firstMatchOnly) {
-            while (find()) {
-                result += group()
-            }
-        } else {
-            if (find()) result += (group())
-        }
-    }
-    return result
-}
+fun findURLsFromString(input: String, firstMatchOnly: Boolean = false): List<String> =
+    LinkCleaner.find(input).let { if (firstMatchOnly) it.take(1) else it }
 
 fun connectWithDelimiter(vararg strings: String?, delimiter: String): String =
     strings
@@ -150,7 +133,7 @@ fun String.toSiteName(): String {
         "reddit" -> "Reddit"
         "twitch", "twitchvod", "twitchclips" -> "Twitch"
         "bilibili" -> "Bilibili"
-        "generic" -> ""
-        else -> key
+        "generic", "html5mediaembed" -> ""
+        else -> Sites.nameOf(key) ?: key
     }
 }

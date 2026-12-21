@@ -4,6 +4,7 @@ import com.mo3gza.downit.ui.theme.rowTitle
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +43,8 @@ internal fun TaskRow(
     onLongClick: (() -> Unit)? = null,
     onPauseToggle: (() -> Unit)? = null,
     selected: Boolean = false,
+    /** Shows the drag handle in place of the badge; the modifier makes it drag. */
+    handle: Modifier? = null,
 ) {
     com.mo3gza.downit.ui.component.KeptCard(
         modifier = Modifier.fillMaxWidth(),
@@ -96,6 +100,15 @@ internal fun TaskRow(
                         tint = MaterialTheme.colorScheme.primary,
                         onClick = onPauseToggle,
                     )
+                handle != null ->
+                    Box(handle.size(40.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            DownitIcons.DragHandle,
+                            contentDescription = stringResource(R.string.queue_drag),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 else -> Badge(task = task)
             }
         }

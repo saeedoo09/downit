@@ -74,8 +74,9 @@ internal fun CompactShareContent(
         ((if (mainHeights.isNotEmpty()) all.filter { it.label in mainHeights } else all.take(3)) +
             all.filter { it.height == selectedHeight }.take(1)).distinct()
     val rest = all.filter { it !in main }
+    val best = stringResource(R.string.quality_best)
     fun label(q: QualityOption): String =
-        "${q.label}p" + (q.sizeBytes.toLong().takeIf { it > 0 }?.let { " · " + it.toCompactSize() } ?: "")
+        (if (q.unknown) best else "${q.label}p") + (q.sizeBytes.toLong().takeIf { it > 0 }?.let { " · " + it.toCompactSize() } ?: "")
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.animateContentSize()) {
         // The video, small: thumbnail beside the title.
@@ -127,6 +128,7 @@ internal fun CompactShareContent(
                     )
             }
         }
+        if (ready.count > 1) PageVideosLine(ready.count, actions.onMoreFormats)
         NameField(name = name, onChange = actions.onNameChange)
         // Quality: one row of chips.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

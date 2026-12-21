@@ -98,7 +98,13 @@ data class Task(
         val retryAt: Long = 0,
         /** Off in the download card: a failure stops the task instead of retrying on its own. */
         val autoRetry: Boolean = true,
+        /** The place the user gave it in the queue; 0 = never moved, so its age decides. */
+        val position: Long = 0,
     ) {
+        /** What orders tasks of the same priority: the smaller runs first. */
+        val orderKey: Long
+            get() = if (position != 0L) position else addedAt
+
         val averageSpeed: Long
             get() = if (activeMillis > 1000) downloadedBytes * 1000 / activeMillis else 0
     }

@@ -38,12 +38,13 @@
 - عناصر بتظهر في مربع من الشبكة: تطلع 8dp لفوق وهي بتظهر (12% من مدتها)، تفضل (لحد 55%)، تختفي وهي طالعة 4dp (لحد 68%)، وبعدين تستنى شوية وتظهر **في مربع تاني**.
 - كل مرة بتظهر بحجم جديد ووضوح جديد، ولونها أزرق (55%) أو أبيض.
 - مربعين مش بيتاخدوا في نفس الوقت، والعنصر مش بيرجع لنفس مربعه اللي فات.
-- بيبعدوا 14dp عن أي حاجة متعلّم عليها `sparkObstacle` (العنوان، السويتش، المواقع، السرعة، المربع، البحث).
+- بيبعدوا 8dp (من حرف الرقم أو الكلمة نفسها، مش من نصها، فالكبير بياخد مسافة أكبر) عن أي حاجة متعلّم عليها `sparkObstacle` (العنوان، السويتش، المواقع، السرعة، المربع، البحث).
 - كلمتي Download وUpload مش بيظهروا قريب من الحواف (أقل من 70dp) عشان ماتتقصش.
 - **الرئيسية:** `SparkSet.Mixed` فيها 22 عنصر: أرقام 50%، Download 12%، Upload 10%، ↓ 14%، ↑ 14%.
 - **التنزيلات:** `SparkSet.Numbers` فيها 22 عنصر، أرقام بس.
 - مش بتظهر تحت الـ status bar.
 - في الرئيسية مش بتظهر ورا شكل المواقع خالص: مساحته كلها ممنوعة، مش الأيقونات بس.
+- لو حاجة اتحركت وبقت تحت عنصر ظاهر (عنوان طِول أو سطر زاد)، العنصر بيختفي على طول.
 - الكلمة بتحجز المربعين اللي جنبها، فمفيش رقم يلزق فيها.
 - مخفية عن TalkBack، وبتتقفل لو المستخدم قافل الحركة من الموبايل.
 
@@ -205,6 +206,9 @@ enum class SparkSet {
 }
 
 private const val CELL_DP = 48
+
+/** Clear space between a spark and anything marked [sparkObstacle]. */
+private const val GAP_DP = 8
 private val Strengths = floatArrayOf(0.10f, 0.16f, 0.24f, 0.34f, 0.48f, 0.65f)
 
 private fun randomSpark(set: SparkSet, rnd: Random): String {
@@ -277,12 +281,14 @@ fun GridSparks(
         val rows = ((heightDp - 30f) / CELL_DP).toInt() // the faded bottom stays empty
         val sparks = remember(count) { List(count) { Spark() } }
 
-        fun blocked(cx: Float, cy: Float): Boolean =
+        // Measured from the edges of the text, not its centre: a big number is wider than the gap.
+        fun blocked(cx: Float, cy: Float, text: String, scale: Float): Boolean =
             with(density) {
                 val px = Offset(origin.x + cx.dp.toPx(), origin.y + cy.dp.toPx())
-                val margin = 14.dp.toPx()
+                val halfWidth = (text.length.coerceAtLeast(2) * 3.6f * scale).sp.toPx() + GAP_DP.dp.toPx()
+                val halfHeight = (9f * scale).sp.toPx() + GAP_DP.dp.toPx()
                 obstacles.rects.any { r ->
-                    px.x in (r.left - margin)..(r.right + margin) && px.y in (r.top - margin)..(r.bottom + margin)
+                    px.x in (r.left - halfWidth)..(r.right + halfWidth) && px.y in (r.top - halfHeight)..(r.bottom + halfHeight)
                 }
             }
 
@@ -300,6 +306,7 @@ fun GridSparks(
                 while (true) {
                     val text = randomSpark(set, rnd)
                     val wide = text.length > 4
+                    val scale = rnd.nextDouble(0.7, if (wide) 1.25 else 1.6).toFloat()
                     val taken = sparks.mapNotNull { it.cell }.toSet()
                     // A word spills into the squares beside it, so those count as taken too.
                     val near = sparks.filter { it.text.length > 4 }.mapNotNull { it.cell }
@@ -309,7 +316,7 @@ fun GridSparks(
                             val cx = firstX + c * CELL_DP + CELL_DP / 2f
                             val cy = r * CELL_DP + CELL_DP / 2f
                             val y = origin.y / density.density + r * CELL_DP
-                            (c to r) != last && (c to r) !in taken && (c to r) !in near && !blocked(cx, cy) &&
+                            (c to r) != last && (c to r) !in taken && (c to r) !in near && !blocked(cx, cy, text, scale) &&
                                 y >= statusBarDp && // never under the status bar
                                 (!wide || (c - 1 to r) !in taken && (c + 1 to r) !in taken) &&
                                 (!wide || cx in 70f..(widthDp - 70f)) // words never touch the edges
@@ -320,7 +327,7 @@ fun GridSparks(
                     }
                     val cell = free[rnd.nextInt(free.size)]
                     spark.text = text
-                    spark.scale = rnd.nextDouble(0.7, if (wide) 1.25 else 1.6).toFloat()
+                    spark.scale = scale
                     spark.strength = Strengths[rnd.nextInt(Strengths.size)]
                     spark.blue = rnd.nextFloat() < 0.55f
                     spark.cell = cell
@@ -346,6 +353,8 @@ fun GridSparks(
             val cell = spark.cell ?: return@forEach
             val (c, r) = cell
             if (c >= cols || r >= rows) return@forEach // the box shrank since it was placed
+            // Something moved under it (a new line of text, a longer title): it leaves at once.
+            if (blocked(firstX + c * CELL_DP + CELL_DP / 2f, r * CELL_DP + CELL_DP / 2f, spark.text, spark.scale)) return@forEach
             val arrow = spark.text == "\u2193" || spark.text == "\u2191"
             val word = spark.text.length > 4
             Box(
@@ -682,12 +691,12 @@ KeptSearchField(..., modifier = Modifier.sparkObstacle(obstacles, "search"))
 ---
 
 ### 5.3 السجل: «اليوم» و«قبل ذلك»
-السجل مقسوم لجزئين: اللي نزل النهاردة، واللي نزل قبل كده.
-الفاصل بينهم `TaperedSeparator(stringResource(R.string.history_earlier))`:
-- شريط رفيع على الجانبين، تخنه 2dp جنب الكلمة، ومدبب من الطرف وبيتلاشى.
-- الكلمة «قبل ذلك» في النص.
-- لونه أبيض 28% على الداكن، وأسود 22% على الفاتح.
-- فيه مسافة 12dp بين الشريط والكلمة.
+
+- الترتيب بالتاريخ: «اليوم» و«قبل ذلك» الاتنين `TaperedSeparator` بنفس الشكل، ومفيش عنوان «السجل» فوقهم.
+- أي ترتيب تاني (الحجم، الاسم، النوع): عنوان واحد «السجل» بنفس الشكل.
+- الهوامش 16dp زي باقي الصفحة.
+- شكل الفاصل: شريط رفيع على الجانبين، تخنه 2dp جنب الكلمة، ومدبب من الطرف وبيتلاشى، والكلمة في النص.
+- لونه أبيض 28% على الداكن، وأسود 22% على الفاتح، وفيه 12dp بين الشريط والكلمة.
 - بيتقري لـ TalkBack كعنوان.
 
 ## 6. النصوص الجديدة
@@ -728,6 +737,8 @@ KeptSearchField(..., modifier = Modifier.sparkObstacle(obstacles, "search"))
 | صندوق الرابط | بيبدأ عند 590dp من فوق (تحت المواقع) |
 | زرار الصندوق | «لصق» وهو فاضي، و«تنزيل» أول ما يبقى فيه رابط |
 | سويتش البيانات | كبسولة 36dp في الركن |
+
+**سطر المواقع (`SitesLine`):** تحت صندوق الرابط في الخمول بس. بيقول تلصق إيه وعدد المواقع، والضغطة بتفتح صفحة المواقع. متعلّم `sparkObstacle` باسم `sitesLine`.
 
 ### 8.2 الرئيسية — بعد لصق الرابط
 1. **شكل المواقع بيختفي**، والصندوق بيطلع لفوق لحد 200dp (حركة 0.35 ث).

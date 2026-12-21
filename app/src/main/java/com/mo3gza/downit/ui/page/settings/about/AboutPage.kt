@@ -137,7 +137,7 @@ fun AboutPage(
         else
             stringResource(
                 R.string.last_checked,
-                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastChecked)),
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, com.mo3gza.downit.util.displayLocale()).format(Date(lastChecked)),
             )
 
     fun check() {
@@ -243,7 +243,7 @@ fun AboutPage(
             title = { Text(stringResource(R.string.whats_new)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf(R.string.whats_new_home, R.string.whats_new_files, R.string.whats_new_fixes).forEach { line ->
+                    listOf(R.string.whats_new_sites, R.string.whats_new_queue, R.string.whats_new_tidy).forEach { line ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                             Box(Modifier.padding(top = 7.dp).size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
                             Text(stringResource(line), style = MaterialTheme.typography.bodyMedium)
@@ -524,6 +524,7 @@ internal fun GitHubCard(owner: String, onOpen: (String) -> Unit) {
                 Text(
                     stringResource(R.string.github_profile),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     "github.com/$owner",
@@ -556,6 +557,7 @@ private fun GitHubLink(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         Text(
             label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )

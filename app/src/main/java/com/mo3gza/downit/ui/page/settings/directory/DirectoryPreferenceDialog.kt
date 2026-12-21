@@ -1,29 +1,20 @@
 package com.mo3gza.downit.ui.page.settings.directory
 
-import com.mo3gza.downit.ui.icon.DownitIcons
-
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextDirection
 import com.mo3gza.downit.R
-import com.mo3gza.downit.ui.component.ConfirmButton
-import com.mo3gza.downit.ui.component.DismissButton
-import com.mo3gza.downit.ui.component.DownitDialog
-import com.mo3gza.downit.ui.component.DialogCheckBoxItem
+import com.mo3gza.downit.ui.component.DownitSwitchRow
+import com.mo3gza.downit.ui.component.KeptDialog
+import com.mo3gza.downit.ui.icon.DownitIcons
 
+/** Which folders a file goes under: the site's name, the playlist's name, both or neither. */
 @Composable
 fun DirectoryPreferenceDialog(
     onDismissRequest: () -> Unit = {},
@@ -33,69 +24,28 @@ fun DirectoryPreferenceDialog(
 ) {
     var website by remember { mutableStateOf(isWebsiteSelected) }
     var playlistTitle by remember { mutableStateOf(isPlaylistTitleSelected) }
-
-    DownitDialog(
+    KeptDialog(
+        title = stringResource(R.string.subdirectory),
+        text = stringResource(R.string.subdirectory_desc),
+        icon = DownitIcons.SnippetFolder,
+        confirmText = stringResource(R.string.save),
         onDismissRequest = onDismissRequest,
-        confirmButton = {
-            ConfirmButton {
-                onConfirm(website, playlistTitle)
-                onDismissRequest()
-            }
+        onConfirm = {
+            onConfirm(website, playlistTitle)
+            onDismissRequest()
         },
-        dismissButton = { DismissButton { onDismissRequest() } },
-        title = { Text(text = stringResource(id = R.string.subdirectory)) },
-        icon = { Icon(imageVector = DownitIcons.SnippetFolder, contentDescription = null) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(id = R.string.subdirectory_desc),
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    //                    style = MaterialTheme.typography.bodyLarge
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
-                )
-                DialogCheckBoxItem(
-                    text = stringResource(id = R.string.website),
-                    checked = website,
-                ) {
-                    website = !website
-                }
-                DialogCheckBoxItem(
-                    text = stringResource(id = R.string.playlist_title),
-                    checked = playlistTitle,
-                ) {
-                    playlistTitle = !playlistTitle
-                }
-                androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-
-                val dirStr =
-                    StringBuilder(".../").run {
-                        if (website) append("website/")
-                        if (playlistTitle) append("playlist_title/")
-                        append("file_name")
-                    }
-
-                Text(
-                    text = stringResource(R.string.subdirectory_hint) + "\n" + dirStr,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    //                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
-        },
-    )
-}
-
-@Preview
-@Composable
-private fun DirectoryPreferenceDialogPreview() {
-    DirectoryPreferenceDialog(
-        onDismissRequest = {},
-        isWebsiteSelected = false,
-        isPlaylistTitleSelected = false,
-    )
+    ) {
+        DownitSwitchRow(title = stringResource(R.string.website), checked = website, onCheckedChange = { website = it })
+        DownitSwitchRow(title = stringResource(R.string.playlist_title), checked = playlistTitle, onCheckedChange = { playlistTitle = it })
+        Text(
+            text = stringResource(R.string.subdirectory_hint),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = "…/" + (if (website) "website/" else "") + (if (playlistTitle) "playlist_title/" else "") + "file_name",
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
 }

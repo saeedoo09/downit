@@ -26,16 +26,48 @@ internal object QueueRules {
     /** Waiting for a slot. */
     fun isWaiting(state: DownloadState): Boolean = state == Idle || state == ReadyWithInfo
 
-    /** The task to start next: highest priority first, then the oldest; null when none waits. */
-    fun <K> next(states: Map<K, Task.State>): K? =
+    /** Everything waiting, in the order it will start: highest priority first, then [Task.Meta.orderKey]. */
+    fun <K> waitingOrder(states: Map<K, Task.State>): List<K> =
         states.entries
             .filter { isWaiting(it.value.downloadState) }
             .sortedWith(
                 compareByDescending<Map.Entry<K, Task.State>> { it.value.meta.priority }
-                    .thenBy { it.value.meta.addedAt }
+                    .thenBy { it.value.meta.orderKey }
             )
-            .firstOrNull()
-            ?.key
+            .map { it.key }
+
+    /** The task to start next; null when none waits. */
+    fun <K> next(states: Map<K, Task.State>): K? = waitingOrder(states).firstOrNull()
+
+    /**
+     * Puts [task] right before [before] in the waiting order, or last when [before] is null.
+     * A [before] that stopped waiting meanwhile has just started, so [task] goes first.
+     *
+     * Returns the new meta of every waiting task whose meta changes. Positions are dealt out
+     * again from the smallest one in use, so a download added later still goes last. The moved
+     * task takes the priority of its new neighbours when its own would pull it back.
+     */
+    fun <K> move(states: Map<K, Task.State>, task: K, before: K?): Map<K, Task.Meta> {
+        val order = waitingOrder(states)
+        if (task !in order || task == before) return emptyMap()
+        val rest = order - task
+        val index = if (before == null) rest.size else rest.indexOf(before).coerceAtLeast(0)
+        val moved = rest.toMutableList().apply { add(index, task) }
+        fun meta(k: K) = states.getValue(k).meta
+        val lowest = rest.getOrNull(index)?.let { meta(it).priority } ?: -1
+        val highest = rest.getOrNull(index - 1)?.let { meta(it).priority } ?: 1
+        val base = order.minOf { meta(it).orderKey }
+        return moved
+            .mapIndexed { i, k ->
+                val m = meta(k)
+                k to m.copy(
+                    position = base + i,
+                    priority = if (k == task) m.priority.coerceIn(lowest, maxOf(lowest, highest)) else m.priority,
+                )
+            }
+            .filter { (k, m) -> m != meta(k) }
+            .toMap()
+    }
 
     /** Room for one more, within the user's limit (always 1 to 5). */
     fun hasFreeSlot(states: Collection<Task.State>, limit: Int): Boolean =

@@ -151,15 +151,13 @@ class DownitLiveShotTest {
                             .sparkObstacle(obstacles, "search"),
                 )
                 com.mo3gza.downit.ui.page.downloadv2.NowSection()
-                androidx.compose.material3.Text(
+                com.mo3gza.downit.ui.page.downloadv2.TaperedSeparator(
                     androidx.compose.ui.res.stringResource(R.string.history_today),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
+                    Modifier.padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 6.dp),
                 )
                 com.mo3gza.downit.ui.page.downloadv2.TaperedSeparator(
                     androidx.compose.ui.res.stringResource(R.string.history_earlier),
-                    Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp),
+                    Modifier.padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 6.dp),
                 )
             }
             com.mo3gza.downit.ui.page.downloadv2.DownloadsMoreMenu(

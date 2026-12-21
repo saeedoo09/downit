@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import com.mo3gza.downit.ui.component.DownitBrandMark
 import com.mo3gza.downit.ui.component.DownitNavRow
 import com.mo3gza.downit.ui.component.DownitRow
@@ -31,41 +29,27 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mo3gza.downit.App
 import com.mo3gza.downit.R
 import com.mo3gza.downit.ui.common.Route
-import com.mo3gza.downit.ui.common.intState
-import com.mo3gza.downit.ui.component.BackButton
-import com.mo3gza.downit.ui.component.SettingItem
 import com.mo3gza.downit.util.PRIVATE_MODE
-import com.mo3gza.downit.util.EXTRACT_AUDIO
 import com.mo3gza.downit.util.NOTIFICATION
 import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
 import com.mo3gza.downit.util.PreferenceUtil.getBoolean
-import com.mo3gza.downit.util.PreferenceUtil.updateInt
 
 @SuppressLint("BatteryLife")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,6 +98,10 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
         }
     var haptics by remember { mutableStateOf(HAPTICS.getBoolean()) }
 
+    val permissionsMissing = remember {
+        !AppPermissions.notificationsAllowed(context) || !AppPermissions.filesAllowed(context)
+    }
+
     LazyColumn(
         modifier =
             Modifier.fillMaxSize()
@@ -123,44 +111,51 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { com.mo3gza.downit.ui.component.DownitTitleBar(title = stringResource(id = R.string.settings)) }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            item {
-                AnimatedVisibility(
-                    visible = showBatteryHint && isActivityAvailable,
-                    exit = shrinkVertically() + fadeOut(),
-                ) {
-                    com.mo3gza.downit.ui.component.KeptCard(modifier = Modifier.fillMaxWidth()) {
-                        androidx.compose.foundation.layout.Row(
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            com.mo3gza.downit.ui.component.DownitIconTile(DownitIcons.EnergySavingsLeaf)
-                            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.battery_configuration), style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    stringResource(R.string.battery_configuration_desc),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+        if (showBatteryHint && isActivityAvailable)
+            item(key = "battery") {
+                com.mo3gza.downit.ui.component.KeptCard(modifier = Modifier.fillMaxWidth()) {
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        com.mo3gza.downit.ui.component.DownitIconTile(DownitIcons.EnergySavingsLeaf)
+                        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.battery_configuration), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.battery_configuration_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                        androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
-                        com.mo3gza.downit.ui.component.DownitPillButton(
-                            text = stringResource(R.string.allow),
-                            icon = DownitIcons.Bolt,
-                            filled = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            launcher.launch(intent)
-                            showBatteryHint = !pm.isIgnoringBatteryOptimizations(context.packageName)
-                        }
+                    }
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+                    com.mo3gza.downit.ui.component.DownitPillButton(
+                        text = stringResource(R.string.allow),
+                        icon = DownitIcons.Bolt,
+                        filled = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        launcher.launch(intent)
+                        showBatteryHint = !pm.isIgnoringBatteryOptimizations(context.packageName)
                     }
                 }
             }
-        }
-        item { PermissionsSection() }
+        // Something is missing: ask for it first. Once all is allowed it moves down, out of the way.
+        if (permissionsMissing) item { PermissionsSection() }
         item {
-            DownitSection(title = stringResource(R.string.download)) {
+            DownitSection(title = stringResource(R.string.settings_downloads)) {
+                DownitNavRow(
+                    title = stringResource(R.string.download_behaviour),
+                    description = stringResource(R.string.download_behaviour_desc),
+                    icon = DownitIcons.Tune,
+                ) { onNavigateTo(Route.DOWNLOAD_BEHAVIOUR) }
+                DownitRowDivider()
+                DownitNavRow(
+                    title = stringResource(R.string.download_directory),
+                    description = stringResource(R.string.download_directory_desc),
+                    icon = DownitIcons.Folder,
+                ) { onNavigateTo(Route.DOWNLOAD_DIRECTORY) }
+                DownitRowDivider()
                 DownitSwitchRow(
                     title = stringResource(R.string.notify_when_done),
                     description = stringResource(R.string.notify_when_done_desc),
@@ -170,7 +165,44 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                     notifyDone = it
                     NOTIFICATION.updateBoolean(it)
                 }
+            }
+        }
+        item {
+            DownitSection(title = stringResource(R.string.settings_sites)) {
+                DownitNavRow(
+                    title = stringResource(R.string.sites_title),
+                    description = stringResource(R.string.settings_sites_desc),
+                    icon = DownitIcons.Public,
+                ) { onNavigateTo(Route.SITES) }
                 DownitRowDivider()
+                DownitNavRow(
+                    title = stringResource(R.string.cookies),
+                    description = stringResource(R.string.cookies_desc),
+                    icon = DownitIcons.Cookie,
+                ) { onNavigateTo(Route.COOKIE_PROFILE) }
+            }
+        }
+        item {
+            DownitSection(title = stringResource(R.string.interface_and_interaction)) {
+                DownitNavRow(
+                    title = stringResource(R.string.look_and_feel),
+                    description = stringResource(R.string.display_settings),
+                    icon = DownitIcons.Palette,
+                ) { onNavigateTo(Route.APPEARANCE) }
+                DownitRowDivider()
+                DownitSwitchRow(
+                    title = stringResource(R.string.haptics),
+                    description = stringResource(R.string.haptics_desc),
+                    icon = DownitIcons.Vibration,
+                    checked = haptics,
+                ) {
+                    haptics = it
+                    HAPTICS.updateBoolean(it)
+                }
+            }
+        }
+        item {
+            DownitSection(title = stringResource(R.string.settings_privacy)) {
                 DownitSwitchRow(
                     title = stringResource(R.string.private_mode),
                     description = stringResource(R.string.private_mode_desc),
@@ -182,43 +214,13 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                 }
                 DownitRowDivider()
                 DownitNavRow(
-                    title = stringResource(id = R.string.download_behaviour),
-                    description = stringResource(id = R.string.download_behaviour_desc),
-                    icon = DownitIcons.Tune,
-                ) { onNavigateTo(Route.DOWNLOAD_BEHAVIOUR) }
-                DownitRowDivider()
-                DownitNavRow(
-                    title = stringResource(id = R.string.download_directory),
-                    description = stringResource(id = R.string.download_directory_desc),
-                    icon = DownitIcons.Folder,
-                ) { onNavigateTo(Route.DOWNLOAD_DIRECTORY) }
-                DownitRowDivider()
-                DownitNavRow(
-                    title = stringResource(id = R.string.cookies),
-                    description = stringResource(id = R.string.cookies_desc),
-                    icon = DownitIcons.Cookie,
-                ) { onNavigateTo(Route.COOKIE_PROFILE) }
+                    title = stringResource(R.string.section_backup),
+                    description = stringResource(R.string.settings_backup_desc),
+                    icon = DownitIcons.Backup,
+                ) { onNavigateTo(Route.BACKUP) }
             }
         }
-        item {
-            DownitSection(title = stringResource(R.string.interface_and_interaction)) {
-                DownitSwitchRow(
-                    title = stringResource(R.string.haptics),
-                    description = stringResource(R.string.haptics_desc),
-                    icon = DownitIcons.Vibration,
-                    checked = haptics,
-                ) {
-                    haptics = it
-                    HAPTICS.updateBoolean(it)
-                }
-                DownitRowDivider()
-                DownitNavRow(
-                    title = stringResource(id = R.string.look_and_feel),
-                    description = stringResource(id = R.string.display_settings),
-                    icon = DownitIcons.Palette,
-                ) { onNavigateTo(Route.APPEARANCE) }
-            }
-        }
+        if (!permissionsMissing) item { PermissionsSection() }
         item {
             DownitSection(title = stringResource(id = R.string.about)) {
                 DownitRow(
