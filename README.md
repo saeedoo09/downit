@@ -6,7 +6,7 @@
   <a href="https://github.com/saeedoo09/downit/releases/latest"><img src="https://img.shields.io/github/v/release/saeedoo09/downit?color=00727F&amp;label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-Android%207%2B-3DDC84" alt="Platform: Android 7+">
   <img src="https://img.shields.io/badge/ABI-arm64--v8a-lightgrey" alt="ABI: arm64-v8a">
-  <a href="https://github.com/saeedoo09/downit/actions/workflows/build.yml"><img src="https://github.com/saeedoo09/downit/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
+  <a href="https://github.com/saeedoo09/downit/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/saeedoo09/downit/build.yml/badge.svg" alt="Build APK"></a>
   <img src="https://img.shields.io/badge/license-GPL--3.0-2457D6" alt="License: GPL-3.0">
 </p>
 
@@ -39,6 +39,7 @@
 
 - **No account, no ads, no tracking**
 - The app goes online only to fetch the media you ask for and to check this repository's releases for updates
+- Failure reports are off by default. If you turn them on in Settings > About, the app sends only the site name, the failure type and the app version. It never sends links, titles or file names.
 - Cookies and your PO Token stay on your device
 - Files are saved to the folder you choose, nowhere else
 
@@ -48,7 +49,7 @@ Get the APK from the **[latest release](https://github.com/saeedoo09/downit/rele
 
 | | |
 |---|---|
-| Version | 1.7 |
+| Version | 1.7.1 |
 | Package | `com.mo3gza.downit` |
 | ABI | arm64-v8a |
 | Android | 7.0 or newer |
@@ -72,7 +73,7 @@ Kotlin · Jetpack Compose · Room · yt-dlp · FFmpeg · youtubedl-android · Ok
 
 ## Permissions
 
-Internet (downloads, update checks) · Notifications (progress) · Storage (saving files) · Foreground service (keeps downloads running) · Battery optimisation, optional (downloads in the background) · Install packages (in-app updates)
+Internet (downloads, update checks) · Notifications (progress) · Storage (saving files) · Foreground service (keeps downloads running) · Battery optimisation, optional (downloads in the background) · Install packages (in-app updates) · Microphone (nothing today; reserved)
 
 ## Build
 
