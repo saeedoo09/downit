@@ -6,8 +6,6 @@ import android.webkit.CookieManager
 import androidx.annotation.CheckResult
 import com.mo3gza.downit.App.Companion.context
 import com.mo3gza.downit.ui.page.settings.network.Cookie
-import com.mo3gza.downit.util.FileUtil.getCookiesFile
-import com.mo3gza.downit.util.FileUtil.getImportedCookiesFile
 import com.mo3gza.downit.util.PreferenceUtil.COOKIE_HEADER
 
 /** Cookies for yt-dlp: exported from the in-app browser, merged with an imported cookies.txt. */
@@ -90,29 +88,26 @@ object WebCookies {
         }
 
     /**
-     * Regenerate cookies.txt from the in-app WebView database, merging in
-     * any imported cookies.txt so an import survives app restarts instead
-     * of being overwritten by the WebView export.
+     * Regenerate the stored cookies from the in-app WebView database, merging
+     * in any imported cookies.txt so an import survives app restarts instead
+     * of being overwritten by the WebView export. The result goes into the
+     * encrypted CookieVault, not a plain file.
      */
     fun refreshCookiesFile(): Result<String> = runCatching {
         val generated =
             getCookiesContentFromDatabase().getOrElse { COOKIE_HEADER }
-        val importedFile = context.getImportedCookiesFile()
         val importedLines =
-            if (importedFile.exists()) {
-                importedFile
-                    .readLines()
-                    .filter { it.isNotBlank() && !it.startsWith("#") }
-            } else {
-                emptyList()
-            }
+            CookieVault.importedContent()
+                ?.lines()
+                ?.filter { it.isNotBlank() && !it.startsWith("#") }
+                ?: emptyList()
         val merged =
             buildString {
                 append(generated)
                 if (!generated.endsWith("\n")) append("\n")
                 importedLines.forEach { append(it).append("\n") }
             }
-        FileUtil.writeContentToFile(merged, context.getCookiesFile())
+        CookieVault.saveCookies(merged)
         merged
     }
 }

@@ -286,7 +286,10 @@ fun DownloadBehaviourPage(onNavigateBack: () -> Unit) {
                 stringResource(
                     R.string.backup_restore_text,
                     backup.history.size,
-                    com.mo3gza.downit.util.PreferenceUtil.decodeTasks(backup.tasks).size,
+                    com.mo3gza.downit.util.PreferenceUtil.decodeTasks(backup.tasks)
+                        .count {
+                            it.key.type !is com.mo3gza.downit.download.Task.TypeInfo.CustomCommand
+                        },
                 ),
             confirmText = stringResource(R.string.backup_merge),
             icon = DownitIcons.Restore,

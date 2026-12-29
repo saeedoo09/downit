@@ -60,12 +60,15 @@ import com.mo3gza.downit.ui.common.Route
 import com.mo3gza.downit.ui.common.intState
 import com.mo3gza.downit.ui.component.BackButton
 import com.mo3gza.downit.ui.component.SettingItem
+import com.mo3gza.downit.util.APP_LOCK
+import com.mo3gza.downit.util.AppLock
 import com.mo3gza.downit.util.PRIVATE_MODE
 import com.mo3gza.downit.util.EXTRACT_AUDIO
 import com.mo3gza.downit.util.NOTIFICATION
 import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
 import com.mo3gza.downit.util.PreferenceUtil.getBoolean
 import com.mo3gza.downit.util.PreferenceUtil.updateInt
+import com.mo3gza.downit.util.ToastUtil
 
 @SuppressLint("BatteryLife")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,6 +76,7 @@ import com.mo3gza.downit.util.PreferenceUtil.updateInt
 fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
     val context = LocalContext.current
     var incognito by remember { mutableStateOf(PRIVATE_MODE.getBoolean()) }
+    var appLock by remember { mutableStateOf(AppLock.isEnabled()) }
     var notifyDone by remember { mutableStateOf(NOTIFICATION.getBoolean()) }
     val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
     var showBatteryHint by remember {
@@ -179,6 +183,27 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                 ) {
                     incognito = it
                     PRIVATE_MODE.updateBoolean(it)
+                }
+                DownitRowDivider()
+                DownitSwitchRow(
+                    title = stringResource(R.string.app_lock),
+                    description = stringResource(R.string.app_lock_desc),
+                    icon = DownitIcons.Fingerprint,
+                    checked = appLock,
+                ) { checked ->
+                    if (checked) {
+                        if (AppLock.canLock(context)) {
+                            appLock = true
+                            APP_LOCK.updateBoolean(true)
+                        } else {
+                            appLock = false
+                            ToastUtil.makeToast(R.string.app_lock_no_screen_lock)
+                        }
+                    } else {
+                        appLock = false
+                        APP_LOCK.updateBoolean(false)
+                        AppLock.unlock()
+                    }
                 }
                 DownitRowDivider()
                 DownitNavRow(

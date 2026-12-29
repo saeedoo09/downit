@@ -33,6 +33,7 @@ import com.google.accompanist.web.WebView
 import com.google.accompanist.web.rememberWebViewState
 import com.google.android.material.R
 import com.mo3gza.downit.util.PreferenceUtil.updateString
+import com.mo3gza.downit.util.SecureScreen
 import com.mo3gza.downit.util.USER_AGENT_STRING
 import com.mo3gza.downit.util.connectWithDelimiter
 
@@ -84,6 +85,9 @@ fun WebViewPage(cookiesViewModel: CookiesViewModel, onDismissRequest: () -> Unit
     val websiteUrl = state.editingCookieProfile.url
     val webViewState = rememberWebViewState(websiteUrl)
 
+    // The login page can show account details: no screenshots or screen recording.
+    SecureScreen()
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -99,7 +103,7 @@ fun WebViewPage(cookiesViewModel: CookiesViewModel, onDismissRequest: () -> Unit
             ) {
                 com.mo3gza.downit.ui.component.DownitCircleButton(
                     icon = DownitIcons.Close,
-                    contentDescription = stringResource(id = androidx.appcompat.R.string.abc_action_mode_done),
+                    contentDescription = stringResource(id = com.mo3gza.downit.R.string.close),
                     size = 44.dp,
                     onClick = onDismissRequest,
                 )
@@ -153,7 +157,8 @@ fun WebViewPage(cookiesViewModel: CookiesViewModel, onDismissRequest: () -> Unit
             factory = { context ->
                 WebView(context).apply {
                     settings.run {
-                        javaScriptCanOpenWindowsAutomatically = true
+                        // Pages must not open pop-up windows on their own.
+                        javaScriptCanOpenWindowsAutomatically = false
                         javaScriptEnabled = true
                         domStorageEnabled = true
                         USER_AGENT_STRING.updateString(userAgentString)

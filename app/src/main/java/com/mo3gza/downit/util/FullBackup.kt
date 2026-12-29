@@ -194,6 +194,9 @@ object FullBackupUtil {
                     }
                 var n = 0
                 PreferenceUtil.decodeTasks(backup.tasks).forEach { (task, state) ->
+                    // A custom command can carry any yt-dlp option (like --exec).
+                    // Never restore one from a file; the user can add it again on purpose.
+                    if (task.type is Task.TypeInfo.CustomCommand) return@forEach
                     if (map.keys.any { it.id == task.id }) return@forEach
                     val action =
                         if (state.videoInfo != null || task.type is Task.TypeInfo.DirectFile) Task.RestartableAction.Download

@@ -39,6 +39,7 @@
 
 - **No account, no ads, no tracking**
 - The app goes online only to fetch the media you ask for and to check this repository's releases for updates
+- Failure reports are off by default. If you turn them on in Settings > About, the app sends only the site name, the failure type and the app version. It never sends links, titles or file names.
 - Cookies and your PO Token stay on your device
 - Files are saved to the folder you choose, nowhere else
 
@@ -48,7 +49,7 @@ Get the APK from the **[latest release](https://github.com/saeedoo09/downit/rele
 
 | | |
 |---|---|
-| Version | 1.7 |
+| Version | 1.7.1 |
 | Package | `com.mo3gza.downit` |
 | ABI | arm64-v8a |
 | Android | 7.0 or newer |

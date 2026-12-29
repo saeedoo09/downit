@@ -12,6 +12,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.concurrent.thread
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -39,7 +41,12 @@ object FailureReporter {
     }
 
     fun payload(site: String, kind: FailureKind): String =
-        """{"site":"$site","kind":"${kind.name}","app":"${BuildConfig.VERSION_NAME}"}"""
+        buildJsonObject {
+                put("site", site)
+                put("kind", kind.name)
+                put("app", BuildConfig.VERSION_NAME)
+            }
+            .toString()
 
     /** Fire and forget; silently does nothing when reporting is off or no endpoint is configured. */
     fun report(url: String, kind: FailureKind) {

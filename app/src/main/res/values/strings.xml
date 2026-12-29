@@ -209,6 +209,7 @@
     <string name="split_video">Split video</string>
     <string name="split_video_msg">Video will be split into %1$d chapters</string>
     <string name="unknown_error_title">Oops! Something went wrong</string>
+    <string name="crash_report_title">Downit error</string>
     <string name="copy_and_exit">Copy and exit</string>
     <string name="new_task">New download task</string>
     <string name="legacy">Legacy</string>
@@ -610,4 +611,11 @@
     <string name="space_will_take">Takes %1$s · %2$s free of %3$s</string>
     <string name="space_not_enough">Not enough space: needs %1$s, only %2$s free. Pick another folder or a smaller quality.</string>
     <string name="folder_not_writable">Can\'t save straight to this folder. For the SD card, turn on "SD card folder" in Download directory settings.</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_desc">Ask for your screen lock when Downit opens</string>
+    <string name="app_lock_title">Unlock Downit</string>
+    <string name="app_lock_no_screen_lock">Set a screen lock on your phone first</string>
+    <string name="app_locked_title">Downit is locked</string>
+    <string name="app_locked_desc">Use your phone\'s screen lock to open the app</string>
+    <string name="unlock">Unlock</string>
 </resources>

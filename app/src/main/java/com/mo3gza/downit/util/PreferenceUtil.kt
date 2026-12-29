@@ -103,6 +103,7 @@ const val USER_AGENT_STRING = "user_agent_string"
 const val AUTO_UPDATE = "auto_update"
 const val UPDATE_CHANNEL = "update_channel"
 const val PRIVATE_MODE = "private_mode"
+const val APP_LOCK = "app_lock"
 private const val DYNAMIC_COLOR = "dynamic_color"
 const val CELLULAR_DOWNLOAD = "cellular_download"
 const val REPORT_FAILURES = "report_failures"
@@ -239,7 +240,7 @@ private val BooleanPreferenceDefaults =
         FORMAT_SELECTION to true,
         CONFIGURE to true,
         CELLULAR_DOWNLOAD to false,
-        REPORT_FAILURES to true,
+        REPORT_FAILURES to false,
         YT_DLP_AUTO_UPDATE to true,
         NOTIFICATION to true,
         HAPTICS to true,
@@ -390,6 +391,14 @@ object PreferenceUtil {
     )
 
     fun getMaxDownloadRate(): String = MAX_RATE.getString()
+
+    /** PO token kept encrypted at rest; an old plain value is still read. */
+    fun getYoutubePoToken(): String = SecretCodec.open(YOUTUBE_PO_TOKEN.getString()).orEmpty()
+
+    fun updateYoutubePoToken(value: String) {
+        val stored = if (value.isEmpty()) "" else SecretCodec.seal(value) ?: value
+        YOUTUBE_PO_TOKEN.updateString(stored)
+    }
 
     private val mutableAppSettingsStateFlow =
         MutableStateFlow(

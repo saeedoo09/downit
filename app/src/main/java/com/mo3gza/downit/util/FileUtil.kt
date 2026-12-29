@@ -193,10 +193,6 @@ object FileUtil {
 
     fun Context.getConfigFile(suffix: String = "") = File(getConfigDirectory(), "config$suffix.txt")
 
-    fun Context.getCookiesFile() = File(getConfigDirectory(), "cookies.txt")
-
-    fun Context.getImportedCookiesFile() = File(getConfigDirectory(), "imported_cookies.txt")
-
     fun getExternalTempDir() =
         File(getExternalDownloadDirectory(), "tmp").apply {
             mkdirs()

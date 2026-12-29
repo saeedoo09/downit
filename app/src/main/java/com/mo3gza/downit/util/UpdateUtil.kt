@@ -212,10 +212,17 @@ object UpdateUtil {
                     it.name?.endsWith(".apk", ignoreCase = true) == true &&
                         it.browserDownloadUrl != null
                 }
-            val targetUrl =
-                (apkAssets?.firstOrNull { it.name?.contains(preferredArch) == true }
-                        ?: apkAssets?.firstOrNull())
-                    ?.browserDownloadUrl ?: return@withContext emptyFlow()
+            val targetAsset =
+                apkAssets?.firstOrNull { it.name?.contains(preferredArch) == true }
+                    ?: apkAssets?.firstOrNull()
+            val targetUrl = targetAsset?.browserDownloadUrl ?: return@withContext emptyFlow()
+            // GitHub sends "sha256:<hex>" for each uploaded asset. Older releases may have none.
+            val expectedSha256 =
+                targetAsset.digest
+                    ?.takeIf { it.startsWith("sha256:", ignoreCase = true) }
+                    ?.substringAfter(':')
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
             val request = Request.Builder().url(targetUrl).build()
             try {
                 val response = client.newCall(request).execute()
@@ -225,14 +232,17 @@ object UpdateUtil {
                     return@withContext emptyFlow()
                 }
                 val responseBody = response.body
-                return@withContext responseBody.downloadFileWithProgress(context.getLatestApk())
+                return@withContext responseBody.downloadFileWithProgress(context.getLatestApk(), expectedSha256)
             } catch (e: Exception) {
                 android.util.Log.w("Downit", "failed", e)
             }
             emptyFlow()
         }
 
-    private fun ResponseBody.downloadFileWithProgress(saveFile: File): Flow<DownloadStatus> =
+    private fun ResponseBody.downloadFileWithProgress(
+        saveFile: File,
+        expectedSha256: String? = null,
+    ): Flow<DownloadStatus> =
         flow {
                 emit(DownloadStatus.Progress(0))
 
@@ -265,13 +275,22 @@ object UpdateUtil {
 
                             when {
                                 progressBytes == 0L -> throw Exception("empty download")
-                                totalBytes <= 0 -> deleteFile = false // size not sent: nothing to compare
+                                totalBytes <= 0 -> Unit // size not sent: nothing to compare
                                 progressBytes < totalBytes -> throw Exception("missing bytes")
                                 progressBytes > totalBytes -> throw Exception("too many bytes")
-                                else -> deleteFile = false
+                                else -> Unit
                             }
                         }
                     }
+
+                    // A damaged or swapped file is deleted, not offered to the installer.
+                    if (!expectedSha256.isNullOrBlank()) {
+                        val actual = FileHash.compute(saveFile).sha256
+                        if (!actual.equals(expectedSha256, ignoreCase = true)) {
+                            throw Exception("APK hash mismatch")
+                        }
+                    }
+                    deleteFile = false
 
                     emit(DownloadStatus.Finished(saveFile))
                 } finally {
@@ -305,6 +324,7 @@ object UpdateUtil {
         @SerialName("created_at") val createdAt: String? = null,
         @SerialName("updated_at") val updatedAt: String? = null,
         @SerialName("browser_download_url") val browserDownloadUrl: String? = null,
+        val digest: String? = null,
     )
 
     sealed class DownloadStatus {

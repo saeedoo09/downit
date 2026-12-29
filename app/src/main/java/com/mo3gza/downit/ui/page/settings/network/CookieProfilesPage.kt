@@ -86,15 +86,15 @@ import com.mo3gza.downit.util.COOKIES
 import com.mo3gza.downit.util.DownloadUtil
 import com.mo3gza.downit.util.WebCookies
 import com.mo3gza.downit.util.WebCookies.toCookiesFileContent
+import com.mo3gza.downit.util.CookieVault
 import com.mo3gza.downit.util.FileUtil
-import com.mo3gza.downit.util.FileUtil.getCookiesFile
+import com.mo3gza.downit.util.PreferenceUtil
 import com.mo3gza.downit.util.PreferenceUtil.getBoolean
 import com.mo3gza.downit.util.PreferenceUtil.getString
 import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
 import com.mo3gza.downit.util.PreferenceUtil.updateString
+import com.mo3gza.downit.util.SecureScreen
 import com.mo3gza.downit.util.ToastUtil
-import com.mo3gza.downit.util.YOUTUBE_PO_TOKEN
-import com.mo3gza.downit.util.FileUtil.getImportedCookiesFile
 import com.mo3gza.downit.util.USER_AGENT
 import com.mo3gza.downit.util.matchUrlFromClipboard
 import kotlinx.coroutines.Dispatchers
@@ -132,6 +132,9 @@ fun CookieProfilePage(
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
+    // No screenshots or screen recording of the cookie list.
+    SecureScreen()
+
     DisposableEffect(shouldUpdateCookies) {
         scope.launch(Dispatchers.IO) {
             WebCookies.getCookieListFromDatabase().getOrNull()?.let {
@@ -155,7 +158,7 @@ fun CookieProfilePage(
             }
         }
 
-    var poToken by remember { mutableStateOf(YOUTUBE_PO_TOKEN.getString()) }
+    var poToken by remember { mutableStateOf(PreferenceUtil.getYoutubePoToken()) }
 
     val importLauncher =
         rememberLauncherForActivityResult(
@@ -172,7 +175,7 @@ fun CookieProfilePage(
                             }
                             .getOrNull()
                     if (content != null && WebCookies.isValidNetscapeCookies(content)) {
-                        FileUtil.writeContentToFile(content, context.getImportedCookiesFile())
+                        CookieVault.saveImported(content)
                         WebCookies.refreshCookiesFile()
                         COOKIES.updateBoolean(true)
                         withContext(Dispatchers.Main) {
@@ -318,7 +321,7 @@ fun CookieProfilePage(
                     value = poToken,
                     onValueChange = {
                         poToken = it
-                        YOUTUBE_PO_TOKEN.updateString(it)
+                        PreferenceUtil.updateYoutubePoToken(it)
                     },
                 )
             }

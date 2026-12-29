@@ -11,7 +11,9 @@ import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import com.mo3gza.downit.ui.common.LocalDarkTheme
 import com.mo3gza.downit.ui.common.SettingsProvider
 import com.mo3gza.downit.ui.page.AppEntry
+import com.mo3gza.downit.ui.page.LockScreen
 import com.mo3gza.downit.ui.theme.DownitTheme
+import com.mo3gza.downit.util.AppLock
 import com.mo3gza.downit.util.PreferenceUtil
 import com.mo3gza.downit.util.matchUrlFromSharedText
 import com.mo3gza.downit.util.setLanguage
@@ -37,7 +39,7 @@ class MainActivity : AppCompatActivity() {
                         darkTheme = LocalDarkTheme.current.isDarkTheme(),
                         isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
                     ) {
-                        AppEntry()
+                        if (AppLock.isLocked) LockScreen() else AppEntry()
                     }
                 }
             }
@@ -51,6 +53,39 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleLink(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppLock.onResume()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Lock again when the app goes to the background (not on a screen rotation).
+        if (!isChangingConfigurations) AppLock.onStop()
+    }
+
+    // Every screen the app opens outside itself (file picker, share sheet, system dialog)
+    // stops this activity. Mark it first so the app does not lock over those screens.
+    override fun startActivity(intent: Intent) {
+        AppLock.noteOutsideLaunch()
+        super.startActivity(intent)
+    }
+
+    override fun startActivity(intent: Intent, options: Bundle?) {
+        AppLock.noteOutsideLaunch()
+        super.startActivity(intent, options)
+    }
+
+    override fun startActivityForResult(intent: Intent, requestCode: Int) {
+        AppLock.noteOutsideLaunch()
+        super.startActivityForResult(intent, requestCode)
+    }
+
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        AppLock.noteOutsideLaunch()
+        super.startActivityForResult(intent, requestCode, options)
     }
 
     private fun handleLink(intent: Intent?) {

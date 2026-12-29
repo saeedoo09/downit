@@ -13,7 +13,6 @@ import com.mo3gza.downit.database.objects.CommandTemplate
 import com.mo3gza.downit.database.objects.DownloadedVideoInfo
 import com.mo3gza.downit.util.FileUtil.getArchiveFile
 import com.mo3gza.downit.util.FileUtil.getConfigFile
-import com.mo3gza.downit.util.FileUtil.getCookiesFile
 import com.mo3gza.downit.util.FileUtil.getExternalTempDir
 import com.mo3gza.downit.util.FileUtil.getFileName
 import com.mo3gza.downit.util.FileUtil.getSdcardTempDir
@@ -22,7 +21,6 @@ import com.mo3gza.downit.util.PreferenceUtil.getBoolean
 import com.mo3gza.downit.util.PreferenceUtil.getInt
 import com.mo3gza.downit.util.PreferenceUtil.getString
 import com.mo3gza.downit.util.PreferenceUtil.updateBoolean
-import com.mo3gza.downit.util.YOUTUBE_PO_TOKEN
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -127,6 +125,21 @@ object DownloadUtil {
             jsonFormat.decodeFromString<VideoInfo>(response.out).let { it.copy(title = SiteTitle.clean(it.title)) }
         }
 
+    private val xStatusUrl =
+        Regex(
+            """^https?://(?:www\.|mobile\.)?(?:x|twitter)\.com/(?:[^/]+|i/web)/status(?:es)?/\d+""",
+            RegexOption.IGNORE_CASE,
+        )
+
+    private fun isXStatusUrl(url: String): Boolean = xStatusUrl.containsMatchIn(url.trim())
+
+    /** One video of an X post: x.com/user/status/123/video/2. A post may hold several videos. */
+    private fun xIndexedUrl(url: String, index: Int): String {
+        val clean = url.trim().substringBefore('?').substringBefore('#').trimEnd('/')
+        return if (Regex("""/video/\d+$""", RegexOption.IGNORE_CASE).containsMatchIn(clean)) clean
+        else "$clean/video/$index"
+    }
+
     @CheckResult
     fun fetchVideoInfoFromUrl(
         url: String,
@@ -135,8 +148,8 @@ object DownloadUtil {
         preferences: DownloadPreferences = DownloadPreferences.createFromPreferences(),
     ): Result<VideoInfo> {
         with(preferences) {
-            val request =
-                YoutubeDLRequest(url).apply {
+            fun requestFor(target: String, index: Int?): YoutubeDLRequest =
+                YoutubeDLRequest(target).apply {
                     addOption("-o", BASENAME)
                     if (restrictFilenames) {
                         addOption("--restrict-filenames")
@@ -161,10 +174,10 @@ object DownloadUtil {
                         youtubePoToken,
                         skipTranslatedSubs = autoSubtitle && !autoTranslatedSubtitles,
                     )
-                    if (playlistIndex != null) {
+                    if (index != null) {
                         // No --no-playlist here: on a "watch?v=X&list=Y" link it would win over
                         // --playlist-items and every picked item would read video X.
-                        addOption("--playlist-items", playlistIndex)
+                        addOption("--playlist-items", index)
                         addOption("--dump-json")
                     } else {
                         addOption("--dump-single-json")
@@ -173,7 +186,19 @@ object DownloadUtil {
                     addOption("-R", "1")
                     addOption("--socket-timeout", "15")
                 }
-            return getVideoInfo(request, taskKey)
+            // X posts with several videos need the media index in the link; --playlist-items
+            // alone gives every entry the same post link, so a download grabs all of them.
+            if (playlistIndex != null && isXStatusUrl(url)) {
+                return getVideoInfo(requestFor(xIndexedUrl(url, playlistIndex), null), taskKey)
+            }
+            val result = getVideoInfo(requestFor(url, playlistIndex), taskKey)
+            if (playlistIndex == null && result.getOrNull()?.type == "playlist") {
+                // A post or page that only lists videos: show its first video on Home.
+                val first =
+                    fetchVideoInfoFromUrl(url, playlistIndex = 1, taskKey = taskKey, preferences = preferences)
+                if (first.isSuccess) return first
+            }
+            return result
         }
     }
 
@@ -313,7 +338,7 @@ object DownloadUtil {
                     sponsorBlock = SPONSORBLOCK.getBoolean(),
                     sponsorBlockCategory = PreferenceUtil.getSponsorBlockCategories(),
                     cookies = COOKIES.getBoolean(),
-                    youtubePoToken = YOUTUBE_PO_TOKEN.getString(),
+                    youtubePoToken = PreferenceUtil.getYoutubePoToken(),
                     aria2c = ARIA2C.getBoolean(),
                     useCustomAudioPreset = USE_CUSTOM_AUDIO_PRESET.getBoolean(),
                     audioFormat = AUDIO_FORMAT.getInt(),
@@ -356,7 +381,7 @@ object DownloadUtil {
     }
 
     private fun YoutubeDLRequest.enableCookies(userAgentString: String): YoutubeDLRequest =
-        this.addOption("--cookies", context.getCookiesFile().absolutePath).apply {
+        this.addOption("--cookies", CookieVault.plainCookiesFile().absolutePath).apply {
             if (userAgentString.isNotEmpty()) {
                 addOption("--add-header", "User-Agent:$userAgentString")
             }

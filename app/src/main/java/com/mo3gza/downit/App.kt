@@ -19,12 +19,12 @@ import com.mo3gza.downit.download.DownloaderV2Impl
 import com.mo3gza.downit.ui.page.settings.directory.Directory
 import com.mo3gza.downit.ui.page.settings.network.CookiesViewModel
 import com.mo3gza.downit.ui.page.videolist.VideoListViewModel
+import com.mo3gza.downit.util.AppLock
 import com.mo3gza.downit.util.AUDIO_DIRECTORY
 import com.mo3gza.downit.util.COMMAND_DIRECTORY
 import com.mo3gza.downit.util.DownloadUtil
 import com.mo3gza.downit.util.FileUtil
 import com.mo3gza.downit.util.FileUtil.createEmptyFile
-import com.mo3gza.downit.util.FileUtil.getCookiesFile
 import com.mo3gza.downit.util.FileUtil.getExternalDownloadDirectory
 import com.mo3gza.downit.util.FileUtil.getExternalPrivateDownloadDirectory
 import com.mo3gza.downit.util.NotificationUtil
@@ -60,6 +60,7 @@ class App : Application() {
         // The crash screen runs in its own process: there it needs settings only, not a
         // second download queue, yt-dlp or alarms.
         if (isCrashProcess()) return
+        AppLock.start()
         // Set first, so a crash anywhere below is reported instead of freezing the app.
         Thread.setDefaultUncaughtExceptionHandler { _, e -> startCrashReportActivity(e, fatal = true) }
 
